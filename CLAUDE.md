@@ -26,6 +26,7 @@ Read `TECHNICAL_ARCHITECTURE.md`, `ROADMAP.md` and `GDD.md` before changing code
 client/            Godot project (src/, scenes/, data/, tests/, addons/gut)
 scripts/           test runners (test-client.sh / .ps1)
 .github/workflows/ CI: headless GUT on every push and PR
+.claude/skills/     third-party agent skills (see THIRD_PARTY.md)
 tools/osm-pipeline TypeScript OSM → chunk pipeline (node:test)
 docs/              extra design notes
 ```
@@ -43,6 +44,11 @@ scripts/test-client.sh -gselect=test_app_config            # run one test script
 ```
 - Commit the `*.uid` files Godot generates next to scripts; never commit `client/.godot/`.
 - `project.godot` is rewritten by the editor; edit settings in the editor or via a headless script, not by hand where avoidable.
+
+## Agent skills (`.claude/skills/`)
+- Third-party Godot/game-dev skills live in `.claude/skills/` (source, licence and selection in `.claude/skills/THIRD_PARTY.md`). Use them for engine know-how and their checks, e.g. `python3 .claude/skills/godot-nodes-scenes/scripts/check_godot_project.py client` after moving or adding scenes/resources.
+- **This file and the docs above win** over any skill. In particular: Godot **4.8.x** (skills say 4.7); tests use **GUT** via `scripts/test-client.sh` (do not add a hand-rolled runner); no new dependencies or addons; the client is never authoritative and there is no fake backend; the game is **portrait and touch-first** (ignore gamepad/desktop-resolution defaults); mobile budgets come from architecture §11.
+- Do not add the upstream router, hooks, `settings.json` or other skill collections without Kaan's approval. Keep skill files unmodified so they can be updated from upstream.
 
 ## Testing
 - Every new pure function gets unit tests. Integration tests for loading, streaming and selection.
