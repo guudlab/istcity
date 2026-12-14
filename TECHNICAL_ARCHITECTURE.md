@@ -1,6 +1,6 @@
 # ISTCITY — Technical Architecture
 
-Status: **DRAFT v0.1, awaiting approval** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -10,7 +10,7 @@ Status: **DRAFT v0.1, awaiting approval** · Scope: Phase 1 proof of concept (Po
 |---|---|---|
 | Source repository | Empty at planning time. No Godot project found on the development PC (home folder, top level only). | We start from scratch. **Repository: `guudlab/istcity` (public monorepo).** |
 | Developer machine | Windows 11 x64, Node 24, Android SDK folder present (`.android`), Blender installed with an MCP bridge. | Android export is feasible from this machine. Node 24 runs TypeScript natively (type stripping), so the data pipeline needs no build step. Blender is available for later landmark/prop assets. |
-| macOS | None detected. | **iOS builds require a Mac with Xcode.** iOS is deferred until a Mac (or a cloud Mac CI runner) is available. |
+| macOS | None detected. | **As built:** iOS builds run on GitHub's macOS runner (Xcode 26) as unsigned `.ipa` files that Kaan sideloads (`docs/IOS_BUILDS.md`). |
 | Godot | Not detected on the PC (unverified: folder access was not requested). Not in the cloud container. | The developer installs Godot (see §2). Headless Godot can be downloaded in CI/cloud to run tests. |
 | Backend, PostGIS, Supabase | Not provisioned. | Phase 1 has **no backend**. Interfaces are documented only (§9); nothing pretends to be connected. |
 
@@ -20,7 +20,7 @@ Status: **DRAFT v0.1, awaiting approval** · Scope: Phase 1 proof of concept (Po
 |---|---|---|
 | Engine | Godot **4.8.x stable**, pinned exact patch in `project.godot` and CI | 4.8 shipped 10 Dec 2026. If an early 4.8 regression blocks us, fall back to the latest 4.7.x; the PoC uses nothing 4.8-specific. |
 | Language | GDScript, static typing everywhere (`var x: int`, typed arrays, `class_name`) | Typed GDScript is faster and catches errors at parse time. |
-| Renderer | **Mobile** renderer (Vulkan/Metal); verify on a low-end Android device, keep **Compatibility** (GLES3) as a fallback switch | Decide at the Phase 1 on-device checkpoint. |
+| Renderer | **Mobile** renderer (Vulkan/Metal); keep **Compatibility** (GLES3) as a fallback switch | Decide from the on-device Perf testi result (step 1.8). Off-screen checks in the cloud use Compatibility. |
 | Tests (client) | **GUT 9.7.1** (Godot Unit Test) as a dev-only addon, runnable headless | Only third-party addon in the PoC. 9.7.1 targets 4.7; verified on 4.8.0. Upgrade when a 4.8 GUT release ships. |
 | Data pipeline | TypeScript on Node 24, **zero npm dependencies**, `node:test` for tests | Same language as the future backend; projection/chunk code can be shared later. |
 | Map data | OpenStreetMap via Overpass API (PoC bbox) → later Geofabrik Turkey extract → PostGIS | ODbL attribution is mandatory (§10, R7). |
@@ -107,60 +107,67 @@ Tests (`node --test`): projection fixtures, winding, simplification, height reso
 
 ## 6. Godot client
 
-### 6.1 Project layout
+### 6.1 Project layout (as built)
 ```
 client/
-  project.godot
+  project.godot, export_presets.cfg (iOS), icon.png
   addons/gut/                       # dev-only test framework
   src/
+    main.gd                         # composition root
     core/        event_bus.gd, app_config.gd
     geo/         geo_projection.gd, chunk_coord.gd, polygon_utils.gd
     map/         map_manager.gd, chunk_streamer.gd, chunk_source.gd,
                  file_chunk_source.gd, map_chunk.gd, building_record.gd,
-                 building_mesh_builder.gd, building_spatial_index.gd,
-                 map_materials.gd
-    camera/      camera_controller.gd, camera_state.gd,
+                 road_record.gd, building_mesh_builder.gd,
+                 building_spatial_index.gd, map_materials.gd,
+                 shaders/ground_grid.gdshader
+    camera/      camera_controller.gd, camera_state.gd, touch_gesture.gd,
                  desktop_camera_input.gd, touch_camera_input.gd
     selection/   tap_classifier.gd, selection_service.gd, selection_highlight.gd
     property/    property_info.gd, property_source.gd,
                  map_derived_property_source.gd, property_service.gd
-    ui/          property_panel.gd/.tscn, hud.gd/.tscn,
-                 debug_overlay.gd/.tscn, attribution_label.gd
+    perf/        perf_stats.gd, camera_tour.gd, perf_benchmark.gd
+    ui/          property_panel.gd, perf_test_ui.gd, map_input_blockers.gd,
+                 debug_overlay.gd, build_info_label.gd, attribution_label.gd
   scenes/        main.tscn
   data/map/historical_peninsula_poc/   manifest.json, chunks/*.json
   tests/unit/    test_*.gd
   tests/integration/ test_*.gd
 ```
+UI panels build their controls in code (no separate `.tscn` per panel) so they are testable without the editor.
 
-### 6.2 Scene hierarchy (`scenes/main.tscn`)
+### 6.2 Scene hierarchy (`scenes/main.tscn`, as built)
 ```
-Main (Node3D)                         main.gd — composition root: wires services
+Main (Node3D)                         main.gd: composition root, wires services
 ├── Environment
-│   ├── WorldEnvironment              sky/ambient, no SSAO/SSR/GI on mobile
-│   └── Sun (DirectionalLight3D)      1 shadow cascade, short distance (quality tier)
+│   ├── WorldEnvironment              procedural sky, warm ambient, filmic tonemap; no SSAO/SSR/GI
+│   └── Sun (DirectionalLight3D)      warm, shadows on
 ├── World (Node3D)
-│   ├── Ground (MeshInstance3D)       one large plane, cheap material
+│   ├── Ground (MeshInstance3D)       6 km plane, ground_grid shader (50 m / 250 m lines)
 │   ├── MapManager (Node3D)           map_manager.gd
-│   │   └── Chunk_<i>_<j> (Node3D)    map_chunk.gd — created/freed at runtime
-│   │       ├── Buildings (MeshInstance3D)   ONE merged ArrayMesh per chunk
-│   │       ├── Roads (MeshInstance3D)       stretch goal
+│   │   └── Chunk_<i>_<j> (Node3D)    map_chunk.gd, created/freed at runtime
+│   │       ├── Mesh (MeshInstance3D)        ONE surface: buildings + roads
 │   │       └── Collision (StaticBody3D, layer "map_buildings")
-│   │           └── CollisionShape3D         ConcavePolygonShape3D of the chunk
-│   └── SelectionHighlight (MeshInstance3D)  outline/overlay mesh of the selected building
+│   │           └── CollisionShape3D         ConcavePolygonShape3D of the buildings
+│   └── SelectionHighlight (MeshInstance3D)  translucent gold shell
 ├── CameraRig (Node3D)                camera_controller.gd
 │   └── Yaw (Node3D)
 │       └── Pitch (Node3D)
-│           └── Camera3D
+│           └── Camera3D              orthographic, keep width
 ├── Input (Node)
 │   ├── DesktopCameraInput (Node)     mouse + keyboard → camera intents
-│   └── TouchCameraInput (Node)       multi-touch → camera intents
-├── SelectionService (Node)           tap/click → raycast → building_id
+│   ├── TouchCameraInput (Node)       multi-touch → camera intents
+│   └── SelectionService (Node)       tap/click → raycast → building_id
+├── PropertyService (Node)            selection → PropertyInfo (map-derived source)
+├── PerfBenchmark (Node)              30 s camera tour + stats (step 1.8)
 └── UI (CanvasLayer)
-    ├── HUD (Control)                 recentre button, zoom buttons
-    ├── PropertyPanel (Control)       bottom sheet on mobile
-    ├── DebugOverlay (Control)        FPS, draw calls, chunks, memory (debug builds)
-    └── Attribution (Label)           "© OpenStreetMap contributors"
+    ├── Attribution (Label)           "© OpenStreetMap contributors", lifts above the sheet
+    ├── BuildInfo (Label)             version + commit
+    ├── DebugOverlay (Label)          FPS, draw calls, chunks, triangles
+    ├── PropertyPanel (PanelContainer) bottom sheet
+    └── PerfTest (Control)            "Perf testi" button + result card
 ```
+A HUD with recentre/zoom buttons was planned but not built; gestures and the panel's "Odakla" cover it for the PoC.
 
 Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, quality tier). Services are plain nodes wired by `main.gd`, not singletons, so tests can construct them in isolation.
 
@@ -188,10 +195,12 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 | `MapDerivedPropertySource` | Phase 1 read-only source: OSM-derived facts only (id, category, footprint area, height, levels, name/address). Ownership fields are **"unavailable — no backend"**, not invented. | map manager | fabricate owners or prices |
 | `PropertyService` | façade the UI uses; caches; later swaps source to backend | `PropertySource` | — |
 | `PropertyPanel` | shows `PropertyInfo`; "Focus" button calls camera `focus_on`; close on deselect | service, EventBus | compute game values |
+| `PerfStats` / `CameraTour` | pure: frame-time aggregation and §11 budget rows; scripted 30 s camera path | — | — |
+| `PerfBenchmark` / `PerfTestUI` | "Perf testi" button: runs the tour, shows the result card, copies the report | camera, map manager | — |
 | `MapInputBlockers` | tells map input whether a press started on a visible UI panel (touch events are not consumed by Controls) | — | — |
 
 ### 6.4 Rendering strategy (mobile-first)
-- **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: ≤ 2 draw calls per chunk (+ roads), so ~9–25 resident chunks stay well under 100 draw calls.
+- **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: 1 draw call per chunk (buildings and roads share one surface since step 1.8; +1 in the shadow pass), so ~9–25 resident chunks stay well under 100 draw calls.
 - Roofs flat in Phase 1. Facade detail comes from a texture atlas in Phase 2, not geometry.
 - Collision: one `ConcavePolygonShape3D` per chunk (walls + roofs). Selection maps the hit point to a building via the spatial index, so we do not depend on physics face indices.
 - LOD (Phase 2): per-chunk `visibility_range` with a low-detail merged mesh (simplified footprints, no holes) for far chunks; Phase 1 keeps the camera zoom range tight instead.
@@ -207,8 +216,8 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 - Smoothing: `current = lerp(current, target, 1 − exp(−k · dt))`, k per channel; frame-rate independent and unit-testable.
 - Zoom to cursor / pinch midpoint: the world point under the cursor stays fixed while zooming.
 - Bounds: focus clamped to the region bounds from `manifest.json` (with margin); distance and pitch clamped.
-- `focus_on(aabb)`: animates focus to the building centroid and picks a distance that frames its AABB.
-- Tap vs drag: a touch is a **tap** only if it moves < 12 px (DPI-scaled) and lasts < 300 ms; otherwise it is camera input. Taps on UI controls never reach the world.
+- `focus_on_aabb(aabb)`: moves the focus to the building centre and picks a zoom width that frames it (3× its largest side + 60 m).
+- Tap vs drag (`TapClassifier`): a touch is a **tap** only if it moves < 14 px (in the 720-wide reference space) and lasts < 450 ms, with no second finger; otherwise it is camera input. Touches that start on a UI panel never reach the world (`MapInputBlockers`). Tune both on device.
 
 ## 7. Events (EventBus signals)
 ```
@@ -224,7 +233,8 @@ camera_focus_requested(world_aabb: AABB)
 - **Client unit (GUT, headless)**: projection fixtures, chunk math, polygon utils (point-in-polygon, area, winding), mesh builder (vertex/index counts, normals, closed walls), spatial index lookups, camera state clamping/damping, tap/drag classifier, streamer set computation (which chunks load/unload for a given focus).
 - **Client integration (GUT)**: load the fixture region, assert chunks attach and free without leaks (`Performance.OBJECT_COUNT` stable after load/unload cycles), ray-select a known building id.
 - **Manual on-device checklist**: FPS, draw calls, memory, touch feel on one low-end and one mid-range Android device.
-- CI (once the repo exists): GitHub Actions runs pipeline tests + headless GUT on every push.
+- CI (as built): GitHub Actions runs pipeline tests (plus a check that committed map data matches a rebuild) and headless GUT on every push and PR, and builds an unsigned iOS `.ipa`. Phase 1 ends with 79 GUT tests and 35 pipeline tests.
+- Off-screen render checks: `xvfb-run` + `--rendering-driver opengl3` in the cloud container (`docs/RENDERING_NOTES.md`).
 
 ## 9. Future backend interfaces (documented only; not implemented in Phase 1)
 
@@ -265,5 +275,13 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 ## 11. Phase 1 performance budgets (mid-range Android, 1080p)
 - 60 FPS target, 30 FPS floor on low-end.
 - ≤ 100 draw calls, ≤ 300k triangles on screen.
-- ≤ 25 resident chunks; chunk build ≤ 8 ms on a worker thread, attach ≤ 2 ms on main thread.
+- ≤ 25 resident chunks (PoC exception, decided by Kaan on 14 Dec 2026: ≤ 45, because full zoom-out shows the whole 42-chunk Sultanahmet region and memory stays at 133 MB; back to 25 once far LOD lands in Phase 2); chunk build ≤ 8 ms on a worker thread, attach ≤ 2 ms on main thread.
 - Resident map memory ≤ 150 MB; APK data for the PoC region ≤ 10 MB.
+
+## 12. Notes for Phase 2 (from Phase 1 experience)
+- **Far LOD** is the main open budget item: full zoom-out keeps all 42 PoC chunks resident (PoC budget raised to 45). Phase 2 adds a per-chunk low-detail mesh (simplified footprints, no holes, no roads) with `visibility_range`, and a streaming radius that follows zoom, then returns to ≤ 25 full-detail chunks.
+- **Binary chunks.** JSON chunks total 622 KiB for 3,133 buildings; the whole peninsula will be ~10×. Move to a compact binary (quantised int16 coordinates per chunk) before scaling.
+- **Height data.** 96 % of heights are category defaults with jitter and 91 % of categories are "other". Phase 2 needs better sources (Istanbul municipal open data or manual landmark overrides) before facades and prices depend on them.
+- **Collision cost.** Chunk attach (mesh + `ConcavePolygonShape3D`) measured 4 ms in the container, over the 2 ms budget. If the iPhone agrees, build the shape on the worker thread or split attach across two frames.
+- **Property scope** (GDD §3, 14 Dec 2026): one building = one property, only residential/retail/office purchasable, landmarks give area bonuses. The pipeline should tag `purchasable` and `landmark` per building so the server import and the client agree.
+- **Backend** (§9) stays documented only. `PropertyService` already treats answers as async, so a `BackendPropertySource` can replace `MapDerivedPropertySource` without UI changes.

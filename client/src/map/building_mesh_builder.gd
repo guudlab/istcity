@@ -143,24 +143,27 @@ static func _road_tri(md: MeshData, a: Vector3, b: Vector3, c: Vector3) -> void:
 	md.road_colors.append_array([ROAD_COLOR, ROAD_COLOR, ROAD_COLOR])
 
 
-## Creates the render mesh (main thread). Surface 0 = buildings, 1 = roads (if any).
+## Creates the render mesh (main thread): one surface with buildings then roads.
+## Buildings and roads share a material, so one surface means one draw call per
+## chunk (plus one in the shadow pass), keeping the §11 draw-call budget.
 static func to_array_mesh(md: MeshData, material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	if not md.vertices.is_empty():
-		var arr: Array = []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = md.vertices
-		arr[Mesh.ARRAY_NORMAL] = md.normals
-		arr[Mesh.ARRAY_COLOR] = md.colors
-		arr[Mesh.ARRAY_TEX_UV] = md.uvs
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
-	if not md.road_vertices.is_empty():
-		var rarr: Array = []
-		rarr.resize(Mesh.ARRAY_MAX)
-		rarr[Mesh.ARRAY_VERTEX] = md.road_vertices
-		rarr[Mesh.ARRAY_NORMAL] = md.road_normals
-		rarr[Mesh.ARRAY_COLOR] = md.road_colors
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rarr)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	if md.vertices.is_empty() and md.road_vertices.is_empty():
+		return mesh
+	var verts := md.vertices.duplicate()
+	verts.append_array(md.road_vertices)
+	var normals := md.normals.duplicate()
+	normals.append_array(md.road_normals)
+	var colors := md.colors.duplicate()
+	colors.append_array(md.road_colors)
+	var uvs := md.uvs.duplicate()
+	uvs.resize(verts.size())  # roads have no UVs; new entries are zero
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_COLOR] = colors
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.surface_set_material(0, material)
 	return mesh

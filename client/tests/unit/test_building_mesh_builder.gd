@@ -79,4 +79,6 @@ func test_array_mesh_surfaces() -> void:
 	var b: Array[BuildingRecord] = [_square()]
 	var r: Array[RoadRecord] = [road]
 	var mesh: ArrayMesh = BuildingMeshBuilder.to_array_mesh(BuildingMeshBuilder.build(b, r), MapMaterials.buildings())
-	assert_eq(mesh.get_surface_count(), 2)
+	var md := BuildingMeshBuilder.build(b, r)
+	assert_eq(mesh.get_surface_count(), 1, "one draw call per chunk")
+	assert_eq(mesh.surface_get_array_len(0), md.vertices.size() + md.road_vertices.size())

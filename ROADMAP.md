@@ -1,6 +1,6 @@
 # ISTCITY — Roadmap
 
-Status: **DRAFT v0.1, awaiting approval.** Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -75,19 +75,23 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Pulled forward (Kaan's request):** unsigned iOS `.ipa` built by GitHub Actions on every PR and on `main` (rolling `ios-latest` pre-release), installed via sideloading. See `docs/IOS_BUILDS.md`.
 - Android export preset, debug keystore, install on Kaan's phone(s).
 - Measure FPS, draw calls, memory, chunk-load hitches; tune touch thresholds; decide Mobile vs Compatibility renderer.
+- **In progress:** a "Perf testi" button (top right) flies a fixed 30 s camera tour and shows FPS, 1% low, slowest frame, draw calls, on-screen triangles, resident chunks, chunk build/attach times and peak memory against §11, with "Kopyala" to paste the result into chat. Buildings and roads now share one mesh surface per chunk (draw calls 162 → 86 at full zoom-out). Waiting for Kaan's iPhone numbers. Container baseline in `docs/RENDERING_NOTES.md`.
 - **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS builds come from the macOS GitHub runner; signed TestFlight builds need a paid Apple Developer account.
 
-### 1.9 Wrap-up
+### 1.9 Wrap-up: ✅ done (demo video pending, needs a phone recording)
 - Update all docs to as-built; record known issues; demo video; Phase 2 architecture notes.
+- **As built:** README, architecture (§1, §2, §6.1, §6.2, §6.5, §8, new §12 Phase 2 notes) and this file updated; known issues in `docs/KNOWN_ISSUES.md`.
 
 ### Phase 1 Definition of Done
-1. Clean Godot project with the documented structure; all tests green in CI.
-2. Real OSM building footprints for the PoC area extruded into 3D, streamed by chunk.
-3. Isometric default camera with free pan/zoom/rotate/tilt, smooth, bounded, on touch and mouse/keyboard.
-4. Tap/click selects a building, highlights it, opens the info panel; Focus works.
-5. Runs on at least one real Android device within the §11 budgets (or a documented gap with a plan).
-6. No fake backend: ownership/economy fields clearly marked unavailable; backend API documented only.
-7. Docs (this file, architecture, GDD, README, CLAUDE.md) updated to as-built.
+| # | Item | Status |
+|---|---|---|
+| 1 | Clean Godot project with the documented structure; all tests green in CI | ✅ 79 GUT + 35 pipeline tests, CI green |
+| 2 | Real OSM building footprints for the PoC area extruded into 3D, streamed by chunk | ✅ 3,133 buildings, 42 chunks |
+| 3 | Isometric default camera with free pan/zoom/rotate/tilt, smooth, bounded, on touch and mouse/keyboard | ✅ portrait, orthographic; touch feel to confirm on device |
+| 4 | Tap/click selects a building, highlights it, opens the info panel; Focus works | ✅ |
+| 5 | Runs on at least one real device within the §11 budgets (or a documented gap with a plan) | ⏳ runs on Kaan's iPhone (sideloaded); Perf testi numbers pending. Android not built yet (Kaan tests on iPhone). |
+| 6 | No fake backend: ownership/economy fields clearly marked unavailable; backend API documented only | ✅ |
+| 7 | Docs updated to as-built | ✅ |
 
 ### Rough effort
 About 8–12 focused working sessions for steps 1.0–1.7, plus device testing time for 1.8, depending on how much polish the camera feel needs.
@@ -95,5 +99,5 @@ About 8–12 focused working sessions for steps 1.0–1.7, plus device testing t
 ## What Kaan needs to provide for Phase 1
 - Approval of this plan (and answers to anything you want changed).
 - ~~A Git repository~~ done: `guudlab/istcity`.
-- Godot 4.8.x installed on the Windows PC (standard build, not .NET) plus Android export templates.
-- An Android phone for step 1.8 (ideally one low-end and one mid-range).
+- ~~Godot on the PC~~ not needed so far: builds and tests run on GitHub Actions.
+- Perf testi result from the iPhone (step 1.8). An Android phone only if Android builds become a goal.
