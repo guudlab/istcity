@@ -13,3 +13,4 @@
 | Android | No Android build yet (Kaan tests on iPhone). | Add an Android export preset when Android testing is needed. |
 | Demo video | Not recorded (needs a phone screen recording). | Kaan records one from the iPhone. |
 | Leftover branch | `osm-snapshot/historical_peninsula_poc` exists on GitHub from the data fetch. | Safe to delete in the GitHub UI. |
+| Chunk build time | Since Phase 2 step 2.3 (stylised buildings) the densest chunk takes 20–35 ms to build on a worker thread in the container (budget 8 ms). Frames do not stall, but chunks can appear later while panning. | Measure on iPhone; if pop-in is visible, bake meshes in the pipeline or drop rooftop props on the low tier. |

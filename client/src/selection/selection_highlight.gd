@@ -37,12 +37,12 @@ static func build_mesh(rec: BuildingRecord, grow: float, lift: float) -> ArrayMe
 	var shell := BuildingRecord.new()
 	shell.id = rec.id
 	shell.category = rec.category
-	shell.height = rec.height + lift
+	shell.height = BuildingMeshBuilder.top_height(rec) + lift
 	shell.outer = grown_ring(rec.outer, grow)
 	if shell.outer.size() < 3:
 		return null
 	var md := BuildingMeshBuilder.MeshData.new()
-	BuildingMeshBuilder.add_building(md, shell)
+	BuildingMeshBuilder.add_prism(md, shell, shell.height)
 	if md.vertices.is_empty():
 		return null
 	var arrays: Array = []

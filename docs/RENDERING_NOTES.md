@@ -2,9 +2,12 @@
 
 ## Exposure / colour balance (Dec 2026)
 - Ground: `src/map/shaders/ground_grid.gdshader`, `base_color` is an sRGB `source_color`.
-- Buildings/roads: one `StandardMaterial3D` (`MapMaterials.buildings()`), vertex colours from
-  `BuildingMeshBuilder.CATEGORY_COLORS`, multiplied by `albedo_color = 0.5` so lit roofs sit at the
-  same brightness as the ground under the current sun (0.85, warm) + ambient colour (0.45).
+- Buildings/roads: one `ShaderMaterial` (`MapMaterials.buildings()`, `shaders/buildings.gdshader`,
+  since Phase 2 step 2.3). Base colours come from `BuildingStyle` (pastel facade palette, roof
+  palette) and the vertex colour alpha selects the surface kind (facade windows, shopfront, awning
+  stripes, solar panel, plain). `albedo_scale = 0.5` keeps lit roofs at the ground's brightness
+  under the current sun (0.85, warm) + ambient colour (0.45). To make the city more saturated,
+  tune `BuildingStyle.FACADE_PALETTE` / `ROOF_PALETTE` first, then `albedo_scale`.
 - `vertex_color_is_srgb` had no visible effect in the Compatibility renderer used for off-screen
   checks, so it is left off to keep Mobile (iPhone/Metal) and Compatibility consistent.
 - **Unverified on device:** the Mobile renderer can differ. If iPhone builds look too dark/bright,

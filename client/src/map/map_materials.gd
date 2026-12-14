@@ -2,17 +2,18 @@ class_name MapMaterials
 extends RefCounted
 ## Shared materials for map geometry (one material for all chunks keeps batching cheap).
 
-static var _buildings: StandardMaterial3D
+const BUILDINGS_SHADER: Shader = preload("res://src/map/shaders/buildings.gdshader")
+
+static var _buildings: ShaderMaterial
 
 
-## Vertex-coloured, matte material used for buildings and roads.
-static func buildings() -> StandardMaterial3D:
+## Stylised building + road material (§13.6.1): vertex colours, facade windows,
+## awning stripes and solar panels drawn in the shader, no textures.
+static func buildings() -> ShaderMaterial:
 	if _buildings == null:
-		_buildings = StandardMaterial3D.new()
-		_buildings.vertex_color_use_as_albedo = true
-		_buildings.roughness = 0.95
+		_buildings = ShaderMaterial.new()
+		_buildings.shader = BUILDINGS_SHADER
 		# Palette colours are multiplied down so lit roofs match the ground's brightness
-		# under the scene's sun + ambient (tuned from renders; see docs/RENDERING_NOTES.md).
-		_buildings.albedo_color = Color(0.5, 0.5, 0.5)
-		_buildings.metallic_specular = 0.2
+		# under the scene's sun + ambient (see docs/RENDERING_NOTES.md).
+		_buildings.set_shader_parameter("albedo_scale", 0.5)
 	return _buildings

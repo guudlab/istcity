@@ -27,7 +27,9 @@ func test_build_mesh_is_taller_than_building() -> void:
 	var m: ArrayMesh = SelectionHighlight.build_mesh(rec, 0.5, 0.6)
 	assert_not_null(m)
 	var aabb: AABB = m.get_aabb()
-	assert_almost_eq(aabb.end.y, 12.6, 0.01)
+	# Covers the roof (ridge or parapet) plus the 0.6 m lift.
+	assert_almost_eq(aabb.end.y, BuildingMeshBuilder.top_height(rec) + 0.6, 0.01)
+	assert_gt(aabb.end.y, 12.6)
 	assert_lt(aabb.position.x, -0.4)
 
 

@@ -163,8 +163,11 @@ func _load_job(c: Vector2i) -> void:
 		content = ChunkSource.ChunkContent.new()
 		content.coord = c
 	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads)
+	BuildingMeshBuilder.prepare_arrays(md)
+	var index := BuildingSpatialIndex.new()
+	index.build(content.buildings)
 	_mutex.lock()
-	_ready_queue.append([content, md, (Time.get_ticks_usec() - t0) / 1000.0])
+	_ready_queue.append([content, md, (Time.get_ticks_usec() - t0) / 1000.0, index])
 	_mutex.unlock()
 
 
@@ -184,7 +187,7 @@ func _attach_ready(limit: int = -1) -> void:
 			WorkerThreadPool.wait_for_task_completion(_pending[content.coord])
 			_pending.erase(content.coord)
 		var chunk := MapChunk.new()
-		chunk.setup(content, md)
+		chunk.setup(content, md, item[3])
 		_roof_failures += md.roof_failures
 		add_child(chunk)
 		_resident[content.coord] = chunk
