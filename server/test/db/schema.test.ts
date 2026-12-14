@@ -74,6 +74,9 @@ test("icitylive_api reads map and game but writes only players.last_seen_at", { 
 test("constraints: one current snapshot per region, building id format, zone share under half", { skip }, async () => {
   await assert.rejects(sql`insert into map.snapshots (region, osm_timestamp, pipeline_version, content_hash, is_current) values ('test', now(), 't', 'h2', true)`, /snapshots_one_current/);
   await assert.rejects(sql`insert into game.curation_overrides (building_id, force) values ('n5', 'for_sale')`, /check/);
+  // Multipolygon parts are split into ids like r5_1 by the pipeline.
+  await sql`insert into game.curation_overrides (building_id, force) values ('r5_1', 'not_for_sale')`;
+  await assert.rejects(sql`insert into game.curation_overrides (building_id, force) values ('w5_', 'for_sale')`, /check/);
   await assert.rejects(sql`insert into game.zones (zone_id, region, name, mahalle_keys, target_share) values ('z', 'test', 'Z', '{}', 0.5)`, /check/);
   await assert.rejects(sql`insert into game.zones (zone_id, region, name, mahalle_keys, state) values ('z', 'test', 'Z', '{}', 'open')`, /check/);
 });

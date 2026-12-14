@@ -36,7 +36,7 @@ create index mahalleler_geom on map.mahalleler using gist (geom);
 
 create table map.buildings (
   snapshot_id     bigint  not null references map.snapshots on delete cascade,
-  building_id     text    not null check (building_id ~ '^[wr][0-9]+$'),   -- as in the chunks
+  building_id     text    not null check (building_id ~ '^[wr][0-9]+(_[0-9]+)?$'),   -- as in the chunks
   geom            extensions.geometry(MultiPolygon, 4326) not null,
   centroid        extensions.geometry(Point, 4326) not null,
   area_m2         real    not null check (area_m2 >= 0),
@@ -112,7 +112,7 @@ create table game.property_curation (
 create index property_curation_listing on game.property_curation (listing);
 
 create table game.curation_overrides (
-  building_id text primary key check (building_id ~ '^[wr][0-9]+$'),
+  building_id text primary key check (building_id ~ '^[wr][0-9]+(_[0-9]+)?$'),
   force       text not null check (force in ('for_sale', 'not_for_sale', 'landmark')),
   note        text not null default ''
 );
