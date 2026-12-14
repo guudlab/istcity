@@ -113,9 +113,9 @@ func _row(it: Dictionary) -> Control:
 	h.add_child(l)
 	var b := Button.new()
 	b.text = "Odakla"
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(150, 68)
-	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size = Vector2(150, 0)
+	UiTheme.style_button(b, "ghost", UiTheme.FONT_BODY)
+	UiFx.attach_press(b)
 	b.pressed.connect(func() -> void:
 		var box: AABB = focus_box(it)
 		if box.size != Vector3.ZERO:
@@ -130,27 +130,13 @@ func _build() -> void:
 	_card.name = "OwnedCard"
 	_card.visible = false
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_card.offset_left = -330
-	_card.offset_right = 330
-	_card.offset_top = 260
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.97)
-	sb.set_corner_radius_all(28)
-	sb.set_content_margin_all(28)
-	sb.shadow_color = Color(0, 0, 0, 0.2)
-	sb.shadow_size = 16
-	_card.add_theme_stylebox_override("panel", sb)
 	_card.add_to_group(MapInputBlockers.GROUP)
 	add_child(_card)
+	UiTheme.frame_card(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	_card.add_child(col)
-	var title := Label.new()
-	title.text = "Mülklerim"
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", NAVY)
-	col.add_child(title)
+	col.add_child(UiTheme.title_label("Mülklerim"))
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 22)
@@ -166,8 +152,12 @@ func _build() -> void:
 	scroll.add_child(_rows)
 	var close := Button.new()
 	close.text = "Kapat"
-	close.focus_mode = Control.FOCUS_NONE
-	close.custom_minimum_size = Vector2(0, 76)
-	close.add_theme_font_size_override("font_size", 26)
+	UiTheme.style_button(close, "secondary")
+	UiFx.attach_press(close)
 	close.pressed.connect(func() -> void: _card.visible = false)
 	col.add_child(close)
+
+
+## The floating card (lets the tab bar follow whether it is open).
+func card() -> Control:
+	return _card

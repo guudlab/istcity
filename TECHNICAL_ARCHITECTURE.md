@@ -611,3 +611,42 @@ POST /v1/me/collect                         body {idempotency_key} → 200 {coll
 - **Clock:** only database time (`now()`) is used; the client clock never matters.
 - **Changing config** changes prices of unsold buildings only; owned buildings keep their `price_paid`; `income_per_hour` is fixed at purchase in Phase 4 (simple and predictable for players).
 - **Free plan:** writes are tiny; the 7-day pause risk stays as in §14.11.
+
+## 16. UI system (UI/UX pass, requested by Kaan 14 Dec 2026)
+
+Kaan asked for a responsive, "iOS premium" UI built on the `game-ui-ux` / `godot-ui-control`
+skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework is not adopted).
+
+- **Design tokens** live in `client/src/ui/ui_theme.gd` (`UiTheme`): brand navy `#1e3a6e`, coral
+  `#f0485b`, teal `#21b0a4`, background `#f4f7fb`, 8 px spacing grid, radii 16/24/32, type scale
+  20/24/28/34/40 on the 720 px wide canvas, touch targets at least 76 canvas px (about 42 pt).
+  `UiTheme.build_theme()` is set on every Control under `$UI`; widgets use `style_button`,
+  `card`, `sheet`, `pill`, `title_label`, `caption_label`. No hard-coded colours elsewhere.
+- **Scaling and safe areas**: one policy, `canvas_items` + `expand` at 720×1280 (width stays 720
+  on phones, grows on tablets). Everything that touches a screen edge reads
+  `UiTheme.current_insets()` (DisplayServer safe area converted to canvas pixels) and re-lays out on
+  `size_changed`. Cards and sheets are at most `CARD_MAX_W` (660) wide.
+- **Top bar** (`TopHud`): rows inside the safe area; the location pill hugs its text but is capped
+  by the room the other row-2 items leave (`TopHud.location_width`), with ellipsis, so the
+  settings and "Topla" buttons can never be pushed off screen. The online pill drops the word
+  "çevrimiçi" while "Topla" is shown.
+- **Bottom tab bar** (`BottomNav`): Harita, Mülklerim, Profil, Ayarlar (Kaan's reference: icons
+  only, the active tab is an amber pill with its label). Icons are SVGs from the Hugeicons free
+  set (MIT, `client/assets/icons/hugeicons/`, licence file alongside). The active tab follows the
+  open card. The property sheet docks on top of the bar; the OSM credit is lifted above both.
+- **Cards** (`UiTheme.frame_card`): modal cards under the top bar with a dimmed scrim; tapping the
+  scrim closes the card. All cards, the scrim, the bars and the loading screen join
+  `MapInputBlockers`.
+- **Motion and haptics** (`UiFx`): press squish + light haptic tick, card pop-in, sheet slide-up, all
+  ≤ 0.3 s, never blocking input; `UiFx.reduce_motion` skips them. The sheet slides by moving its
+  offsets, not `position`, so it keeps fitting its content.
+- **Start-up**: the boot splash (`application/boot_splash/*`) shows the iCityLive icon + wordmark
+  (`client/assets/brand/splash.png`) on `#f4f7fb`; the iOS launch storyboard uses the same colour.
+  `LoadingScreen` then repeats the same image at the same on-screen size, so the hand-over is
+  invisible, and shows real progress (resident near chunks ÷ chunks needed for the first view;
+  never faked), rotating tips and the OSM credit. It fades out when nothing near the camera is
+  left to load, after at least 0.6 s and at most 20 s.
+- **States**: every card shows loading ("Yükleniyor…"), empty and error text; colour is never the
+  only signal (labels, icons and text accompany it).
+- Not done yet: `tr()` localisation (all strings are Turkish literals), a reduce-motion setting in
+  the UI, Dynamic Type. See `docs/KNOWN_ISSUES.md`.

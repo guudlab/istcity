@@ -92,23 +92,13 @@ func _build() -> void:
 	_card.name = "ResultCard"
 	_card.visible = false
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_card.offset_left = -330
-	_card.offset_right = 330
-	_card.offset_top = 260
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.97)
-	sb.set_corner_radius_all(28)
-	sb.set_content_margin_all(28)
-	sb.shadow_color = Color(0, 0, 0, 0.2)
-	sb.shadow_size = 16
-	_card.add_theme_stylebox_override("panel", sb)
 	_card.add_to_group(MapInputBlockers.GROUP)
 	add_child(_card)
+	UiTheme.frame_card(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	_card.add_child(col)
-	col.add_child(_label("Performans sonucu", 32, NAVY))
+	col.add_child(UiTheme.title_label("Performans sonucu"))
 	_rows = VBoxContainer.new()
 	col.add_child(_rows)
 	var actions := HBoxContainer.new()
@@ -117,10 +107,9 @@ func _build() -> void:
 	for spec in [["Kopyala", _copy], ["Kapat", func() -> void: _card.visible = false]]:
 		var b := Button.new()
 		b.text = spec[0]
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 80)
+		UiTheme.style_button(b, "primary" if spec[0] == "Kopyala" else "secondary")
+		UiFx.attach_press(b)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 26)
 		b.pressed.connect(spec[1])
 		actions.add_child(b)
 
@@ -132,3 +121,8 @@ func _label(text: String, px: int, color: Color) -> Label:
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The floating card (lets the tab bar follow whether it is open).
+func card() -> Control:
+	return _card

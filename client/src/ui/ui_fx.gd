@@ -1,0 +1,77 @@
+class_name UiFx
+extends RefCounted
+## Small motion and haptic touches (UI/UX pass): a press "squish" with a light
+## haptic tick, cards that pop in, sheets that slide up. Every effect is short
+## (< 0.3 s), never blocks input, and is skipped when [member reduce_motion] is on.
+
+## Set true to skip animations (accessibility; also used by tests).
+static var reduce_motion: bool = false
+## Set false to never vibrate.
+static var haptics: bool = true
+
+const PRESS_SCALE: float = 0.96
+const POP_S: float = 0.22
+const SLIDE_S: float = 0.28
+
+
+## Light haptic tick on phones (no-op elsewhere).
+static func tick() -> void:
+	if haptics and OS.has_feature("mobile"):
+		Input.vibrate_handheld(10, 0.35)
+
+
+## Makes [param b] shrink slightly while pressed and tick on release.
+static func attach_press(b: BaseButton) -> void:
+	b.button_down.connect(func() -> void: _scale_to(b, PRESS_SCALE, 0.08))
+	b.button_up.connect(func() -> void: _scale_to(b, 1.0, 0.12))
+	b.pressed.connect(tick)
+	b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
+	b.pivot_offset = b.size * 0.5
+
+
+## Fades and scales [param c] in from 94 % (call right after making it visible).
+static func pop_in(c: Control) -> void:
+	if reduce_motion or not c.is_inside_tree():
+		c.modulate.a = 1.0
+		c.scale = Vector2.ONE
+		return
+	c.pivot_offset = Vector2(c.size.x * 0.5, 0.0)
+	c.modulate.a = 0.0
+	c.scale = Vector2(0.94, 0.94)
+	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate:a", 1.0, POP_S)
+	tw.tween_property(c, "scale", Vector2.ONE, POP_S)
+
+
+## Slides a bottom sheet [param c] (bottom-anchored, growing upwards) up from below
+## its resting place. Moves the offsets, never [member Control.position], so the
+## sheet keeps fitting its content while text re-wraps during the slide.
+static func slide_up(c: Control) -> void:
+	if reduce_motion or not c.is_inside_tree():
+		c.modulate.a = 1.0
+		return
+	var rest: float = c.offset_bottom
+	var drop: float = maxf(c.get_combined_minimum_size().y, 200.0) * 0.35
+	var place := func(d: float) -> void:
+		c.offset_bottom = rest + d
+		c.offset_top = c.offset_bottom  # grows up to its minimum height again
+	place.call(drop)
+	c.modulate.a = 0.0
+	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_method(place, drop, 0.0, SLIDE_S)
+	tw.tween_property(c, "modulate:a", 1.0, SLIDE_S * 0.7)
+
+
+static func _scale_to(c: Control, s: float, t: float) -> void:
+	if reduce_motion or not c.is_inside_tree():
+		return
+	c.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(c, "scale", Vector2(s, s), t)
+
+
+## Fades [param c] in (scrims, overlays).
+static func fade_in(c: CanvasItem, t: float = 0.18) -> void:
+	if reduce_motion or not c.is_inside_tree():
+		c.modulate.a = 1.0
+		return
+	c.modulate.a = 0.0
+	c.create_tween().tween_property(c, "modulate:a", 1.0, t)

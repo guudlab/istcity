@@ -351,3 +351,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### What Kaan needs to provide for Phase 4
 - Approval of this plan and the economy numbers in 4.0 (or the numbers you want instead).
 - An iPhone test at the end (4.8). Nothing new on Supabase: the existing project, secrets and workflows are enough.
+
+### UI/UX pass (14 Dec 2026, Kaan's request, between Phase 4 and 5)
+- Responsive top bar (long mahalle names end in "…", buttons stay on screen), safe areas, shared design tokens and theme (`UiTheme`), press/pop/slide motion with haptics (`UiFx`), modal cards with a scrim, bottom tab bar with Hugeicons (Harita, Mülklerim, Profil, Ayarlar), iCityLive boot splash and a branded loading screen with real progress. Architecture §16.
+- **Checkpoint:** Kaan's iPhone look-and-feel check from `ios-latest`.
