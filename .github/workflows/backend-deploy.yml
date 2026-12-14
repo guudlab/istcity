@@ -46,7 +46,7 @@ jobs:
         run: supabase db push --remote="$SUPABASE_DB_URL" --include-all --yes
       - name: Deploy the api function
         working-directory: server
-        run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        run: supabase functions deploy api --remote="$SUPABASE_PROJECT_REF" --use-api --yes
       - name: Smoke test /v1/health
         run: |
           for i in 1 2 3 4 5 6; do
