@@ -12,6 +12,8 @@ signal perf_requested
 var auth: AuthService
 var quality: QualityManager
 var map_manager: MapManager
+## Sound (§19); the "Ses" section is hidden without it.
+var audio: GameAudio
 
 var _account: Button
 var _quality_seg: PanelContainer
@@ -65,6 +67,9 @@ func build() -> void:
 	perf.pressed.connect(func() -> void: perf_requested.emit())
 	body.add_child(UiKit.fill_group(UiKit.group_card(), [pad, motion, haptic, perf]))
 
+	if audio != null:
+		_build_sound()
+
 	body.add_child(UiKit.section("Hakkında"))
 	var credit: String = AttributionLabel.text_for(map_manager.manifest) if map_manager != null else AppConfig.OSM_ATTRIBUTION
 	var data_row := UiKit.row("Harita verisi", credit, "", "", false)
@@ -97,3 +102,55 @@ func _refresh_quality() -> void:
 	var segs: Node = _quality_seg.get_node("Segments")
 	if k >= 0 and k < segs.get_child_count():
 		(segs.get_child(k) as Button).set_pressed_no_signal(true)
+
+
+## "Ses": a switch for all sound and sliders for music, effects and city/sea ambience.
+func _build_sound() -> void:
+	body.add_child(UiKit.section("Ses"))
+	var st: AudioSettings = audio.settings
+	var all := UiKit.toggle_row("Ses", "Müzik, efektler ve şehir sesleri", not st.muted, func(on: bool) -> void:
+		st.muted = not on
+		audio.apply(st, true))
+	all.name = "SoundOn"
+	var rows: Array = [all]
+	for spec: Array in [["Müzik", "music", "Music"], ["Efektler", "sfx", "Effects"], ["Şehir ve deniz", "ambience", "Ambience"]]:
+		rows.append(_volume_row(spec[0], spec[1], spec[2]))
+	body.add_child(UiKit.fill_group(UiKit.group_card(), rows))
+
+
+## A labelled volume slider bound to [param key] of the audio settings.
+func _volume_row(title_text: String, key: String, node_name: String) -> Control:
+	var v := VBoxContainer.new()
+	v.name = node_name
+	v.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN + 12)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	v.add_child(UiKit.text(title_text, UiTheme.FONT_CALLOUT - 2, UiTheme.TEXT, true))
+	var sl := HSlider.new()
+	sl.name = "Slider"
+	sl.min_value = 0.0
+	sl.max_value = 1.0
+	sl.step = 0.05
+	sl.value = float(audio.settings.get(key))
+	sl.focus_mode = Control.FOCUS_NONE
+	sl.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("d9dde5")
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 4
+	track.content_margin_bottom = 4
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = UiTheme.TEAL
+	sl.add_theme_stylebox_override("slider", track)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
+	sl.value_changed.connect(func(x: float) -> void:
+		audio.settings.set(key, x)
+		audio.apply(audio.settings))
+	# Save once the finger lifts, and let effects be heard at the new level.
+	sl.drag_ended.connect(func(_changed: bool) -> void:
+		audio.apply(audio.settings, true)
+		if key == "sfx":
+			Sfx.play(&"coin"))
+	v.add_child(sl)
+	return v

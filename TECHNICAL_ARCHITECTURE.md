@@ -224,6 +224,7 @@ selection_cleared()
 chunk_loaded(coord: Vector2i)
 chunk_unloaded(coord: Vector2i)
 camera_focus_requested(world_aabb: AABB)
+sfx_requested(cue: StringName)   # §19, emit via Sfx.play()
 ```
 
 ## 8. Testing strategy
@@ -1014,3 +1015,53 @@ New errors: 403 `needs_name`, `needs_link`; 409 `own_building`, `offer_exists`, 
 - Ledger check adds `escrow_drift` (escrow postings = open offers).
 - Tests: `test/social.test.ts` (5), `test/db/social.test.ts` (8, PostGIS),
   `test/db/social_api.test.ts` (6, API against PostGIS); server suite 140/140.
+
+## 19. Audio: music, ambience and effects (Kaan's request, 14 Dec 2026)
+
+Kaan asked for music and sound effects. ElevenLabs (his first choice) had no credits
+left, so he chose free royalty-free packs instead; every file is **CC0** (sources and
+authors in `client/assets/audio/CREDITS.md`, licence texts next to it).
+
+### 19.1 Pieces (`client/src/audio/`)
+- `AudioCatalog` (pure): cue id → files, volume, pitch spread, cooldown; the music
+  playlist, the shore ambience loop and seagull calls. Unit-tested, including that every
+  file it names is in the project.
+- `AudioSettings` (pure): music / effects / ambience volume (0..1) and a mute switch,
+  saved in `user://audio.cfg`; `to_db` maps a slider to bus dB (0 → -80 dB and muted).
+- `GameAudio` (Node, made by `main.gd`, offline too): creates buses **Music**, **Sfx**
+  and **Ambience** under Master at runtime (no `default_bus_layout.tres`), one music
+  player (tracks in turn, 1.5 s fades, 6 s gap), the ambience loop with a gull call every
+  14–40 s, and a pool of 6 effect voices made once (oldest cut when all are busy; no
+  per-cue allocation; streams load on first use and stay cached). Phones mute Master
+  while the app is in the background.
+- `Sfx.play(cue)`: the only way systems ask for a sound. It emits
+  `EventBus.sfx_requested`; it does nothing without a scene tree, so pure code and
+  headless scripts stay silent. `Sfx.play_result(r, cue)` plays `cue` on `"ok"`,
+  `error` on a server refusal and nothing when the request never left (`"offline"`).
+
+### 19.2 What makes a sound
+| Cue | Trigger |
+|---|---|
+| tap | `UiFx.tick()` (every button with the press effect, switches) |
+| select | `EventBus.building_selected` |
+| buy | `PurchaseService.purchase`, `SocialService.buy_listing` succeed |
+| coin | wallet "Topla", per-building collect, accepted offer |
+| business_open / upgrade | `BusinessService` open / upgrade or level |
+| event_start / event_win | event "Başla" / completed event |
+| notify / like / message | offer made or withdrawn, listing change / Beğen / chat sent |
+| error | any of the writes above refused by the server |
+
+Sounds follow server answers, never client guesses: a buy jingle means the server
+booked it.
+
+### 19.3 Settings
+Ayarlar → **Ses**: a switch for all sound and three sliders (Müzik, Efektler, Şehir ve
+deniz). Defaults 0.6 / 0.8 / 0.5. Values apply live and save when the finger lifts; the
+effects slider plays a coin so the level can be heard.
+
+### 19.4 Budgets and formats
+Ogg Vorbis, loudness-normalised (music -20 LUFS, effects -16 LUFS, shore -24 LUFS),
+6.8 MB in total (music 3 tracks ≈ 6 MB, q3). Decoding one music stream and one
+ambience stream is well inside the §11 CPU budget; check on the iPhone Perf testi.
+Future: no notifications system exists yet, so `notify` only marks the player's own
+actions; push or in-game alerts reuse it when they arrive.

@@ -90,6 +90,7 @@ func start_event(event_id: String) -> Dictionary:
 	if res.status == 0:
 		return {"result": "offline"}
 	var out := parse_answer(res)
+	Sfx.play_result(out, &"event_start")
 	var d: Variant = res.json()
 	if res.ok() and d is Dictionary:
 		for k: String in ["tasks", "window_s", "min_s"]:
@@ -115,7 +116,23 @@ func _write(action: String, path: String, body: Dictionary) -> Dictionary:
 	if res.status == 0:
 		return {"result": "offline"}
 	_keys.erase(action)
-	return parse_answer(res)
+	var r: Dictionary = parse_answer(res)
+	Sfx.play_result(r, cue_for(action))
+	return r
+
+
+## Sound cue for a business write ("open:…" → business_open, "collect:…" → coin, …).
+static func cue_for(action: String) -> StringName:
+	match action.get_slice(":", 0):
+		"open":
+			return &"business_open"
+		"upgrade":
+			return &"upgrade"
+		"collect":
+			return &"coin"
+		"complete":
+			return &"event_win"
+	return &"notify"
 
 
 ## Pure: maps an HTTP answer to {"result": code, ...answer fields or error details}.

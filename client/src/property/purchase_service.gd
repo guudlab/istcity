@@ -40,7 +40,9 @@ func purchase(property_id: String, expected_price: int) -> Dictionary:
 	if res.status == 0:
 		return {"result": "offline"}
 	_keys.erase(property_id)
-	return parse_answer(res)
+	var r: Dictionary = parse_answer(res)
+	Sfx.play_result(r, &"buy")
+	return r
 
 
 ## Pure: maps an HTTP answer to the result dictionary.

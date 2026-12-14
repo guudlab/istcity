@@ -20,3 +20,6 @@ signal chunk_unloaded(coord: Vector2i)
 
 ## Request the camera to frame a world-space box (e.g. a selected building).
 signal camera_focus_requested(world_aabb: AABB)
+
+## Asks for a one-shot sound effect; [GameAudio] plays it. Emit through [method Sfx.play].
+signal sfx_requested(cue: StringName)

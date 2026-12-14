@@ -19,10 +19,12 @@ var _nav: BottomNav
 var _pages: Dictionary = {}  # page id -> UiPage
 var _business: BusinessService
 var _stack := PageStack.new()
+var _audio: GameAudio
 
 
 func _ready() -> void:
 	UiFx.load_settings()
+	_start_audio()
 	# Map facts always come from the chunks; the server adds listings when configured (§14.8).
 	property_service.source = MapDerivedPropertySource.new(map_manager)
 	_connect_backend()
@@ -95,6 +97,14 @@ func _connect_backend() -> void:
 		if p.has_chunk:
 			markers.refresh_chunk(p.chunk))
 	auth.get_session()  # warm up: sign in now, not on the first tap
+
+
+## Music, shore ambience and effects (§19). Runs offline too.
+func _start_audio() -> void:
+	var audio := GameAudio.new()
+	audio.name = "GameAudio"
+	add_child(audio)
+	_audio = audio
 
 
 ## Top bar (avatar, balances, settings, location, online). Its settings card replaces
@@ -170,6 +180,7 @@ func _build_bottom_nav() -> void:
 	settings.auth = _auth
 	settings.quality = $QualityManager as QualityManager
 	settings.map_manager = map_manager
+	settings.audio = _audio
 	settings.account_requested.connect(_open_account)
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
