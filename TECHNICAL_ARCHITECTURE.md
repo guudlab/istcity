@@ -1,6 +1,6 @@
 # ISTCITY — Technical Architecture
 
-Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 is a draft awaiting approval** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -285,3 +285,62 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 - **Collision cost.** Chunk attach (mesh + `ConcavePolygonShape3D`) measured 4 ms in the container, over the 2 ms budget. If the iPhone agrees, build the shape on the worker thread or split attach across two frames.
 - **Property scope** (GDD §3, 14 Dec 2026): one building = one property, only residential/retail/office purchasable, landmarks give area bonuses. The pipeline should tag `purchasable` and `landmark` per building so the server import and the client agree.
 - **Backend** (§9) stays documented only. `PropertyService` already treats answers as async, so a `BackendPropertySource` can replace `MapDerivedPropertySource` without UI changes.
+
+## 13. Phase 2 architecture: map engine at scale (DRAFT, awaiting Kaan's approval)
+
+Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders at 60 FPS on a mid-range phone, looks like an illustrated isometric city map, and carries the descriptive data that Phase 3 (server) needs. No backend, no prices and no ownership in this phase. Nothing here is implemented until Kaan approves this section.
+
+### 13.1 Region
+- New region `historical_peninsula`: bbox lat 40.990–41.040, lon 28.915–28.990, **clipped by a region polygon** (`regions/historical_peninsula.json` → `mask`: the Theodosian land walls on the west, the Golden Horn on the north, the Marmara shore on the south). Buildings whose centroid is outside the mask are dropped. Sultanahmet (the PoC region) becomes a part of it; the PoC region stays in the repo for tests until step 2.4 lands, then is removed.
+- Estimate (to be measured in step 2.4): 35–45 k buildings, ~300 land chunks of 250 m, ~8 MB as JSON v1, ~2–3 MB as binary v2.
+- The snapshot is fetched by the existing `OSM snapshot` workflow (Kaan starts it; the cloud environment cannot reach Overpass). The Overpass query also fetches `natural=coastline`, water areas and green areas (§13.6).
+
+### 13.2 Binary chunk format v2
+- `chunks/<i>_<j>.bin`, little-endian. Header: magic `ICK2`, schema `2`, chunk `i`, `j` (int16 each), counts. Then a **string table** (UTF-8, length-prefixed: ids, names, addresses, deduplicated), then buildings, roads and areas.
+- Coordinates: **int16 in centimetres relative to the chunk centre** (range ±327 m covers buildings that overhang the chunk). Error ≤ 5 mm, well below the 0.3 m simplification tolerance.
+- Building record: string index of id, category (u8), height (u16, decimetres), levels (u8, 0 = unknown), flags (u8: landmark, has holes, eligible, …), ring count, then per ring a vertex count (u16) and the vertices.
+- Roads: class (u8), width (u8, decimetres/2), points. Areas (§13.6): kind (u8) and rings.
+- Reader: `BinaryChunkReader` (pure `RefCounted`, `PackedByteArray.decode_*`), returning the same `BuildingRecord` / `RoadRecord` objects as today, so the mesh builder does not change. Writer: `binary.ts` in the pipeline. A shared fixture (`chunk_v2_fixture.bin` + its expected JSON) is tested on both sides, like `geo_fixtures.json`.
+- No gzip at first: iOS/Android app packages are already compressed. Measure load time and package size; add `decompress_dynamic` only if the numbers ask for it.
+- The manifest stays JSON (schema 2) and gains per-chunk byte sizes and the LOD tile list.
+
+### 13.3 Picking without physics
+- Phase 1 measured chunk attach at 4 ms (2 ms budget), mostly the `ConcavePolygonShape3D`. Phase 2 **removes collision shapes**: the orthographic camera ray is intersected analytically with the building prisms (footprint × height) in `BuildingSpatialIndex`: walk the grid cells under the ray's ground projection, test candidate footprints with a 2D ray-vs-polygon step plus the height range, keep the nearest hit.
+- Pure and unit-testable (`RayPrismPicker`); same result as today for tap → `building_id`. Removes physics work and memory per chunk.
+
+### 13.4 Far LOD and zoom-driven streaming
+- Two detail levels:
+  - **Near (full) chunks** of 250 m: today's mesh (walls, roofs, holes, roads, areas), facade shader, picking. Budget back to **≤ 25 resident**.
+  - **Far tiles** of 1 km (4×4 chunks): one merged mesh per tile, built by the pipeline into `lod/<I>_<J>.bin`. Each building becomes a simple prism (convex hull simplified to ≤ 8 vertices; oriented box for small ones), buildings under a minimum area are dropped, no holes, no roads; water and green areas stay. No picking.
+- `ChunkStreamer` gains a zoom-driven policy: the near radius follows the visible width; far tiles fill the rest of the view. A near chunk hides the matching part of its far tile (tile split into 4×4 sub-surfaces, or a per-tile hide mask in the shader; chosen by measurement). Tapping at far zoom zooms in to that point instead of selecting.
+- Camera max zoom width grows from 1400 m to ~6000 m so the whole peninsula fits on a portrait screen.
+- Budget at full zoom-out: ≤ 40 far tiles, ≤ 100 draw calls, ≤ 300 k triangles; the pipeline checks the triangle count per tile and tunes the hull size and minimum area to fit.
+
+### 13.5 Landmark overrides
+- `tools/osm-pipeline/landmarks.json`: OSM id → name, category, height override and a **procedural model description**: domes (centre, radius, height), half-domes, minarets (position, height, balconies), towers. Initial list: Ayasofya, Sultanahmet Camii, Süleymaniye, Yeni Cami, Beyazıt, Fatih Camii, Şehzade, Rüstem Paşa, Topkapı Sarayı gates, Beyazıt Kulesi, Valens Su Kemeri, Galata Köprüsü approach (if inside the mask).
+- The client builds the landmark mesh from that description (`LandmarkMeshBuilder`, pure): a low base from the footprint plus parametric domes and minarets. No external 3D assets in Phase 2; Blender-made models can replace a description later with the same id.
+- Landmark flag is descriptive map data. The info panel shows "Simge yapı · satılık değil" for landmarks, as GDD §3 decided; the server keeps the final say on purchasability (Phase 3).
+
+### 13.6 Map look (isometric map style)
+- **Ground layers**: land is the base; sea comes from `natural=coastline` assembled into a land polygon per chunk (pipeline: stitch coastline ways, close along the bbox, clip per chunk) with a sea plane under everything; parks/gardens/cemeteries and squares as flat coloured areas. Areas go into the same chunk mesh (no extra draw call).
+- **Facade shader** instead of a texture atlas: walls get UVs in metres (u along the wall, v up), the shader draws windows per floor (3.2 m) and per bay (~3 m) with a per-building variation from the id hash; roofs get a small palette (terracotta, grey, light) by category and hash. One material, no textures, cheap on mobile. A real atlas stays an option if the procedural look is not enough.
+- **Roads**: width and colour by class (main avenues wider and lighter, alleys narrow), Divanyolu/tram line as a class.
+- Colours and exposure are tuned on Kaan's iPhone screenshots (docs/RENDERING_NOTES.md).
+
+### 13.7 Quality tiers
+- `QualitySettings` (pure) + `AppConfig.quality_tier` with **low / medium / high**: shadows (off / 1 cascade low-res / 1 cascade), MSAA (off / 2× / 4×), render scale (0.75 / 0.9 / 1.0), facade detail (off / on / on), near radius (smaller on low).
+- Default from a quick on-device check (first-launch frame time) with a manual override in a small settings sheet. The Perf testi result shows the tier.
+
+### 13.8 Descriptive property data (no prices)
+- The pipeline computes, per building, **descriptive** fields the server import will use: `use` (residential / retail / office / landmark / other), `frontage` (longest edge on a main road, m), `landmark_dist` (m to the nearest landmark), footprint area. An `eligible` flag marks buildings whose use class GDD §3 allows for sale.
+- These are map facts, not game state: the server decides what is for sale and at what price (Phase 3/4). The client never derives a price from them.
+
+### 13.9 Better heights and categories
+- Candidates, checked for licence compatibility with ODbL before use: Overture Maps buildings (heights from several sources), Istanbul municipal open data (data.ibb.gov.tr; only district-level building counts found so far), manual curation for the peninsula's main streets. Step 2.9 is a short research spike with a recommendation; no import without Kaan's decision.
+
+### 13.10 Phase 2 performance budgets (mid-range phone, full district)
+- 60 FPS target, 30 FPS floor on the low tier.
+- ≤ 100 draw calls and ≤ 300 k triangles at any zoom.
+- ≤ 25 near chunks + ≤ 40 far tiles resident; resident map memory ≤ 150 MB.
+- Chunk read + build ≤ 8 ms on a worker; attach ≤ 2 ms on the main thread.
+- Map data in the app package ≤ 15 MB for the whole peninsula.
