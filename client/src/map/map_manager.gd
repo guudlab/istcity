@@ -367,6 +367,15 @@ func building_by_id(id: String) -> BuildingRecord:
 	return null
 
 
+## Chunk that holds building [param id] (the server's chunk overlay key, §14.7);
+## false in the first element when the building is not resident.
+func chunk_of_building(id: String) -> Array:
+	for chunk: MapChunk in _resident.values():
+		if chunk.spatial_index.find(id) != null:
+			return [true, chunk.coord]
+	return [false, Vector2i.ZERO]
+
+
 ## Clears [member max_build_ms] and [member max_attach_ms].
 func reset_timing_stats() -> void:
 	max_build_ms = 0.0

@@ -1,0 +1,52 @@
+class_name BackendPropertyLookup
+extends RefCounted
+## Asks the game server about a building (TECHNICAL_ARCHITECTURE.md §14.8): the chunk
+## overlay maps building ids to property ids and listings (cached per chunk, revalidated
+## with its ETag), then /v1/properties/{id} gives the property's zone and mahalle.
+## Read-only; it never writes anything and never guesses when the server is unreachable.
+
+var api: ApiClient
+## Chunk key "region:i_j" -> {"etag": String, "items": {building_id: {"property_id", "listing"}}}.
+var _overlays: Dictionary = {}
+
+
+func _init(p_api: ApiClient) -> void:
+	api = p_api
+
+
+## Looks up [param info]'s building. Returns {"state": "ok"|"offline"|"unknown", "data": Dictionary}.
+func lookup(info: PropertyInfo) -> Dictionary:
+	if not info.has_chunk or info.region.is_empty():
+		return {"state": "unknown", "data": {}}
+	var overlay: Variant = await _overlay(info.region, info.chunk)
+	if overlay == null:
+		return {"state": "offline", "data": {}}
+	var item: Variant = (overlay as Dictionary).get(info.building_id)
+	if not (item is Dictionary):
+		return {"state": "unknown", "data": {}}
+	var res: HttpResult = await api.get_json("/v1/properties/" + str((item as Dictionary)["property_id"]))
+	if res.status == 404:
+		return {"state": "unknown", "data": {}}
+	var data: Variant = res.json()
+	if not res.ok() or not (data is Dictionary):
+		return {"state": "offline", "data": {}}
+	return {"state": "ok", "data": data}
+
+
+## Building id -> item for a chunk, or null when the server cannot be reached.
+func _overlay(region: String, chunk: Vector2i) -> Variant:
+	var key: String = "%s:%d_%d" % [region, chunk.x, chunk.y]
+	var cached: Variant = _overlays.get(key)
+	var etag: String = str((cached as Dictionary)["etag"]) if cached is Dictionary else ""
+	var res: HttpResult = await api.get_json("/v1/regions/%s/chunks/%d_%d" % [region, chunk.x, chunk.y], etag)
+	if res.status == 304 and cached is Dictionary:
+		return (cached as Dictionary)["items"]
+	var data: Variant = res.json()
+	if not res.ok() or not (data is Dictionary):
+		return (cached as Dictionary)["items"] if cached is Dictionary and res.status == 0 else null
+	var items: Dictionary = {}
+	for it: Variant in (data as Dictionary).get("items", []):
+		if it is Dictionary:
+			items[str((it as Dictionary).get("building_id", ""))] = it
+	_overlays[key] = {"etag": res.header("etag"), "items": items}
+	return items

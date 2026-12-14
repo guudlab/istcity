@@ -57,7 +57,9 @@ func show_info(p: PropertyInfo) -> void:
 	_area_value.text = "%d m²" % roundi(p.footprint_m2)
 	# Descriptive facts only (§13.8); ownership and price come from the server later.
 	var lines: PackedStringArray = [p.facts_line(), p.sale_line()]
-	if not p.ownership_available and not p.landmark:
+	if not p.place_line().is_empty():
+		lines.append(p.place_line())
+	if p.server_state == "none" and not p.ownership_available and not p.landmark:
 		lines.append(OWNERSHIP_TEXT)
 	_ownership.text = "\n".join(lines)
 	_source.text = "Kaynak: %s" % p.source_label
