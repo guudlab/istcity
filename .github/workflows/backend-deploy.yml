@@ -49,10 +49,15 @@ jobs:
         run: supabase functions deploy api --remote="$SUPABASE_PROJECT_REF" --use-api --yes
       - name: Smoke test /v1/health
         run: |
+          # Test the project we just deployed to; SUPABASE_URL is what the app uses, so check it points there too.
+          base="https://${SUPABASE_PROJECT_REF}.supabase.co"
+          if [ "${SUPABASE_URL%/}" != "$base" ]; then
+            echo "::warning::variable SUPABASE_URL does not match secret SUPABASE_PROJECT_REF; the app would talk to another project. Set SUPABASE_URL to https://<project ref>.supabase.co"
+          fi
           for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$SUPABASE_URL/functions/v1/api/v1/health" || true)
+            code=$(curl -sS -o /tmp/health.json -w '%{http_code}' "$base/functions/v1/api/v1/health" 2>/tmp/curl.err || true)
             if [ "$code" = "200" ]; then cat /tmp/health.json; echo; exit 0; fi
-            echo "health returned $code, retrying"; sleep 10
+            echo "health returned $code $(cat /tmp/curl.err 2>/dev/null), retrying"; sleep 10
           done
-          cat /tmp/health.json || true
+          cat /tmp/health.json 2>/dev/null || true
           exit 1
