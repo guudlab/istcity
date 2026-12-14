@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46).** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan proposed 14 Dec 2026, awaiting approval.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -355,3 +355,69 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### UI/UX pass (14 Dec 2026, Kaan's request, between Phase 4 and 5)
 - Responsive top bar (long mahalle names end in "…", buttons stay on screen), safe areas, shared design tokens and theme (`UiTheme`), press/pop/slide motion with haptics (`UiFx`), modal cards with a scrim, bottom tab bar with Hugeicons (Harita, Mülklerim, Profil, Ayarlar), iCityLive boot splash and a branded loading screen with real progress. Architecture §16.
 - **Checkpoint:** Kaan's iPhone look-and-feel check from `ios-latest`.
+
+---
+
+## Phase 5 — Detailed implementation plan (proposal, awaiting Kaan's approval)
+
+**Goal:** the playable core loop end to end: buy → open a business → collect → play a short event → upgrade and level up → buy more, with the business screen of the final mockup ("Sur Kahvesi"). Architecture: `TECHNICAL_ARCHITECTURE.md` §17. Server-authoritative as in Phase 4. No visits, offers, market, chat, player levels or real money (Phase 6–7).
+
+One step per PR, each with code + tests + doc update. I stop and report after 5.1 (numbers), 5.4 (live on the real project) and 5.9. Nothing new is needed from Kaan on Supabase; deploys and the import run through the existing workflows.
+
+### 5.0 Phase 5 plan
+- This section, architecture §17, GDD §5/§8.
+- **Done when:** Kaan approves (or changes) the plan and the proposed numbers: 6 business types, open cost 10 % of the price paid, levels 1–5 (×1.0 → ×2.3 income, +1 h cap each), 3 upgrades per type, events every 60–180 min paying 1 h of income (max 8 a day), map income bubbles with per-building collect.
+
+### 5.1 Business catalog and formulas
+- `server/economy/businesses.json` (economy_version 2), `src/economy/business.ts` (validate, income, cap, costs, name rules), `economy_report.ts` extended: payback per type/level/upgrade and faucet vs sink per day for a typical player.
+- **Tests:** formula examples, clamps, catalog validation, name rules.
+- **Checkpoint:** numbers to Kaan before anything is stored.
+
+### 5.2 Business schema and write functions
+- Migration: ownership columns, `game.businesses`, `game.business_upgrades`, new ledger kinds and accounts, `open_business`, `buy_upgrade` (incl. level), settle-on-change, `collect(…, property)`.
+- **Tests (PostGIS):** every case in §17.8 except events.
+
+### 5.3 Events
+- `game.business_events`, offer/schedule on read, `start_event`, `complete_event`, daily limit.
+- **Tests (PostGIS):** windows, `too_fast`, expiry, double complete, limit, concurrency.
+
+### 5.4 Business API
+- `/v1/catalog/businesses`, property detail, business/upgrade/collect-one/event endpoints, error mapping; Backend import with economy_version 2.
+- **Tests:** each endpoint through the Node entry against PostGIS, retries with the same key.
+- **Checkpoint:** deployed; a scripted open + upgrade + event + collect on a test account against the live project, ledger check clean.
+
+### 5.5 Client business services
+- `BusinessCatalog`, `BusinessState`, `BusinessService` (keys per action), `EventRun` (pure timer/order logic).
+- **Tests:** parsing, cost/affordability, retry keeps key, EventRun timing.
+
+### 5.6 Business screen and "İşletme aç"
+- `BusinessSheet` per mockup phone 2 (header, rate chip, store card with Topla, upgrades list, Seviye atla), open-business flow; entry from Mülklerim and the owned building's sheet.
+- **Tests:** sheet states (no business, business, maxed, unaffordable, offline).
+- **Checkpoint:** screenshots on a 393×852 portrait canvas to Kaan.
+
+### 5.7 Event card and mini-game
+- Event card on the business screen, `EventPlay` overlay (order cards, timer ring, result), reward into the wallet.
+- **Tests:** card states (none, offered, started, expired), result handling.
+
+### 5.8 Map income bubbles
+- Bubbles over owned buildings with pending ≥ 10 % of cap; tap collects that building; refresh after collects and purchases; hidden at far zoom; within §13.10 budgets (measured).
+- **Tests:** bubble set per chunk, tap routing vs building tap.
+
+### 5.9 Wrap-up
+- Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 5, ledger check extensions, iPhone test from `ios-latest` (open a business, upgrade, play an event, bubbles).
+- **Checkpoint: Phase 5 go/no-go review.**
+
+### Phase 5 Definition of Done
+| # | Item |
+|---|---|
+| 1 | On the iPhone a player buys a building, opens a business, collects, plays an event and buys an upgrade and a level, all from the business screen |
+| 2 | Every Akçe movement (open, upgrade, level, event, collect) is a zero-sum ledger transaction; retries never charge twice |
+| 3 | Rate changes settle pending income first; stored rates equal the catalog formula (ledger check) |
+| 4 | Event rewards are bounded by the server (timing, one per event, daily limit) |
+| 5 | All business numbers live in config; the client reads the catalog from the API |
+| 6 | Map bubbles stay within the §13.10 performance budgets |
+| 7 | All tests green in CI; docs updated to as-built |
+
+### What Kaan needs to provide for Phase 5
+- Approval of this plan and the numbers in 5.0 (or the ones you want instead), and the tourist income decision if you want it in the formula.
+- Screenshot feedback at 5.6 and an iPhone test at 5.9.
