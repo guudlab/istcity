@@ -5,6 +5,10 @@ shader_type spatial;
 
 uniform float albedo_scale = 0.5;
 uniform int hide_mask = 0;
+// 1 = context tile (§13.11): colours greyed by CONTEXT_GREY and darkened by CONTEXT_DARK.
+uniform float dim = 0.0;
+const float CONTEXT_GREY = 0.75;
+const float CONTEXT_DARK = 0.12;
 
 void vertex() {
 	int sub = int(UV2.x + 0.5);
@@ -14,7 +18,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * albedo_scale;
+	vec3 c = COLOR.rgb * albedo_scale;
+	float luma = dot(c, vec3(0.299, 0.587, 0.114));
+	ALBEDO = mix(c, vec3(luma), CONTEXT_GREY * dim) * (1.0 - CONTEXT_DARK * dim);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

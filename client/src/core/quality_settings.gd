@@ -28,6 +28,8 @@ var facade_detail: bool = true
 var props: bool = true
 ## Chimneys, rooftop boxes and awnings.
 var rooftop_details: bool = true
+## Dimmed districts around the region (§13.11); off on low.
+var context_tiles: bool = true
 ## Upper bound of the near (full-detail) radius in metres.
 var near_radius_max_m: float = AppConfig.NEAR_RADIUS_MAX_M
 
@@ -45,6 +47,7 @@ static func for_tier(t: Tier) -> QualitySettings:
 			q.facade_detail = false
 			q.props = false
 			q.rooftop_details = false
+			q.context_tiles = false
 			q.near_radius_max_m = 400.0
 		Tier.MEDIUM:
 			q.shadow_max_distance = 500.0

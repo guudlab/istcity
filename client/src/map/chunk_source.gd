@@ -27,3 +27,8 @@ func load_chunk(_coord: Vector2i) -> ChunkContent:
 ## Far LOD tile [param _coord] (§13.4), or null when the source has none.
 func load_lod_tile(_coord: Vector2i) -> LodTileReader.LodTile:
 	return null
+
+
+## Context tile [param _coord] around the region (§13.11), or null when the source has none.
+func load_context_tile(_coord: Vector2i) -> LodTileReader.LodTile:
+	return null

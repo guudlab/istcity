@@ -90,8 +90,8 @@ export function reduceRing(ring: Ring, max: number): Ring {
 export const prismTriangles = (n: number) => 2 * n + (n - 2);
 
 /** Builds every LOD tile from the near chunks. Deterministic; drops the smallest buildings
- * of a tile until it fits [MAX_TILE_TRIANGLES]. */
-export function buildLodTiles(chunks: Map<string, ChunkDoc>): Map<string, LodTile> {
+ * of a tile until it fits `maxTriangles` (default [MAX_TILE_TRIANGLES]). */
+export function buildLodTiles(chunks: Map<string, ChunkDoc>, maxTriangles: number = MAX_TILE_TRIANGLES): Map<string, LodTile> {
   const tiles = new Map<string, LodTile>();
   const get = (t: [number, number]) => {
     const key = `${t[0]}_${t[1]}`;
@@ -128,7 +128,7 @@ export function buildLodTiles(chunks: Map<string, ChunkDoc>): Map<string, LodTil
     list.sort((x, y) => y.area - x.area || x.b.hash - y.b.hash);
     for (const { b } of list) {
       const t = prismTriangles(b.ring.length);
-      if (tile.triangles + t > MAX_TILE_TRIANGLES) { tile.dropped++; continue; }
+      if (tile.triangles + t > maxTriangles) { tile.dropped++; continue; }
       tile.triangles += t;
       tile.buildings.push(b);
     }

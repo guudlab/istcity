@@ -43,3 +43,5 @@ const NEAR_RADIUS_MIN_M: float = 450.0
 const NEAR_RADIUS_MAX_M: float = 500.0
 ## Far LOD tile edge in chunks (1 km tiles), matches tools/osm-pipeline/src/lod.ts.
 const LOD_TILE_CHUNKS: int = 4
+## Context tiles (§13.11) load at least this far from the focus, even in close-up.
+const CONTEXT_MIN_RADIUS_M: float = 1500.0

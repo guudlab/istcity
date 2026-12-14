@@ -16,6 +16,8 @@ func test_tiers_step_down_from_high_to_low() -> void:
 	assert_lt(lo.render_scale, mid.render_scale)
 	assert_true(mid.props and mid.rooftop_details and mid.facade_detail)
 	assert_false(lo.props or lo.rooftop_details or lo.facade_detail, "props and details go first")
+	assert_true(hi.context_tiles and mid.context_tiles)
+	assert_false(lo.context_tiles, "context districts (§13.11) are off on low")
 	assert_lt(lo.near_radius_max_m, hi.near_radius_max_m)
 	assert_eq(hi.near_radius_max_m, AppConfig.NEAR_RADIUS_MAX_M)
 

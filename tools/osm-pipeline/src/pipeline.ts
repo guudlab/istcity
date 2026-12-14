@@ -37,6 +37,8 @@ export const VEHICLE_ROADS = new Set(["motorway", "trunk", "primary", "secondary
 export const ATTRIBUTION = "© OpenStreetMap contributors";
 /** Added when İBB floor statistics set heights (İBB Açık Veri Lisansı 1.0 asks for attribution). */
 export const IBB_ATTRIBUTION = "İBB Açık Veri";
+/** The client's ground shader holds at most this many mask points (§13.11). */
+export const MAX_MASK_POINTS = 32;
 
 export interface RegionConfig {
   id: string;
@@ -48,6 +50,9 @@ export interface RegionConfig {
   /** Optional region outline as [lat, lon] pairs (§13.1): features whose centroid, road
    * midpoint or position lies outside it are dropped, like those outside the bbox. */
   mask?: Array<[number, number]>;
+  /** Optional surrounding area drawn dimmed and not selectable (§13.11). It has its own,
+   *  lighter snapshot (raw/<id>.context.osm.json.gz, src/context.ts). */
+  context?: { bbox: { south: number; west: number; north: number; east: number } };
   /** İBB district (ilçe) whose neighbourhood floor statistics set default heights (§13.9), e.g. "FATİH". */
   ibb_district?: string;
 }
@@ -100,6 +105,8 @@ export interface Manifest {
   origin: { lat: number; lon: number };
   bbox: RegionConfig["bbox"];
   bounds_m: { min_x: number; min_z: number; max_x: number; max_z: number };
+  /** Region mask in projected metres [x, z] (§13.11: the client dims the ground outside it). */
+  mask_m?: Array<[number, number]>;
   chunk_size_m: number;
   /** Chunk file format: "bin" (src/binary.ts). */
   format: "bin";
@@ -109,6 +116,12 @@ export interface Manifest {
   stats: BuildStats;
   /** Far LOD tiles (src/lod.ts, §13.4); filled by build.ts. */
   lod?: { tile_chunks: number; tiles: Array<{ i: number; j: number; buildings: number; dropped: number; triangles: number; bytes: number }> };
+  /** Context tiles around the region (src/context.ts, §13.11); filled by build.ts when the
+   *  region has a context snapshot. Same ICL1 format as `lod`, in context/<i>_<j>.bin. */
+  context?: {
+    tile_chunks: number; bbox: RegionConfig["bbox"]; source: { osm_base: string | null; snapshot: string };
+    buildings: number; tiles: Array<{ i: number; j: number; buildings: number; dropped: number; triangles: number; bytes: number }>;
+  };
 }
 
 function projectRing(r: LatLonRing): Ring {
@@ -126,6 +139,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
   const [maxX, minZ] = project(cfg.bbox.north, cfg.bbox.east);
   const bboxRing: Ring = [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
   const maskRing: Ring | null = cfg.mask ? cfg.mask.map(([lat, lon]) => project(lat, lon)) : null;
+  if (maskRing && maskRing.length > MAX_MASK_POINTS) throw new Error(`region mask has ${maskRing.length} points; the client takes at most ${MAX_MASK_POINTS}`);
   /** "bbox" / "mask" when p is outside the region, "" when inside. */
   const outside = (p: Pt): "" | "bbox" | "mask" =>
     !pointInRing(p, bboxRing) ? "bbox" : maskRing && !pointInRing(p, maskRing) ? "mask" : "";
@@ -376,6 +390,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     origin: { lat: WORLD_ORIGIN.lat, lon: WORLD_ORIGIN.lon },
     bbox: cfg.bbox,
     bounds_m: { min_x: r2(minX), min_z: r2(minZ), max_x: r2(maxX), max_z: r2(maxZ) },
+    ...(maskRing ? { mask_m: maskRing.map(([x, z]) => [r2(x), r2(z)] as [number, number]) } : {}),
     chunk_size_m: size,
     format: "bin",
     chunks: [...sorted.values()].map((d) => ({ i: d.chunk[0], j: d.chunk[1], buildings: d.buildings.length, roads: d.roads.length, areas: d.areas.length, points: d.points.length })),

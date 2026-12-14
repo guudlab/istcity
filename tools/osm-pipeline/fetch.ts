@@ -2,13 +2,15 @@
  * Downloads a raw OSM snapshot for a region from the Overpass API and stores it
  * gzipped in raw/<region>.osm.json.gz so builds are reproducible offline.
  *
- * Usage: node fetch.ts --region historical_peninsula_poc [--endpoint URL]
+ * Usage: node fetch.ts --region historical_peninsula_poc [--context] [--endpoint URL]
+ * --context fetches the lighter context snapshot (§13.11) into raw/<region>.context.osm.json.gz.
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { overpassQuery, type RegionConfig } from "./src/pipeline.ts";
+import { contextQuery } from "./src/context.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -22,7 +24,8 @@ const endpoints = arg("endpoint") ? [arg("endpoint")!] : [
   "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
 ];
-const query = overpassQuery(cfg);
+const context = args.includes("--context");
+const query = context ? contextQuery(cfg) : overpassQuery(cfg);
 /** Overpass servers are often busy for minutes (HTTP 429/502/504, or an XHTML error page):
  *  try every endpoint, then back off exponentially and go round again (~20 min in all). */
 const WAIT_S = [0, 60, 120, 240, 420];
@@ -63,7 +66,7 @@ for (let round = 0; round < ROUNDS && !body; round++) {
 }
 if (!body) { console.error("All Overpass endpoints failed."); process.exit(1); }
 
-const out = join(here, "raw", `${region}.osm.json.gz`);
+const out = join(here, "raw", context ? `${region}.context.osm.json.gz` : `${region}.osm.json.gz`);
 mkdirSync(dirname(out), { recursive: true });
 // Re-serialise with stable formatting, then gzip with a fixed mtime-free header (deterministic).
 const data = JSON.parse(body);
