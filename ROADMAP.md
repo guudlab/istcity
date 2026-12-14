@@ -195,3 +195,76 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Approval of this plan (or changes).
 - Start the `OSM snapshot` workflow for `historical_peninsula` when step 2.6 asks.
 - iPhone screenshots and Perf testi results at the checkpoints.
+
+---
+
+## Phase 3 — Detailed implementation plan (proposed 14 Dec 2026, waiting for Kaan's approval)
+
+**Goal:** the client shows **real server data** for properties, players can sign in, and the server (not the client, not the map files) decides which buildings are purchasable. Architecture: `TECHNICAL_ARCHITECTURE.md` §14. **Read-only:** no purchases, prices, wallets or client writes (Phase 4).
+
+One step per PR, each with code + tests + doc update. I stop and report after steps 3.5 (curation numbers), 3.7 (deployed) and 3.10. Steps 3.1–3.6 need nothing from Kaan except this approval; 3.7 needs the Supabase project (§14.10).
+
+### 3.0 Phase 3 plan
+- This section and architecture §14.
+- **Done when:** Kaan approves (or changes) the plan, the hosting choice and the `postgres` dependency.
+
+### 3.1 Server skeleton
+- `server/` layout (§14.2), web-standard router, `/v1/health`, Node entry, Deno entry, JWT verification with JWKS + WebCrypto.
+- CI job `server-tests` (Node 24, node:test).
+- **Tests:** router, JSON errors, JWT verify cases with a generated key pair.
+
+### 3.2 Database schema
+- Migrations for `map.*` and `game.*` (§14.3), PostGIS, indexes, RLS enabled with no policies, Data API exposure off for both schemas, API role grants.
+- CI: `postgis/postgis` service container, migrations applied from scratch.
+- **Tests:** migrations apply cleanly; `anon`/`authenticated` cannot read or write any table.
+
+### 3.3 Building export and import
+- Pipeline `--export-buildings` (WGS84 ndjson, same ids and facts as chunks); `server/import.ts` loads snapshot, buildings and mahalleler; idempotent.
+- **Tests:** export format and id parity with chunks (pipeline); import of a fixture into PostGIS, re-import is a no-op (server).
+
+### 3.4 Stable property ids
+- `property_id` creation and the re-import matching rules (§14.5); retired properties kept; import report.
+- **Tests:** synthetic unchanged / redrawn-with-new-id / split / merge / demolished / new cases, pure and against PostGIS.
+
+### 3.5 Curation
+- Zones (first zone "Sultanahmet", the rest closed), exclusion rules, per-mahalle scoring and `target_share` (35 % proposed), `overrides.csv`, per-mahalle report.
+- **Tests:** scoring, selection is deterministic and hits the share, landmarks never for sale, overrides win.
+- **Checkpoint:** I report the numbers (how many for sale, where) with a map screenshot of the picked buildings, before the API exposes them.
+
+### 3.6 Read-only API
+- `/v1/me`, `/v1/zones`, `/v1/regions/{region}/chunks/{i}_{j}`, `/v1/properties/{id}` (§14.7), ETags.
+- **Tests:** each endpoint through the Node entry against the CI PostGIS: auth required, 404s, shapes, `owner`/`price` null.
+
+### 3.7 Deploy to Supabase
+- Workflows: `Backend deploy` (on push to main touching `server/`: migrations with the Supabase CLI, deploy the `api` function, smoke test `/v1/health`) and `Backend import` (manual: export + import + curation for a region).
+- **Needs Kaan:** the Supabase project and the secrets/variables in §14.10.
+- **Checkpoint:** Kaan runs `Backend import` once; I check the live numbers and the health endpoint.
+
+### 3.8 Client sign-in
+- `AuthService` (anonymous sign-in, token refresh, saved session), `ApiClient`, "Hesap" sheet with email + code linking; CI writes `SUPABASE_URL` + publishable key into the build.
+- **Tests:** token expiry/refresh timing, response parsing, behaviour when not configured.
+
+### 3.9 Server data in the property panel
+- `BackendPropertySource`: chunk overlays on chunk load, `PropertyInfo` on tap, panel shows the server listing and zone; offline/not configured → today's map-derived panel. Buy stays disabled.
+- **Tests:** overlay mapping, fallback, panel lines for each listing.
+
+### 3.10 Optional: for-sale marker on the map, and wrap-up
+- If Kaan wants it: a subtle tint or pin on `for_sale` buildings, driven by the overlay (not baked into chunks), only after Phase 2's rendering PRs have merged.
+- Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 3, iPhone test from `ios-latest`.
+- **Checkpoint: Phase 3 go/no-go review.**
+
+### Phase 3 Definition of Done
+| # | Item |
+|---|---|
+| 1 | The peninsula's buildings are in PostGIS with stable `property_id`s that survive a re-import |
+| 2 | Purchasable share decided on the server: first zone open, < 50 % for sale, landmarks never |
+| 3 | Anonymous sign-in works on the iPhone; an account can be kept by linking an email |
+| 4 | The property panel shows server data (listing, zone, property id); offline still works |
+| 5 | No client write path for ownership or money; RLS lock-down tested |
+| 6 | No secrets in the repo; deploy and import run from GitHub Actions |
+| 7 | All tests green in CI; docs updated to as-built |
+
+### What Kaan needs to provide for Phase 3
+- Approval of this plan, the hosting choice (§14.1) and the `postgres` dependency.
+- From step 3.7: the Supabase project, secrets and variables (architecture §14.10).
+- Decisions that can wait until Phase 4 but shape it: price formula and currency (GDD §8).
