@@ -1,0 +1,89 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildRegion, overpassQuery, SCHEMA_VERSION, type RegionConfig, type ChunkDoc } from "../src/pipeline.ts";
+import { signedArea } from "../src/geometry.ts";
+import { CATEGORIES } from "../src/classify.ts";
+
+const mini = JSON.parse(readFileSync(new URL("./fixtures/mini.osm.json", import.meta.url), "utf8"));
+const cfg: RegionConfig = {
+  id: "test", name: "Test",
+  bbox: { south: 41.0030, west: 28.9660, north: 41.0130, east: 28.9840 },
+  chunk_size_m: 250, simplify_tolerance_m: 0.3, min_footprint_area_m2: 4,
+};
+const run = () => buildRegion(mini, cfg, "mini.osm.json");
+const all = (chunks: Map<string, ChunkDoc>) => [...chunks.values()].flatMap((c) => c.buildings);
+
+test("keeps valid buildings, drops tiny and out-of-bbox ones", () => {
+  const { manifest, chunks } = run();
+  const ids = all(chunks).map((b) => b.id).sort();
+  assert.deepEqual(ids, ["r301", "w101", "w102", "w106"]);
+  assert.equal(manifest.stats.dropped.too_small, 1);
+  assert.equal(manifest.stats.dropped.outside_bbox, 1);
+});
+
+test("buildings land in the chunk of their centroid", () => {
+  const { chunks } = run();
+  // w101 centre ≈ (20, -15) m -> chunk (0, -1); w102 centre ≈ (267, 24) -> (1, 0); r301 ≈ (-80, -40) -> (-1, -1)
+  const where = (id: string) => [...chunks.values()].find((c) => c.buildings.some((b) => b.id === id))!.chunk;
+  assert.deepEqual(where("w101"), [0, -1]);
+  assert.deepEqual(where("w102"), [1, 0]);
+  assert.deepEqual(where("r301"), [-1, -1]);
+});
+
+test("winding: outer positive, holes negative; footprints are simplified", () => {
+  const { chunks } = run();
+  for (const b of all(chunks)) {
+    assert.ok(signedArea(b.outer) > 0, b.id);
+    for (const h of b.holes ?? []) assert.ok(signedArea(h) < 0, `${b.id} hole`);
+  }
+  const office = all(chunks).find((b) => b.id === "w106")!;
+  assert.equal(office.outer.length, 4, "collinear vertex removed");
+  const mosque = all(chunks).find((b) => b.id === "r301")!;
+  assert.equal(mosque.holes?.length, 1);
+  assert.ok(Math.abs(signedArea(mosque.outer) - 1600) < 2, `area ${signedArea(mosque.outer)}`);
+});
+
+test("descriptive fields: category, height, name, address", () => {
+  const b = new Map(all(run().chunks).map((x) => [x.id, x]));
+  assert.equal(b.get("r301")!.cat, "religious");
+  assert.equal(b.get("r301")!.h, 25);
+  assert.equal(b.get("w101")!.cat, "residential");
+  assert.equal(b.get("w101")!.lv, 3);
+  assert.equal(b.get("w101")!.name, "Test Apt");
+  assert.equal(b.get("w101")!.addr, "Divanyolu Cd. No:12");
+  assert.equal(b.get("w102")!.cat, "commercial");
+  for (const x of b.values()) assert.ok(CATEGORIES.includes(x.cat));
+});
+
+test("no game state leaks into chunk data", () => {
+  const allowed = new Set(["id", "cat", "h", "lv", "outer", "holes", "name", "addr"]);
+  for (const b of all(run().chunks)) for (const k of Object.keys(b)) assert.ok(allowed.has(k), `unexpected field ${k}`);
+});
+
+test("roads are split at chunk borders", () => {
+  const { chunks } = run();
+  const pieces = [...chunks.values()].flatMap((c) => c.roads.map((r) => ({ c: c.chunk, r })));
+  assert.equal(pieces.length, 2);
+  assert.ok(pieces.every((p) => p.r.id === "w401" && p.r.cls === "primary" && p.r.w === 10));
+});
+
+test("manifest is consistent and the build is deterministic", () => {
+  const a = run(), b = run();
+  assert.equal(JSON.stringify(a.manifest), JSON.stringify(b.manifest));
+  assert.equal(JSON.stringify([...a.chunks]), JSON.stringify([...b.chunks]));
+  const m = a.manifest;
+  assert.equal(m.schema, SCHEMA_VERSION);
+  assert.equal(m.chunks.length, a.chunks.size);
+  assert.equal(m.chunks.reduce((s, c) => s + c.buildings, 0), m.stats.buildings);
+  assert.equal(m.source.osm_base, "2026-12-01T00:00:00Z");
+  assert.match(m.attribution, /OpenStreetMap/);
+  assert.ok(m.bounds_m.min_x < 0 && m.bounds_m.max_x > 0 && m.bounds_m.min_z < 0 && m.bounds_m.max_z > 0);
+});
+
+test("overpass query covers buildings, multipolygons and roads in the bbox", () => {
+  const q = overpassQuery(cfg);
+  assert.match(q, /way\["building"\]\(41\.003,28\.966,41\.013,28\.984\)/);
+  assert.match(q, /relation\["building"\]\["type"="multipolygon"\]/);
+  assert.match(q, /way\["highway"\]/);
+});

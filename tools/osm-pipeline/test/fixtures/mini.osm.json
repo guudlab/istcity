@@ -1,0 +1,382 @@
+{
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-01T00:00:00Z"
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1,
+   "lat": 41.0082899,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 2,
+   "lat": 41.0082899,
+   "lon": 28.9787575
+  },
+  {
+   "type": "node",
+   "id": 3,
+   "lat": 41.0083799,
+   "lon": 28.9787575
+  },
+  {
+   "type": "node",
+   "id": 4,
+   "lat": 41.0083799,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 5,
+   "lat": 41.0083799,
+   "lon": 28.9772082
+  },
+  {
+   "type": "node",
+   "id": 6,
+   "lat": 41.0083799,
+   "lon": 28.9776849
+  },
+  {
+   "type": "node",
+   "id": 7,
+   "lat": 41.0087396,
+   "lon": 28.9776849
+  },
+  {
+   "type": "node",
+   "id": 8,
+   "lat": 41.0087396,
+   "lon": 28.9772082
+  },
+  {
+   "type": "node",
+   "id": 9,
+   "lat": 41.0085148,
+   "lon": 28.977387
+  },
+  {
+   "type": "node",
+   "id": 10,
+   "lat": 41.0085148,
+   "lon": 28.9775062
+  },
+  {
+   "type": "node",
+   "id": 11,
+   "lat": 41.0086047,
+   "lon": 28.9775062
+  },
+  {
+   "type": "node",
+   "id": 12,
+   "lat": 41.0086047,
+   "lon": 28.977387
+  },
+  {
+   "type": "node",
+   "id": 13,
+   "lat": 41.0079302,
+   "lon": 28.9814986
+  },
+  {
+   "type": "node",
+   "id": 14,
+   "lat": 41.0079302,
+   "lon": 28.9816773
+  },
+  {
+   "type": "node",
+   "id": 15,
+   "lat": 41.0080381,
+   "lon": 28.9816773
+  },
+  {
+   "type": "node",
+   "id": 16,
+   "lat": 41.0080381,
+   "lon": 28.9814986
+  },
+  {
+   "type": "node",
+   "id": 17,
+   "lat": 41.0086497,
+   "lon": 28.9789959
+  },
+  {
+   "type": "node",
+   "id": 18,
+   "lat": 41.0086497,
+   "lon": 28.9790138
+  },
+  {
+   "type": "node",
+   "id": 19,
+   "lat": 41.0086632,
+   "lon": 28.9790138
+  },
+  {
+   "type": "node",
+   "id": 20,
+   "lat": 41.0086632,
+   "lon": 28.9789959
+  },
+  {
+   "type": "node",
+   "id": 21,
+   "lat": 41.0531661,
+   "lon": 28.9784
+  },
+  {
+   "type": "node",
+   "id": 22,
+   "lat": 41.0531661,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 23,
+   "lat": 41.053256,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 24,
+   "lat": 41.053256,
+   "lon": 28.9784
+  },
+  {
+   "type": "node",
+   "id": 25,
+   "lat": 41.0076604,
+   "lon": 28.9784
+  },
+  {
+   "type": "node",
+   "id": 26,
+   "lat": 41.0076604,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 27,
+   "lat": 41.0077503,
+   "lon": 28.9785192
+  },
+  {
+   "type": "node",
+   "id": 28,
+   "lat": 41.0077503,
+   "lon": 28.9784
+  },
+  {
+   "type": "node",
+   "id": 29,
+   "lat": 41.0073007,
+   "lon": 28.9795918
+  },
+  {
+   "type": "node",
+   "id": 30,
+   "lat": 41.0073007,
+   "lon": 28.9797109
+  },
+  {
+   "type": "node",
+   "id": 31,
+   "lat": 41.0073007,
+   "lon": 28.9798301
+  },
+  {
+   "type": "node",
+   "id": 32,
+   "lat": 41.0073906,
+   "lon": 28.9798301
+  },
+  {
+   "type": "node",
+   "id": 33,
+   "lat": 41.0073906,
+   "lon": 28.9795918
+  },
+  {
+   "type": "node",
+   "id": 34,
+   "lat": 41.0082,
+   "lon": 28.9807835
+  },
+  {
+   "type": "node",
+   "id": 35,
+   "lat": 41.0082,
+   "lon": 28.9812602
+  },
+  {
+   "type": "node",
+   "id": 36,
+   "lat": 41.0082,
+   "lon": 28.9819753
+  },
+  {
+   "type": "way",
+   "id": 101,
+   "nodes": [
+    1,
+    2,
+    3,
+    4,
+    1
+   ],
+   "tags": {
+    "building": "apartments",
+    "building:levels": "3",
+    "addr:street": "Divanyolu Cd.",
+    "addr:housenumber": "12",
+    "name": "Test Apt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 201,
+   "nodes": [
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "type": "way",
+   "id": 202,
+   "nodes": [
+    7,
+    8,
+    5
+   ]
+  },
+  {
+   "type": "way",
+   "id": 203,
+   "nodes": [
+    9,
+    10,
+    11,
+    12,
+    9
+   ]
+  },
+  {
+   "type": "way",
+   "id": 102,
+   "nodes": [
+    13,
+    14,
+    15,
+    16,
+    13
+   ],
+   "tags": {
+    "building": "yes",
+    "shop": "carpet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 103,
+   "nodes": [
+    17,
+    18,
+    19,
+    20,
+    17
+   ],
+   "tags": {
+    "building": "shed"
+   }
+  },
+  {
+   "type": "way",
+   "id": 104,
+   "nodes": [
+    21,
+    22,
+    23,
+    24,
+    21
+   ],
+   "tags": {
+    "building": "house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 105,
+   "nodes": [
+    25,
+    26,
+    27,
+    28,
+    25
+   ],
+   "tags": {
+    "building": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 106,
+   "nodes": [
+    29,
+    30,
+    31,
+    32,
+    33,
+    29
+   ],
+   "tags": {
+    "building": "office"
+   }
+  },
+  {
+   "type": "way",
+   "id": 401,
+   "nodes": [
+    34,
+    35,
+    36
+   ],
+   "tags": {
+    "highway": "primary",
+    "name": "Test Cd."
+   }
+  },
+  {
+   "type": "relation",
+   "id": 301,
+   "members": [
+    {
+     "type": "way",
+     "ref": 201,
+     "role": "outer"
+    },
+    {
+     "type": "way",
+     "ref": 202,
+     "role": "outer"
+    },
+    {
+     "type": "way",
+     "ref": 203,
+     "role": "inner"
+    }
+   ],
+   "tags": {
+    "type": "multipolygon",
+    "building": "mosque",
+    "name": "Test Camii",
+    "height": "25 m"
+   }
+  }
+ ]
+}
