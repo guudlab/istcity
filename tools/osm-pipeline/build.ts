@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { buildRegion, type RegionConfig } from "./src/pipeline.ts";
 import { checkBudgets } from "./src/budgets.ts";
 import { encodeChunk } from "./src/binary.ts";
+import { parseLandmarks } from "./src/landmarks.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,9 @@ const rawPath = join(here, "raw", snapshot);
 if (!existsSync(rawPath)) { console.error(`missing ${rawPath}; run: node fetch.ts --region ${region}`); process.exit(1); }
 const raw = JSON.parse(gunzipSync(readFileSync(rawPath)).toString("utf8"));
 
-const { manifest, chunks } = buildRegion(raw, cfg, snapshot);
+const landmarks = parseLandmarks(JSON.parse(readFileSync(join(here, "landmarks.json"), "utf8")));
+const { manifest, chunks } = buildRegion(raw, cfg, snapshot, landmarks);
+manifest.stats.landmarks.sort();
 const outDir = resolve(arg("out", join(here, "..", "..", "client", "data", "map"))!, region);
 rmSync(join(outDir, "chunks"), { recursive: true, force: true });
 mkdirSync(join(outDir, "chunks"), { recursive: true });
@@ -62,6 +65,10 @@ console.log(`  dropped: ${JSON.stringify(s.dropped)}`);
 console.log(`  categories: ${JSON.stringify(s.categories)}`);
 const maxTile = Math.max(0, ...manifest.lod.tiles.map((t) => t.triangles));
 console.log(`  lod: ${manifest.lod.tiles.length} tiles, ${(lodBytes / 1024).toFixed(0)} KiB, max ${maxTile} triangles/tile, dropped ${manifest.lod.tiles.reduce((a, t) => a + t.dropped, 0)}`);
+console.log(`  landmarks: ${manifest.stats.landmarks.length} of ${Object.keys(landmarks).length} in this region`);
+// Landmarks inside the bbox whose id is not in the data: an OSM edit changed the id.
+const missing = Object.keys(landmarks).filter((id) => !manifest.stats.landmarks.includes(id));
+if (missing.length) console.warn(`  landmarks not found (fine if outside this region): ${missing.join(", ")}`);
 const problems = checkBudgets(manifest, bytes);
 for (const p of problems) console.warn(`  BUDGET: ${p}`);
 process.exit(problems.length ? 1 : 0);

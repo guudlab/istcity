@@ -2,7 +2,7 @@ class_name PropPlacer
 extends RefCounted
 ## Places street props into a chunk mesh (TECHNICAL_ARCHITECTURE.md §13.6.2).
 ##
-## Pure and deterministic: OSM trees and lamps go where the map says; parks and
+## Pure and deterministic: OSM trees go where the map says (street lamps are not drawn); parks and
 ## cemeteries get a jittered grid of trees seeded by the area id, so the same chunk
 ## always looks the same. Props are merged into the chunk's building surface.
 
@@ -12,7 +12,6 @@ const PARK_SPACING: float = 11.0
 const PARK_EDGE_MARGIN: float = 2.5
 ## Hard caps so a large park cannot blow the chunk triangle budget (§11).
 const MAX_TREES_PER_CHUNK: int = 220
-const MAX_LAMPS_PER_CHUNK: int = 80
 ## Area kinds that get scattered trees.
 const WOODED_AREAS: Array[String] = ["park", "cemetery"]
 
@@ -90,7 +89,7 @@ static func is_clear(p: Vector2, roads: Array[RoadRecord], buildings: Array[Buil
 	return true
 
 
-## Appends every prop of a chunk to [param md]: OSM trees and lamps, then park trees
+## Appends every prop of a chunk to [param md]: OSM trees, then park trees
 ## that stay clear of [param roads] and [param buildings]. Returns the props placed.
 static func place(md: BuildingMeshBuilder.MeshData, lib: PropLibrary,
 		areas: Array[AreaRecord], points: Array[MapPoint],
@@ -98,14 +97,10 @@ static func place(md: BuildingMeshBuilder.MeshData, lib: PropLibrary,
 	if lib == null:
 		return 0
 	var trees: int = 0
-	var lamps: int = 0
 	for p in points:
 		if p.kind == "tree" and lib.has_kind("tree") and trees < MAX_TREES_PER_CHUNK:
 			_stamp(md, lib, "tree", p.pos, hash_cell(7, int(p.pos.x * 10.0), int(p.pos.y * 10.0)))
 			trees += 1
-		elif p.kind == "lamp" and lib.has_kind("lamp") and lamps < MAX_LAMPS_PER_CHUNK:
-			_stamp(md, lib, "lamp", p.pos, hash_cell(11, int(p.pos.x * 10.0), int(p.pos.y * 10.0)))
-			lamps += 1
 	if lib.has_kind("tree"):
 		for a in areas:
 			if not WOODED_AREAS.has(a.kind) or trees >= MAX_TREES_PER_CHUNK:
@@ -116,14 +111,14 @@ static func place(md: BuildingMeshBuilder.MeshData, lib: PropLibrary,
 					continue
 				_stamp(md, lib, "tree", pos, hash_cell(seed, int(pos.x), int(pos.y)))
 				trees += 1
-	return trees + lamps
+	return trees
 
 
 ## Copies one prop variant into the mesh at [param pos] with a hashed yaw and scale.
 static func _stamp(md: BuildingMeshBuilder.MeshData, lib: PropLibrary, kind: String, pos: Vector2, h: int) -> void:
 	var pm: PropLibrary.PropMesh = lib.variant(kind, h)
 	var yaw: float = float((h >> 4) & 0xFF) / 255.0 * TAU
-	var s: float = 1.0 if kind == "lamp" else 0.8 + float((h >> 12) & 0xFF) / 255.0 * 0.4
+	var s: float = 0.8 + float((h >> 12) & 0xFF) / 255.0 * 0.4
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))
 	var xf := Transform3D(basis, Vector3(pos.x, StreetBuilder.ROAD_Y, pos.y))
 	var nb: Basis = Basis(Vector3.UP, yaw)

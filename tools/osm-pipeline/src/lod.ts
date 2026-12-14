@@ -111,7 +111,9 @@ export function buildLodTiles(chunks: Map<string, ChunkDoc>): Map<string, LodTil
       if (area < MIN_LOD_AREA_M2) { tile.dropped++; continue; }
       const hull = reduceRing(convexHull(b.outer), area < SMALL_AREA_M2 ? SMALL_HULL_VERTICES : MAX_HULL_VERTICES);
       if (hull.length < 3) { tile.dropped++; continue; }
-      list.push({ b: { hash: fnv1a(b.id), cat: b.cat, sub, h: b.h, holes: (b.holes?.length ?? 0) > 0, ring: hull }, area });
+      // Far view: a landmark is drawn as its hall (the dome and minarets are near detail).
+      const hall = b.lm ? Number(/hall=([\d.]+)/.exec(b.lm)?.[1] ?? b.h) : b.h;
+      list.push({ b: { hash: fnv1a(b.id), cat: b.cat, sub, h: hall, holes: (b.holes?.length ?? 0) > 0, ring: hull }, area });
     }
     candidates.set(`${tile.tile[0]}_${tile.tile[1]}`, list);
     for (const a of doc.areas) {

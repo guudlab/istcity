@@ -1,11 +1,11 @@
 /**
- * Binary chunk format (TECHNICAL_ARCHITECTURE.md §13.2). Little-endian. Schema 3 adds
- * ground areas and point features after the roads.
+ * Binary chunk format (TECHNICAL_ARCHITECTURE.md §13.2). Little-endian. Schema 3 added
+ * ground areas and point features after the roads; schema 4 adds a landmark spec per building.
  *
- *   magic "ICK2" | u16 schema=3 | i16 i | i16 j | u16 chunk_size_m
+ *   magic "ICK2" | u16 schema=4 | i16 i | i16 j | u16 chunk_size_m
  *   u32 string_count | per string: u16 byte_len, UTF-8 bytes   (string 0 is always "")
  *   u32 building_count | per building:
- *     u32 id | u32 cat | u16 height_dm | u8 levels (0 = unknown) | u32 name | u32 addr | u32 form
+ *     u32 id | u32 cat | u16 height_dm | u8 levels (0 = unknown) | u32 name | u32 addr | u32 form | u32 landmark
  *     u8 ring_count (outer first, then holes) | per ring: u16 n, n × (i16 x_cm, i16 z_cm)
  *   u32 road_count | per road:
  *     u32 id | u32 cls | u16 width_cm | u32 name | u16 n, n × (i16 x_cm, i16 z_cm)
@@ -18,7 +18,7 @@
 import type { ChunkDoc } from "./pipeline.ts";
 import type { Pt } from "./geometry.ts";
 
-export const BINARY_SCHEMA = 3;
+export const BINARY_SCHEMA = 4;
 export const MAGIC = "ICK2";
 const I16_MAX = 32767;
 
@@ -64,7 +64,7 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     return i;
   };
   // Intern every string first so the table can be written before the records.
-  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); s(b.form); }
+  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); s(b.form); s(b.lm); }
   for (const r of doc.roads) { s(r.id); s(r.cls); s(r.name); }
   for (const a of doc.areas) { s(a.id); s(a.kind); }
   for (const p of doc.points) s(p.kind);
@@ -92,7 +92,7 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     w.u32(s(b.id)); w.u32(s(b.cat));
     w.u16(clampU16(b.h * 10));
     w.u8(b.lv == null ? 0 : Math.max(1, Math.min(255, Math.round(b.lv))));
-    w.u32(s(b.name)); w.u32(s(b.addr)); w.u32(s(b.form));
+    w.u32(s(b.name)); w.u32(s(b.addr)); w.u32(s(b.form)); w.u32(s(b.lm));
     const rings = [b.outer, ...(b.holes ?? [])];
     if (rings.length > 255) throw new RangeError(`${b.id}: too many holes`);
     w.u8(rings.length);
@@ -147,6 +147,7 @@ export function decodeChunk(buf: Buffer): ChunkDoc {
     const id = strings[u32()], cat = strings[u32()] as ChunkDoc["buildings"][number]["cat"];
     const h = u16() / 10, lvRaw = u8(), name = strings[u32()], addr = strings[u32()];
     const form = strings[u32()] as ChunkDoc["buildings"][number]["form"];
+    const lm = strings[u32()];
     const rings: Pt[][] = [];
     for (let k = u8(); k > 0; k--) rings.push(points());
     const b: ChunkDoc["buildings"][number] = { id, cat, h, lv: lvRaw === 0 ? null : lvRaw, outer: rings[0] };
@@ -154,6 +155,7 @@ export function decodeChunk(buf: Buffer): ChunkDoc {
     if (name) b.name = name;
     if (addr) b.addr = addr;
     if (form) b.form = form;
+    if (lm) b.lm = lm;
     doc.buildings.push(b);
   }
   for (let n = u32(); n > 0; n--) {

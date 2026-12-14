@@ -13,9 +13,10 @@ import {
 } from "./osm.ts";
 import { classify, formatAddress, formOf, resolveHeight, CATEGORIES, type Category, type Form, type HeightSource } from "./classify.ts";
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
+import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Simplification tolerance for ground areas (metres); they are flat fills. */
 export const AREA_TOLERANCE_M = 0.5;
 /** Ground area pieces smaller than this (after clipping to a chunk) are dropped. */
@@ -45,6 +46,8 @@ export interface BuildingDoc {
   outer: Pt[]; holes?: Pt[][]; name?: string; addr?: string;
   /** Architectural form for special shapes (mosque, church, …); omitted for ordinary buildings. */
   form?: Form;
+  /** Landmark spec (src/landmarks.ts); present only for buildings in landmarks.json. */
+  lm?: string;
 }
 export interface RoadDoc { id: string; cls: string; w: number; name?: string; pts: Pt[] }
 /** Flat ground fill, already clipped to its chunk. */
@@ -60,6 +63,8 @@ export interface BuildStats {
   buildings: number; roads: number; chunks: number;
   areas: Record<AreaKind, number>; points: Record<PointKind, number>;
   forms: Partial<Record<Form, number>>;
+  /** Landmark ids found in this region (sorted), from landmarks.json (§13.5). */
+  landmarks: string[];
   dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -89,7 +94,7 @@ function projectRing(r: LatLonRing): Ring {
 }
 
 /** Builds all chunk documents and the manifest for a region. Deterministic. */
-export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotName: string): { manifest: Manifest; chunks: Map<string, ChunkDoc> } {
+export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotName: string, landmarks: LandmarkTable = {}): { manifest: Manifest; chunks: Map<string, ChunkDoc> } {
   const idx = new OsmIndex(raw);
   const { polygons, dropped: unresolved } = extractBuildings(idx);
   const size = cfg.chunk_size_m, tol = cfg.simplify_tolerance_m;
@@ -107,6 +112,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     areas: { park: 0, square: 0, cemetery: 0, water: 0 },
     points: { tree: 0, lamp: 0, bench: 0, crossing: 0 },
     forms: {},
+    landmarks: [],
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
@@ -158,7 +164,17 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       if (holes.length) doc.holes = holes;
       const name = poly.tags["name"]; if (name) doc.name = name;
       const addr = formatAddress(poly.tags); if (addr) doc.addr = addr;
-      const form = formOf(poly.tags); if (form) { doc.form = form; stats.forms[form] = (stats.forms[form] ?? 0) + 1; }
+      const lm = landmarks[id];
+      let form = formOf(poly.tags);
+      if (lm) {
+        doc.lm = landmarkSpec(lm);
+        // Height = top of hall and dome, so picking and the info panel see the whole building.
+        doc.h = Math.max(lm.hall, lm.dome ? lm.dome[1] : 0);
+        if (lm.name) doc.name = lm.name;
+        if (lm.form !== undefined) form = lm.form;
+        stats.landmarks.push(id);
+      }
+      if (form) { doc.form = form; stats.forms[form] = (stats.forms[form] ?? 0) + 1; }
 
       stats.vertices_out += outer.length + holes.reduce((s, r) => s + r.length, 0);
       stats.categories[cat]++;

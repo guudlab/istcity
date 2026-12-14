@@ -51,7 +51,7 @@ func test_place_stamps_points_and_parks() -> void:
 	var n: int = PropPlacer.place(md, _lib(), [park, square] as Array[AreaRecord],
 			[tree, lamp, bench] as Array[MapPoint])
 	var in_park: int = PropPlacer.scatter_in_polygon(park.ring, "w1".hash(), PropPlacer.PARK_SPACING, 999).size()
-	assert_eq(n, 2 + in_park, "OSM tree + lamp + park trees; benches and squares get nothing")
+	assert_eq(n, 1 + in_park, "OSM tree + park trees; lamps, benches and squares get nothing")
 	assert_eq(md.vertices.size(), n * 3)
 	assert_eq(md.uvs.size(), md.vertices.size())
 	assert_eq(md.colors[0].a, BuildingMeshBuilder.KIND_PLAIN)
@@ -77,7 +77,7 @@ func test_normalise_scales_to_height_and_centres_base() -> void:
 func test_kit_models_load() -> void:
 	var lib := PropLibrary.load_default()
 	assert_true(lib.has_kind("tree"))
-	assert_true(lib.has_kind("lamp"))
+	assert_false(lib.has_kind("lamp"), "street lamps were removed (Kaan, 14 Dec)")
 	for pm: PropLibrary.PropMesh in lib.meshes["tree"]:
 		assert_between(pm.triangle_count(), 20, 400)
 		assert_eq(pm.colors.size(), pm.vertices.size())

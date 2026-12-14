@@ -156,6 +156,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - `landmarks.json` with procedural descriptions; `LandmarkMeshBuilder`; landmark flag in the data; panel shows "Simge yapı · satılık değil".
 - **Tests:** dome/minaret mesh generation (vertex counts, bounds), override lookup by id, missing-id warning.
 - **Done when:** Ayasofya, Sultanahmet Camii and Süleymaniye are recognisable from the default camera.
+- **As built:** `tools/osm-pipeline/landmarks.json` (10 entries: Ayasofya, Sultanahmet, Süleymaniye, Yeni Cami, Beyazıt, Fatih, Şehzadebaşı, Rüstem Paşa, Küçük Ayasofya, Beyazıt Kulesi; all 10 found in the peninsula snapshot, 2 in the PoC) → chunk schema 4 carries a compact landmark spec string per building (`hall=…;dome=r,top;half=n;min=count,height`). No separate `LandmarkMeshBuilder`: `FormBuilder` reads the spec through `LandmarkSpec` (real dome radius and height, 2 or 4 half domes, given minaret count and height; minarets stand free at the corners when the footprint is irregular, as on Ayasofya). Panel shows "Simge yapı · satılık değil". Street lamps (Kenney City Kit Roads) removed in the same PR at Kaan's request.
 
 ### 2.8 Quality tiers (§13.7)
 - `QualitySettings`, tier auto-pick, small settings sheet; Perf testi reports the tier. Props and rooftop details are the first things the low tier drops.

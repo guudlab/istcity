@@ -57,28 +57,58 @@ static func minaret_count(area: float) -> int:
 
 
 static func _mosque(md: BuildingMeshBuilder.MeshData, b: BuildingRecord, box: OrientedBox, style: BuildingStyle) -> void:
-	var hall: float = mosque_hall_height(b)
+	var spec: LandmarkSpec = LandmarkSpec.parse(b.landmark)
+	var hall: float = spec.hall if spec != null else mosque_hall_height(b)
 	var wall := Color(STONE.r, STONE.g, STONE.b, BuildingMeshBuilder.KIND_FACADE)
 	BuildingMeshBuilder._add_walls(md, b.outer, 0.0, hall, hall, wall)
 	for hole in b.holes:
 		BuildingMeshBuilder._add_walls(md, hole, 0.0, hall, hall, wall)
 	BuildingMeshBuilder._add_roof(md, b, hall, _plain(STONE.darkened(0.04)))
 	var inner: Vector3 = largest_inner_circle(b, box)
-	var r: float = clampf(inner.z * 0.85, 2.2, 18.0)
 	var centre := Vector2(inner.x, inner.y)
-	var dome_top: float = add_dome(md, centre, hall, r, _plain(LEAD))
 	var area: float = b.footprint_area()
-	if area > 1200.0:
-		# Smaller domes around the main one, where they still sit on the roof.
-		for dir: Vector2 in [box.axis, -box.axis, box.cross_axis(), -box.cross_axis()]:
-			var p: Vector2 = centre + dir * r * 1.35
-			if PolygonUtils.point_in_polygon(p, b.outer, b.holes):
-				add_dome(md, p, hall, r * 0.42, _plain(LEAD))
+	var r: float
+	var dome_top: float
+	if spec != null and spec.dome_r > 0.0:
+		# Landmark (§13.5): real dome size; half domes step down around it.
+		r = spec.dome_r
+		dome_top = add_dome(md, centre, hall, r, _plain(LEAD), spec.dome_top - hall)
+		add_half_domes(md, centre, box, hall, r, spec.half_domes, spec.dome_top)
+	else:
+		r = clampf(inner.z * 0.85, 2.2, 18.0)
+		dome_top = add_dome(md, centre, hall, r, _plain(LEAD))
+		if area > 1200.0:
+			# Smaller domes around the main one, where they still sit on the roof.
+			for dir: Vector2 in [box.axis, -box.axis, box.cross_axis(), -box.cross_axis()]:
+				var p: Vector2 = centre + dir * r * 1.35
+				if PolygonUtils.point_in_polygon(p, b.outer, b.holes):
+					add_dome(md, p, hall, r * 0.42, _plain(LEAD))
 	var count: int = minaret_count(area)
 	var mr: float = clampf(sqrt(area) * 0.03, 0.9, 2.2)
 	var mh: float = maxf(dome_top * 1.3, hall + 14.0)
+	if spec != null and spec.minarets > 0:
+		count = spec.minarets
+		mh = spec.minaret_h
+	elif spec != null:
+		count = 0
 	for p in minaret_positions(b, box, count, mr, style.rand):
 		add_minaret(md, p, mh, mr)
+
+
+## Half domes of a landmark: [param n] (2 along the long axis, 4 adds the cross axis)
+## lower domes leaning on the main one, each half its radius, rising to about two
+## thirds of the way from the hall to the main dome's top.
+static func add_half_domes(md: BuildingMeshBuilder.MeshData, centre: Vector2, box: OrientedBox,
+		hall: float, r: float, n: int, top: float) -> void:
+	if n <= 0:
+		return
+	var dirs: Array[Vector2] = [box.axis, -box.axis]
+	if n >= 4:
+		dirs.append_array([box.cross_axis(), -box.cross_axis()])
+	var hr: float = r * 0.6
+	var h: float = maxf((top - hall) * 0.6, hr * 0.8)
+	for d in dirs:
+		add_dome(md, centre + d * r * 0.95, hall, hr, _plain(LEAD.lightened(0.04)), h)
 
 
 static func _church(md: BuildingMeshBuilder.MeshData, b: BuildingRecord, box: OrientedBox) -> void:
@@ -147,35 +177,57 @@ static func largest_inner_circle(b: BuildingRecord, box: OrientedBox) -> Vector3
 
 
 ## Minaret sites: corners of the oriented box pulled inside the footprint.
-## One minaret: a corner picked by [param rand]; two: both corners of one short end.
+## One minaret: a corner picked by [param rand]; two: both corners of one short end;
+## four: every corner; five to eight add sites at the middle of the long sides.
 static func minaret_positions(b: BuildingRecord, box: OrientedBox, count: int, r: float, rand: float) -> PackedVector2Array:
 	var corners: Array[int] = []
 	match count:
+		0:
+			return PackedVector2Array()
 		1:
 			corners = [int(rand * 4.0) % 4]
 		2:
 			corners = [0, 3]
 		_:
 			corners = [0, 1, 2, 3]
-	var out := PackedVector2Array()
+	var sites: Array[Vector2] = []
 	for k in corners:
-		var c: Vector2 = box.corner(k)
+		sites.append(box.corner(k))
+	# Five or more (Sultanahmet has six): extra ones at the middle of the long sides.
+	for k in range(4, mini(count, 8)):
+		var side: float = 1.0 if k % 2 == 0 else -1.0
+		var along: float = 0.0 if k < 6 else (0.5 if k == 6 else -0.5)
+		sites.append(box.center + box.cross_axis() * box.half_short * side + box.axis * box.half_long * along)
+	var out := PackedVector2Array()
+	for c: Vector2 in sites:
 		var to_centre: Vector2 = (box.center - c).normalized()
-		var p: Vector2 = c + to_centre * (r * 1.5)
+		var start: Vector2 = c + to_centre * (r * 1.5)
+		var p: Vector2 = start
+		var placed: bool = false
 		for step in 8:
 			if PolygonUtils.point_in_polygon(p, b.outer, b.holes):
 				out.append(p)
+				placed = true
 				break
 			p += to_centre * maxf(r, 1.0)
+		if not placed and count > 0:
+			# Irregular footprint (Ayasofya): the minaret stands free at the corner.
+			out.append(start)
 	return out
 
 
-## Dome on a short drum at [param base_y]; returns the height of its top.
-static func add_dome(md: BuildingMeshBuilder.MeshData, c: Vector2, base_y: float, r: float, col: Color) -> float:
+## Dome on a short drum at [param base_y]; returns the height of its top. By default the
+## drum is 0.3 r and the cap 0.9 r high; [param total] (> 0) sets drum + cap height instead,
+## e.g. a landmark's measured dome top above its hall.
+static func add_dome(md: BuildingMeshBuilder.MeshData, c: Vector2, base_y: float, r: float, col: Color,
+		total: float = -1.0) -> float:
 	var drum: float = r * 0.3
+	var height: float = r * 0.9
+	if total > 0.0:
+		height = clampf(total - drum, r * 0.5, r * 1.6)
+		drum = maxf(total - height, 0.0)
 	add_prism(md, c, r, base_y - 0.2, base_y + drum, DOME_SEGMENTS, col, false)
 	var y0: float = base_y + drum
-	var height: float = r * 0.9
 	var prev_r: float = r
 	var prev_y: float = y0
 	for ring in range(1, DOME_RINGS + 1):

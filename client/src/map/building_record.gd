@@ -19,6 +19,9 @@ var display_name: String = ""
 ## Architectural form for special shapes (§13.5): "", "mosque", "church", "synagogue",
 ## "ruins" or "canopy". Descriptive map data.
 var form: String = ""
+## Landmark description from the pipeline's landmarks.json ([LandmarkSpec] format);
+## empty for ordinary buildings. Landmarks are not for sale (GDD §3); descriptive only.
+var landmark: String = ""
 var address: String = ""
 
 
@@ -42,6 +45,7 @@ static func from_dict(d: Dictionary) -> BuildingRecord:
 	r.display_name = str(d.get("name", ""))
 	r.address = str(d.get("addr", ""))
 	r.form = str(d.get("form", ""))
+	r.landmark = str(d.get("lm", ""))
 	return r
 
 
@@ -60,3 +64,8 @@ static func _ring(v: Variant) -> PackedVector2Array:
 			if p is Array and (p as Array).size() >= 2:
 				out.append(Vector2(float(p[0]), float(p[1])))
 	return out
+
+
+## True for buildings listed in landmarks.json.
+func is_landmark() -> bool:
+	return not landmark.is_empty()
