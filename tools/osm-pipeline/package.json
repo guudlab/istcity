@@ -1,0 +1,12 @@
+{
+  "name": "istcity-osm-pipeline",
+  "private": true,
+  "description": "OpenStreetMap -> ISTCITY map chunk converter. Zero dependencies; runs on Node 22.18+/24 with native TypeScript type stripping.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "fetch": "node fetch.ts",
+    "build": "node build.ts",
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

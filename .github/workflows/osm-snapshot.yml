@@ -1,0 +1,52 @@
+name: OSM snapshot
+
+# Fetches a raw OpenStreetMap snapshot from the Overpass API on a GitHub runner,
+# rebuilds the map chunks, and commits both to the branch it ran on.
+# Trigger: Actions tab -> "OSM snapshot" -> Run workflow (pick a branch), or push
+# a branch named osm-snapshot/<region-id>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Region id (tools/osm-pipeline/regions/<id>.json)
+        required: true
+        default: historical_peninsula_poc
+  push:
+    branches: ["osm-snapshot/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Resolve region
+        id: region
+        env:
+          INPUT_REGION: ${{ inputs.region }}
+        run: |
+          r="${INPUT_REGION:-${GITHUB_REF_NAME#osm-snapshot/}}"
+          case "$r" in *[!a-z0-9_]*|"") echo "invalid region id: $r"; exit 1;; esac
+          echo "id=$r" >> "$GITHUB_OUTPUT"
+      - name: Fetch snapshot
+        working-directory: tools/osm-pipeline
+        run: node fetch.ts --region "${{ steps.region.outputs.id }}"
+      - name: Build chunks
+        working-directory: tools/osm-pipeline
+        run: |
+          set -o pipefail
+          node build.ts --region "${{ steps.region.outputs.id }}" 2>&1 | tee "$RUNNER_TEMP/build.log" || echo "BUILD EXIT $?" >> "$RUNNER_TEMP/build.log"
+      - name: Commit snapshot and chunks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/osm-pipeline/raw/ client/data/map/
+          git commit -m "Add OSM snapshot and chunks for ${{ steps.region.outputs.id }}" -m "$(cat "$RUNNER_TEMP/build.log")" || echo "no change"
+          git push

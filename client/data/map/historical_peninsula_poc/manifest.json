@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "region": "historical_peninsula_poc",
+  "name": "Historical Peninsula: Sultanahmet (Phase 1 PoC)",
+  "origin": {
+    "lat": 41.0082,
+    "lon": 28.9784
+  },
+  "bbox": {
+    "south": 41.003,
+    "west": 28.966,
+    "north": 41.013,
+    "east": 28.984
+  },
+  "bounds_m": {
+    "min_x": -1040.48,
+    "min_z": -533.74,
+    "max_x": 469.89,
+    "max_z": 578.21
+  },
+  "chunk_size_m": 250,
+  "chunks": [
+    {
+      "i": -5,
+      "j": -3,
+      "buildings": 2,
+      "roads": 1
+    },
+    {
+      "i": -5,
+      "j": -2,
+      "buildings": 18,
+      "roads": 10
+    },
+    {
+      "i": -5,
+      "j": -1,
+      "buildings": 18,
+      "roads": 17
+    },
+    {
+      "i": -5,
+      "j": 0,
+      "buildings": 40,
+      "roads": 11
+    },
+    {
+      "i": -5,
+      "j": 1,
+      "buildings": 63,
+      "roads": 10
+    },
+    {
+      "i": -5,
+      "j": 2,
+      "buildings": 2,
+      "roads": 3
+    },
+    {
+      "i": -4,
+      "j": -3,
+      "buildings": 20,
+      "roads": 8
+    },
+    {
+      "i": -4,
+      "j": -2,
+      "buildings": 132,
+      "roads": 92
+    },
+    {
+      "i": -4,
+      "j": -1,
+      "buildings": 116,
+      "roads": 85
+    },
+    {
+      "i": -4,
+      "j": 0,
+      "buildings": 286,
+      "roads": 40
+    },
+    {
+      "i": -4,
+      "j": 1,
+      "buildings": 196,
+      "roads": 42
+    },
+    {
+      "i": -4,
+      "j": 2,
+      "buildings": 61,
+      "roads": 22
+    },
+    {
+      "i": -3,
+      "j": -3,
+      "buildings": 15,
+      "roads": 1
+    },
+    {
+      "i": -3,
+      "j": -2,
+      "buildings": 153,
+      "roads": 34
+    },
+    {
+      "i": -3,
+      "j": -1,
+      "buildings": 116,
+      "roads": 40
+    },
+    {
+      "i": -3,
+      "j": 0,
+      "buildings": 217,
+      "roads": 29
+    },
+    {
+      "i": -3,
+      "j": 1,
+      "buildings": 223,
+      "roads": 43
+    },
+    {
+      "i": -3,
+      "j": 2,
+      "buildings": 76,
+      "roads": 33
+    },
+    {
+      "i": -2,
+      "j": -3,
+      "buildings": 9,
+      "roads": 8
+    },
+    {
+      "i": -2,
+      "j": -2,
+      "buildings": 118,
+      "roads": 28
+    },
+    {
+      "i": -2,
+      "j": -1,
+      "buildings": 143,
+      "roads": 32
+    },
+    {
+      "i": -2,
+      "j": 0,
+      "buildings": 80,
+      "roads": 41
+    },
+    {
+      "i": -2,
+      "j": 1,
+      "buildings": 132,
+      "roads": 51
+    },
+    {
+      "i": -2,
+      "j": 2,
+      "buildings": 68,
+      "roads": 22
+    },
+    {
+      "i": -1,
+      "j": -3,
+      "buildings": 16,
+      "roads": 8
+    },
+    {
+      "i": -1,
+      "j": -2,
+      "buildings": 38,
+      "roads": 42
+    },
+    {
+      "i": -1,
+      "j": -1,
+      "buildings": 133,
+      "roads": 33
+    },
+    {
+      "i": -1,
+      "j": 0,
+      "buildings": 23,
+      "roads": 81
+    },
+    {
+      "i": -1,
+      "j": 1,
+      "buildings": 60,
+      "roads": 50
+    },
+    {
+      "i": -1,
+      "j": 2,
+      "buildings": 58,
+      "roads": 19
+    },
+    {
+      "i": 0,
+      "j": -3,
+      "buildings": 3,
+      "roads": 2
+    },
+    {
+      "i": 0,
+      "j": -2,
+      "buildings": 21,
+      "roads": 49
+    },
+    {
+      "i": 0,
+      "j": -1,
+      "buildings": 56,
+      "roads": 36
+    },
+    {
+      "i": 0,
+      "j": 0,
+      "buildings": 58,
+      "roads": 45
+    },
+    {
+      "i": 0,
+      "j": 1,
+      "buildings": 185,
+      "roads": 44
+    },
+    {
+      "i": 0,
+      "j": 2,
+      "buildings": 59,
+      "roads": 18
+    },
+    {
+      "i": 1,
+      "j": -3,
+      "buildings": 1,
+      "roads": 0
+    },
+    {
+      "i": 1,
+      "j": -2,
+      "buildings": 17,
+      "roads": 23
+    },
+    {
+      "i": 1,
+      "j": -1,
+      "buildings": 8,
+      "roads": 25
+    },
+    {
+      "i": 1,
+      "j": 0,
+      "buildings": 28,
+      "roads": 18
+    },
+    {
+      "i": 1,
+      "j": 1,
+      "buildings": 61,
+      "roads": 64
+    },
+    {
+      "i": 1,
+      "j": 2,
+      "buildings": 4,
+      "roads": 7
+    }
+  ],
+  "source": {
+    "osm_base": "2026-12-14T06:40:58Z",
+    "snapshot": "historical_peninsula_poc.osm.json.gz"
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "stats": {
+    "buildings": 3133,
+    "roads": 948,
+    "chunks": 42,
+    "dropped": {
+      "unresolved": 0,
+      "outside_bbox": 59,
+      "too_small": 7,
+      "degenerate": 0
+    },
+    "self_intersecting": 0,
+    "height_source": {
+      "height": 31,
+      "levels": 83,
+      "default": 3019
+    },
+    "categories": {
+      "residential": 24,
+      "commercial": 21,
+      "office": 9,
+      "retail": 29,
+      "hotel": 66,
+      "religious": 54,
+      "historic": 59,
+      "public": 19,
+      "industrial": 0,
+      "other": 2852
+    },
+    "vertices_in": 18398,
+    "vertices_out": 16165,
+    "max_buildings_per_chunk": 286,
+    "max_footprint_vertices_per_chunk": 1437
+  }
+}
