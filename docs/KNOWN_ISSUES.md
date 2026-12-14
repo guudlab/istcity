@@ -2,9 +2,9 @@
 
 | Area | Issue | Plan |
 |---|---|---|
-| Device performance | No iPhone Perf testi numbers yet; FPS, memory and chunk attach time are only measured in a software-rendered container. | Kaan runs **Perf testi** on `ios-latest` and pastes the result; tune from there (step 1.8). |
+| Device performance | ~~No device numbers.~~ iPhone18,2 meets every budget (120 FPS avg, 0 hitches; `docs/RENDERING_NOTES.md`). Still untested on a low/mid-range phone, and release builds don't report memory. | Run Perf testi on a weaker device; add a memory readout that works in release builds. |
 | Chunk budget | Full zoom-out keeps all 42 chunks resident (PoC budget 45, final 25). | Far LOD in Phase 2 (architecture §12). |
-| Chunk attach | ~~4 ms in the container vs 2 ms budget (mesh + collision shape).~~ Fixed in Phase 2 step 2.2: no collision shapes, 1.4–2.1 ms in the container. | Confirm on iPhone with Perf testi. |
+| Chunk attach | ~~4 ms in the container vs 2 ms budget (mesh + collision shape).~~ Fixed in Phase 2 step 2.2: no collision shapes, 1.4–2.1 ms in the container. | Confirmed on iPhone: 0.9 ms. |
 | Colours | Exposure was tuned with the Compatibility renderer; the iPhone uses Mobile/Metal and may look different. | Tune `MapMaterials` albedo and the environment from a device screenshot (`docs/RENDERING_NOTES.md`). |
 | Map data | 96 % of building heights are category defaults; 91 % of buildings are category "other", so most panels say "Bina". | Better height and use sources in Phase 2. |
 | Touch feel | Tap threshold (14 px, 450 ms), gesture speeds and twist direction are untested on a real phone. | Adjust in `TapClassifier` / `TouchCameraInput` after device feedback. |
