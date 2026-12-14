@@ -5,6 +5,7 @@ extends Node3D
 @onready var map_manager: MapManager = $World/MapManager
 @onready var camera_rig: CameraController = $CameraRig
 @onready var property_service: PropertyService = $PropertyService
+@onready var ground: MeshInstance3D = $World/Ground
 
 
 func _ready() -> void:
@@ -15,5 +16,7 @@ func _ready() -> void:
 		_on_region_loaded(map_manager.manifest)
 
 
-func _on_region_loaded(_manifest: Dictionary) -> void:
-	camera_rig.set_bounds(map_manager.bounds_xz())
+func _on_region_loaded(manifest: Dictionary) -> void:
+	var bounds: Rect2 = map_manager.bounds_xz()
+	camera_rig.set_bounds(bounds)
+	RegionGround.apply(ground.mesh.surface_get_material(0) as ShaderMaterial, bounds, RegionGround.mask_from(manifest))

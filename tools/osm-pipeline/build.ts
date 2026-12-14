@@ -14,6 +14,7 @@ import { encodeChunk } from "./src/binary.ts";
 import { parseLandmarks } from "./src/landmarks.ts";
 import { parseFloorCsv } from "./src/districts.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
+import { buildContext } from "./src/context.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -58,6 +59,26 @@ for (const key of [...tiles.keys()].sort()) {
   writeFileSync(join(outDir, "lod", `${key}.bin`), b);
   manifest.lod.tiles.push({ i: t.tile[0], j: t.tile[1], buildings: t.buildings.length, dropped: t.dropped, triangles: t.triangles, bytes: b.length });
 }
+// Context ring (§13.11): only when the region names one and its snapshot is committed.
+rmSync(join(outDir, "context"), { recursive: true, force: true });
+const ctxSnapshot = `${region}.context.osm.json.gz`;
+const ctxPath = join(here, "raw", ctxSnapshot);
+let ctxBytes = 0;
+if (cfg.context && existsSync(ctxPath)) {
+  const ctxRaw = JSON.parse(gunzipSync(readFileSync(ctxPath)).toString("utf8"));
+  const ctx = buildContext(ctxRaw, cfg, ctxSnapshot);
+  mkdirSync(join(outDir, "context"), { recursive: true });
+  manifest.context = { tile_chunks: TILE_CHUNKS, bbox: cfg.context.bbox, source: { osm_base: ctx.osmBase, snapshot: ctxSnapshot }, buildings: ctx.buildings, tiles: [] };
+  for (const key of [...ctx.tiles.keys()].sort()) {
+    const t = ctx.tiles.get(key)!;
+    const b = encodeLodTile(t, cfg.chunk_size_m);
+    ctxBytes += b.length;
+    writeFileSync(join(outDir, "context", `${key}.bin`), b);
+    manifest.context.tiles.push({ i: t.tile[0], j: t.tile[1], buildings: t.buildings.length, dropped: t.dropped, triangles: t.triangles, bytes: b.length });
+  }
+} else if (cfg.context) {
+  console.warn(`  no context snapshot ${ctxSnapshot}; run: node fetch.ts --region ${region} --context`);
+}
 const m = JSON.stringify(manifest, null, 2) + "\n";
 writeFileSync(join(outDir, "manifest.json"), m);
 
@@ -70,6 +91,10 @@ console.log(`  dropped: ${JSON.stringify(s.dropped)}`);
 console.log(`  categories: ${JSON.stringify(s.categories)}`);
 const maxTile = Math.max(0, ...manifest.lod.tiles.map((t) => t.triangles));
 console.log(`  lod: ${manifest.lod.tiles.length} tiles, ${(lodBytes / 1024).toFixed(0)} KiB, max ${maxTile} triangles/tile, dropped ${manifest.lod.tiles.reduce((a, t) => a + t.dropped, 0)}`);
+if (manifest.context) {
+  const c = manifest.context;
+  console.log(`  context: ${c.tiles.length} tiles, ${c.buildings} buildings, ${(ctxBytes / 1024).toFixed(0)} KiB, max ${Math.max(0, ...c.tiles.map((t) => t.triangles))} triangles/tile, dropped ${c.tiles.reduce((a, t) => a + t.dropped, 0)}`);
+}
 console.log(`  landmarks: ${manifest.stats.landmarks.length} of ${Object.keys(landmarks).length} in this region`);
 console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length} of ${floors.size}; POI categories: ${manifest.stats.poi_categorised}`);
 // Landmarks inside the bbox whose id is not in the data: an OSM edit changed the id.

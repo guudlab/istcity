@@ -1,7 +1,8 @@
 class_name MapManager
 extends Node3D
 ## Streams map chunks around a focus point (TECHNICAL_ARCHITECTURE.md §6.3), plus far
-## LOD tiles that fill the rest of the view (§13.4).
+## LOD tiles that fill the rest of the view (§13.4), plus dimmed context tiles of the
+## districts around the region (§13.11), which are never selectable.
 ##
 ## Worker threads parse chunk files and build mesh arrays; the main thread attaches
 ## at most [member max_attach_per_frame] chunks (and tiles) per frame. When the focus
@@ -23,6 +24,8 @@ var source: ChunkSource
 var streamer := ChunkStreamer.new()
 ## Far LOD tiles (1 km); [member ChunkStreamer.chunk_size] is the tile edge.
 var tile_streamer := ChunkStreamer.new()
+## Context tiles around the region (1 km, §13.11); drawn dimmed, never picked.
+var context_streamer := ChunkStreamer.new()
 
 var _resident: Dictionary = {}  # Vector2i -> MapChunk
 var _pending: Dictionary = {}  # Vector2i -> task id
@@ -31,6 +34,9 @@ var _mutex := Mutex.new()
 var _tiles: Dictionary = {}  # Vector2i -> MeshInstance3D (meta "triangles")
 var _tile_pending: Dictionary = {}  # Vector2i -> task id
 var _tile_ready: Array = []  # [Vector2i, surface arrays], guarded by _mutex
+var _ctx: Dictionary = {}  # Vector2i -> MeshInstance3D (meta "triangles")
+var _ctx_pending: Dictionary = {}  # Vector2i -> task id
+var _ctx_ready: Array = []  # [Vector2i, surface arrays], guarded by _mutex
 var _roof_failures: int = 0
 ## Street props, loaded once on the main thread and read-only afterwards (§13.6.2).
 var props: PropLibrary
@@ -62,6 +68,12 @@ func _ready() -> void:
 	tile_streamer.unload_radius_m = -1.0
 	for t: Dictionary in lod.get("tiles", []):
 		tile_streamer.available[Vector2i(int(t["i"]), int(t["j"]))] = true
+	var ctx: Dictionary = manifest.get("context", {})
+	context_streamer.chunk_size = streamer.chunk_size * float(ctx.get("tile_chunks", AppConfig.LOD_TILE_CHUNKS))
+	context_streamer.load_radius_m = -1.0
+	context_streamer.unload_radius_m = -1.0
+	for t: Dictionary in ctx.get("tiles", []):
+		context_streamer.available[Vector2i(int(t["i"]), int(t["j"]))] = true
 	region_loaded.emit(manifest)
 
 
@@ -72,10 +84,13 @@ func _process(_delta: float) -> void:
 	_apply_zoom_policy()
 	_attach_ready()
 	_attach_tiles()
+	_attach_context()
 	for c in streamer.to_unload(focus, _resident):
 		_unload(c)
 	for t in tile_streamer.to_unload(focus, _tiles):
 		_unload_tile(t)
+	for t in context_streamer.to_unload(focus, _ctx):
+		_unload_context(t)
 	var busy: Dictionary = _resident.merged(_pending)
 	for c in streamer.to_load(focus, busy):
 		if _pending.size() + _tile_pending.size() >= max_concurrent_loads:
@@ -87,6 +102,12 @@ func _process(_delta: float) -> void:
 			if _tile_pending.size() >= max_concurrent_loads:
 				break
 			_tile_pending[t] = WorkerThreadPool.add_task(_tile_job.bind(t), false, "tile %s" % ChunkCoord.key(t))
+	# Context last: it is the least important layer.
+	if _pending.is_empty() and _tile_pending.is_empty():
+		for t in context_streamer.to_load(focus, _ctx.merged(_ctx_pending)):
+			if _ctx_pending.size() >= max_concurrent_loads:
+				break
+			_ctx_pending[t] = WorkerThreadPool.add_task(_context_job.bind(t), false, "context %s" % ChunkCoord.key(t))
 
 
 ## Visible ground width of the focus camera, or -1 when the focus is not a camera rig.
@@ -114,6 +135,19 @@ func tile_triangles() -> int:
 	return t
 
 
+## Number of resident context tiles.
+func context_count() -> int:
+	return _ctx.size()
+
+
+## Triangles in resident context tiles.
+func context_triangles() -> int:
+	var t: int = 0
+	for mi: MeshInstance3D in _ctx.values():
+		t += int(mi.get_meta("triangles", 0))
+	return t
+
+
 ## Hide mask of tile [param t]: bit k is set when its sub-chunk k is resident (§13.4).
 func tile_hide_mask(t: Vector2i) -> int:
 	var n: int = int(round(tile_streamer.chunk_size / streamer.chunk_size))
@@ -129,6 +163,9 @@ func tile_hide_mask(t: Vector2i) -> int:
 ## dropped so the streamer rebuilds them with the new settings.
 func apply_quality(q: QualitySettings) -> void:
 	var rebuild: bool = q.props != quality.props or q.rooftop_details != quality.rooftop_details
+	if not q.context_tiles:
+		for t: Vector2i in _ctx.keys():
+			_unload_context(t)
 	var shadows_changed: bool = q.shadows != quality.shadows
 	quality = q
 	if shadows_changed:
@@ -158,6 +195,18 @@ func _apply_zoom_policy() -> void:
 	var far: float = ChunkStreamer.far_radius_for(zoom)
 	tile_streamer.load_radius_m = far
 	tile_streamer.unload_radius_m = far + 1000.0
+	var ctx: float = context_radius_for(zoom, quality)
+	context_streamer.load_radius_m = ctx
+	context_streamer.unload_radius_m = ctx + 1000.0 if ctx > 0.0 else -1.0
+
+
+## Load radius of context tiles (§13.11) at view width [param zoom_m]: the far radius,
+## but never under [constant AppConfig.CONTEXT_MIN_RADIUS_M] so the edge of the region
+## shows its neighbours in close-up too; -1 (off) when the tier has no context.
+static func context_radius_for(zoom_m: float, q: QualitySettings) -> float:
+	if not q.context_tiles:
+		return -1.0
+	return maxf(ChunkStreamer.far_radius_for(zoom_m), AppConfig.CONTEXT_MIN_RADIUS_M)
 
 
 func _tile_job(t: Vector2i) -> void:
@@ -196,6 +245,50 @@ func _attach_tiles(limit: int = -1) -> void:
 		n -= 1
 
 
+func _context_job(t: Vector2i) -> void:
+	var tile: LodTileReader.LodTile = source.load_context_tile(t)
+	var arrays: Array = LodMeshBuilder.build(tile) if tile != null else []
+	_mutex.lock()
+	_ctx_ready.append([t, arrays])
+	_mutex.unlock()
+
+
+func _attach_context(limit: int = -1) -> void:
+	var n: int = max_attach_per_frame if limit < 0 else limit
+	while n > 0:
+		_mutex.lock()
+		var item: Variant = _ctx_ready.pop_front() if not _ctx_ready.is_empty() else null
+		_mutex.unlock()
+		if item == null:
+			return
+		var t: Vector2i = item[0]
+		if _ctx_pending.has(t):
+			WorkerThreadPool.wait_for_task_completion(_ctx_pending[t])
+			_ctx_pending.erase(t)
+		var arrays: Array = item[1]
+		var mi := MeshInstance3D.new()
+		mi.name = "Context_%s" % ChunkCoord.key(t)
+		if not arrays.is_empty():
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(0, MapMaterials.context_tile())
+			mi.mesh = mesh
+			mi.set_meta("triangles", (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+		# Context never casts shadows: it is background and costs nothing extra that way.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_ctx[t] = mi
+		n -= 1
+
+
+func _unload_context(t: Vector2i) -> void:
+	var mi: MeshInstance3D = _ctx.get(t)
+	if mi == null:
+		return
+	_ctx.erase(t)
+	mi.queue_free()
+
+
 func _unload_tile(t: Vector2i) -> void:
 	var mi: MeshInstance3D = _tiles.get(t)
 	if mi == null:
@@ -225,6 +318,9 @@ func _exit_tree() -> void:
 	for t: Vector2i in _tile_pending:
 		WorkerThreadPool.wait_for_task_completion(_tile_pending[t])
 	_tile_pending.clear()
+	for t: Vector2i in _ctx_pending:
+		WorkerThreadPool.wait_for_task_completion(_ctx_pending[t])
+	_ctx_pending.clear()
 
 
 ## Current focus in world (x, z).
@@ -313,6 +409,11 @@ func load_all_blocking() -> void:
 	for t: Vector2i in _tile_pending.keys():
 		WorkerThreadPool.wait_for_task_completion(_tile_pending[t])
 		_tile_pending.erase(t)
+	for t in context_streamer.to_load(focus, _ctx.merged(_ctx_pending)):
+		_ctx_pending[t] = WorkerThreadPool.add_task(_context_job.bind(t))
+	for t: Vector2i in _ctx_pending.keys():
+		WorkerThreadPool.wait_for_task_completion(_ctx_pending[t])
+		_ctx_pending.erase(t)
 	var busy: Dictionary = _resident.merged(_pending)
 	for c in streamer.to_load(focus, busy):
 		_pending[c] = WorkerThreadPool.add_task(_load_job.bind(c))
@@ -323,6 +424,8 @@ func load_all_blocking() -> void:
 		_attach_ready(1 << 30)
 	while not _tile_ready.is_empty():
 		_attach_tiles(1 << 30)
+	while not _ctx_ready.is_empty():
+		_attach_context(1 << 30)
 
 
 func _load_job(c: Vector2i) -> void:

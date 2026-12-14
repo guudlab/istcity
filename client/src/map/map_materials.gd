@@ -6,6 +6,7 @@ const BUILDINGS_SHADER: Shader = preload("res://src/map/shaders/buildings.gdshad
 const LOD_SHADER: Shader = preload("res://src/map/shaders/lod_tiles.gdshader")
 
 static var _buildings: ShaderMaterial
+static var _context: ShaderMaterial
 
 
 ## Stylised building + road material (§13.6.1): vertex colours, facade windows,
@@ -27,3 +28,15 @@ static func lod_tile() -> ShaderMaterial:
 	m.shader = LOD_SHADER
 	m.set_shader_parameter("albedo_scale", 0.5)
 	return m
+
+
+## Shared material for context tiles (§13.11): the far-tile shader, greyed and darkened so
+## the districts around the region read as "not playable yet". Context tiles hide nothing,
+## so one material serves them all.
+static func context_tile() -> ShaderMaterial:
+	if _context == null:
+		_context = ShaderMaterial.new()
+		_context.shader = LOD_SHADER
+		_context.set_shader_parameter("albedo_scale", 0.5)
+		_context.set_shader_parameter("dim", 1.0)
+	return _context

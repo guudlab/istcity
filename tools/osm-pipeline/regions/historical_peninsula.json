@@ -3,6 +3,7 @@
   "name": "Historical Peninsula (Tarihi Yarımada)",
   "bbox": { "south": 40.9900, "west": 28.9150, "north": 41.0450, "east": 28.9900 },
   "chunk_size_m": 250,
+  "context": { "bbox": { "south": 40.9800, "west": 28.8950, "north": 41.0550, "east": 29.0300 } },
   "ibb_district": "FATİH",
   "simplify_tolerance_m": 0.3,
   "min_footprint_area_m2": 4,

@@ -39,6 +39,19 @@ jobs:
       - name: Fetch snapshot
         working-directory: tools/osm-pipeline
         run: node fetch.ts --region "${{ steps.region.outputs.id }}"
+      # Regions with a "context" bbox also get the light context snapshot (§13.11). If
+      # Overpass refuses it, the build goes on with the context committed before (if any).
+      - name: Fetch context snapshot
+        working-directory: tools/osm-pipeline
+        continue-on-error: true
+        env:
+          REGION: ${{ steps.region.outputs.id }}
+        run: |
+          if grep -q '"context"' "regions/$REGION.json"; then
+            node fetch.ts --region "$REGION" --context
+          else
+            echo "region $REGION has no context"
+          fi
       - name: Build chunks
         working-directory: tools/osm-pipeline
         run: |
