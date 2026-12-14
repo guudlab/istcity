@@ -717,7 +717,7 @@ upgrade in 2–4 days, so every purchase is worth it but the next building stays
 - **As built (5.1):** `src/economy/business.ts`, catalog `economy/businesses.json`. The report showed
   that with the planned level costs (15/25/40/60 %) levelling beats buying, so a new player maxes the
   first building at once; the committed catalog uses **40/70/100/150 %** and an event reward of
-  **2 h** instead (ROADMAP 5.1, awaiting Kaan's answer). Opening pays back in 33–99 h (median by
+  **2 h** instead (ROADMAP 5.1, chosen by Kaan 14 Dec 2026). Opening pays back in 33–99 h (median by
   type), levels in 7–30 days, upgrades in 4–9 days. Names: also `/` is allowed ("Ofis / Tur acentesi");
   blocked words match whole words only ("Klasik" is fine).
 
