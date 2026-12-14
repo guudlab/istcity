@@ -39,7 +39,7 @@ shader = ExtResource("2_grid")
 
 [sub_resource type="PlaneMesh" id="ground_mesh"]
 material = SubResource("ground_mat")
-size = Vector2(6000, 6000)
+size = Vector2(40000, 40000)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("6_main")

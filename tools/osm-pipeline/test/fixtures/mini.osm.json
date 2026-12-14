@@ -211,7 +211,10 @@
    "type": "node",
    "id": 35,
    "lat": 41.0082,
-   "lon": 28.9812602
+   "lon": 28.9812602,
+   "tags": {
+    "highway": "crossing"
+   }
   },
   {
    "type": "node",
@@ -376,6 +379,81 @@
     "building": "mosque",
     "name": "Test Camii",
     "height": "25 m"
+   }
+  },
+  {
+   "type": "node",
+   "id": 501,
+   "lat": 41.0081101,
+   "lon": 28.9780425
+  },
+  {
+   "type": "node",
+   "id": 502,
+   "lat": 41.0081101,
+   "lon": 28.9787575
+  },
+  {
+   "type": "node",
+   "id": 503,
+   "lat": 41.0078403,
+   "lon": 28.9787575
+  },
+  {
+   "type": "node",
+   "id": 504,
+   "lat": 41.0078403,
+   "lon": 28.9780425
+  },
+  {
+   "type": "way",
+   "id": 601,
+   "nodes": [
+    501,
+    502,
+    503,
+    504,
+    501
+   ],
+   "tags": {
+    "leisure": "park",
+    "name": "Test Park"
+   }
+  },
+  {
+   "type": "node",
+   "id": 511,
+   "lat": 41.0080201,
+   "lon": 28.9784596,
+   "tags": {
+    "natural": "tree"
+   }
+  },
+  {
+   "type": "node",
+   "id": 512,
+   "lat": 41.0079302,
+   "lon": 28.9785192,
+   "tags": {
+    "amenity": "bench"
+   }
+  },
+  {
+   "type": "node",
+   "id": 513,
+   "lat": 41.0080651,
+   "lon": 28.9782808,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "type": "node",
+   "id": 514,
+   "lat": 41.0076604,
+   "lon": 28.9791151,
+   "tags": {
+    "highway": "crossing"
    }
   }
  ]

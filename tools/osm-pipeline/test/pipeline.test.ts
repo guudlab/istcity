@@ -57,7 +57,7 @@ test("descriptive fields: category, height, name, address", () => {
 });
 
 test("no game state leaks into chunk data", () => {
-  const allowed = new Set(["id", "cat", "h", "lv", "outer", "holes", "name", "addr"]);
+  const allowed = new Set(["id", "cat", "h", "lv", "outer", "holes", "name", "addr", "form"]);
   for (const b of all(run().chunks)) for (const k of Object.keys(b)) assert.ok(allowed.has(k), `unexpected field ${k}`);
 });
 
@@ -86,4 +86,43 @@ test("overpass query covers buildings, multipolygons and roads in the bbox", () 
   assert.match(q, /way\["building"\]\(41\.003,28\.966,41\.013,28\.984\)/);
   assert.match(q, /relation\["building"\]\["type"="multipolygon"\]/);
   assert.match(q, /way\["highway"\]/);
+});
+
+test("ground areas are clipped to every chunk they touch", () => {
+  const { chunks, manifest } = run();
+  const pieces = [...chunks.values()].flatMap((c) => c.areas.map((a) => ({ chunk: c.chunk, a })));
+  assert.deepEqual(pieces.map((p) => p.chunk).sort(), [[-1, 0], [0, 0]]);
+  for (const { chunk, a } of pieces) {
+    assert.equal(a.kind, "park");
+    assert.equal(a.id, "w601");
+    assert.ok(signedArea(a.ring) > 0);
+    for (const [x, z] of a.ring) {
+      assert.ok(x >= chunk[0] * 250 - 0.01 && x <= (chunk[0] + 1) * 250 + 0.01);
+      assert.ok(z >= chunk[1] * 250 - 0.01 && z <= (chunk[1] + 1) * 250 + 0.01);
+    }
+  }
+  const total = pieces.reduce((s, p) => s + signedArea(p.a.ring), 0);
+  assert.ok(Math.abs(total - 1800) < 2, `clipped pieces add up to the park (${total})`);
+  assert.equal(manifest.stats.areas.park, 1);
+});
+
+test("point features: trees, benches, lamps and crossings on vehicle roads only", () => {
+  const { chunks, manifest } = run();
+  const pts = [...chunks.values()].flatMap((c) => c.points);
+  assert.deepEqual(pts.map((p) => p.kind).sort(), ["bench", "crossing", "lamp", "tree"]);
+  const crossing = pts.find((p) => p.kind === "crossing")!;
+  assert.equal(crossing.w, 10, "primary road width");
+  assert.ok(Math.abs(crossing.a!) < 0.01 || Math.abs(crossing.a! - Math.PI) < 0.01, "road runs east-west");
+  assert.equal(manifest.stats.points.crossing, 1, "the crossing on no road is dropped");
+  assert.equal(pts.find((p) => p.kind === "tree")!.a, undefined);
+});
+
+test("region mask drops features outside the outline", () => {
+  const masked: RegionConfig = { ...cfg, mask: [[41.003, 28.966], [41.013, 28.966], [41.013, 28.980], [41.003, 28.980]] };
+  const { manifest, chunks } = buildRegion(mini, masked, "mini.osm.json");
+  const ids = all(chunks).map((b) => b.id).sort();
+  assert.deepEqual(ids, ["r301", "w101", "w106"], "w102 (x ≈ 267 m, lon ≈ 28.9816) is east of the mask");
+  assert.equal(manifest.stats.dropped.outside_mask, 1);
+  assert.equal(manifest.stats.dropped.outside_bbox, 1);
+  for (const c of chunks.values()) for (const p of c.points) assert.ok(p.p[0] < 135, "points east of the mask are dropped");
 });

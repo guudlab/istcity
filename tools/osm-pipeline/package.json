@@ -1,7 +1,7 @@
 {
-  "name": "kentora-osm-pipeline",
+  "name": "icitylive-osm-pipeline",
   "private": true,
-  "description": "OpenStreetMap -> Kentora map chunk converter. Zero dependencies; runs on Node 22.18+/24 with native TypeScript type stripping.",
+  "description": "OpenStreetMap -> iCityLive map chunk converter. Zero dependencies; runs on Node 22.18+/24 with native TypeScript type stripping.",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {

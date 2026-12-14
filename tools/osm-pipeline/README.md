@@ -1,6 +1,6 @@
 # OSM pipeline
 
-Converts OpenStreetMap data into Kentora map chunks for the Godot client.
+Converts OpenStreetMap data into iCityLive map chunks for the Godot client.
 Zero dependencies. Needs Node **22.18+** (Node 24 recommended), which runs TypeScript directly.
 
 ```

@@ -18,8 +18,9 @@ func _process(delta: float) -> void:
 	var chunks: String = "-"
 	var tris: String = "-"
 	if map_manager != null:
-		chunks = "%d (+%d)" % [map_manager.resident_count(), map_manager.pending_count()]
-		tris = "%dk" % (map_manager.resident_triangles() / 1000)
+		chunks = "%d (+%d) tiles %d" % [map_manager.resident_count(), map_manager.pending_count(),
+				map_manager.tile_count()]
+		tris = "%dk + %dk far" % [map_manager.resident_triangles() / 1000, map_manager.tile_triangles() / 1000]
 	text = "FPS %d | draw %d | chunks %s | tris %s" % [
 		Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),

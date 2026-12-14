@@ -57,3 +57,19 @@ func test_camera_bounds_follow_region() -> void:
 	var mm: MapManager = main.get_node("World/MapManager")
 	assert_true(rig.target.bounds.has_area())
 	assert_eq(rig.target.bounds, mm.bounds_xz())
+
+
+func test_far_view_tap_zooms_in_instead_of_selecting() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var rig: CameraController = main.get_node("CameraRig")
+	var mm: MapManager = main.get_node("World/MapManager")
+	var sel: SelectionService = main.get_node("Input/SelectionService")
+	rig.target.zoom_m = 4000.0
+	rig.snap()
+	var cam: Camera3D = main.get_node("CameraRig/Yaw/Pitch/Camera3D")
+	assert_almost_eq(cam.position.z, CameraState.camera_distance_for(4000.0), 0.01, "camera backs off when zoomed out")
+	assert_true(mm.is_far_view())
+	watch_signals(EventBus)
+	assert_null(sel.select_at_screen(Vector2(360, 640)))
+	assert_signal_emitted(EventBus, "camera_focus_requested")
+	assert_almost_eq(rig.target.zoom_m, AppConfig.CAMERA_DEFAULT_WIDTH_M, 1.0, "framed at the default zoom")

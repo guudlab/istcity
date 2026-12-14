@@ -3,6 +3,7 @@ shader_type spatial;
 // the whole map: vertex colour = base colour, its alpha = surface kind:
 //   1.0 plain (roofs, roads, trims, props)   0.5 facade with windows
 //   0.6 facade with a shop ground floor        0.8 striped awning   0.3 solar panel
+//   0.7 asphalt (UV = metres along/across, UV2.x = road width)     0.9 zebra crossing
 // Walls: UV = (metres along the edge, height), UV2 = (edge length, cornice height).
 // No textures; window detail fades out when a window gets smaller than a few pixels.
 
@@ -61,7 +62,21 @@ void fragment() {
 	vec3 c = base;
 	if (kind > 0.45 && kind < 0.7) {
 		c = facade(base, step(0.55, kind), UV, UV2);
-	} else if (kind > 0.75 && kind < 0.9) {
+	} else if (kind > 0.65 && kind < 0.75) {
+		// Asphalt: thin pale edge lines; a dashed centre line on roads of 7 m and more.
+		float hw = UV2.x * 0.5;
+		float aw = max(fwidth(UV.y), 1e-4);
+		float edge = 1.0 - smoothstep(0.12, 0.12 + aw, abs(hw - 0.45 - abs(UV.y)));
+		float dash = step(0.5, fract(UV.x / 6.0)) * step(7.0, UV2.x);
+		float centre = (1.0 - smoothstep(0.08, 0.08 + aw, abs(UV.y))) * dash;
+		float far_fade = 1.0 - smoothstep(0.3, 0.6, aw);
+		c = mix(base, vec3(0.93, 0.93, 0.90), max(edge * step(5.0, UV2.x), centre) * far_fade);
+	} else if (kind > 0.85 && kind < 0.95) {
+		// Zebra crossing: white bars across the road.
+		float bars = step(0.5, fract(UV.x / 1.0));
+		float far_fade = 1.0 - smoothstep(0.3, 0.6, max(fwidth(UV.x), 1e-4));
+		c = mix(base, vec3(0.95, 0.95, 0.93), bars * far_fade);
+	} else if (kind > 0.75 && kind < 0.85) {
 		float s = step(0.5, fract(UV.x / 1.0));
 		c = mix(base, vec3(0.97, 0.96, 0.92), s);
 	} else if (kind > 0.2 && kind < 0.4) {

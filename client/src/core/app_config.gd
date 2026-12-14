@@ -26,10 +26,20 @@ const CAMERA_DEFAULT_PITCH_DEG: float = 30.0
 ## Visible ground width in metres at the default zoom (portrait phone, keep-width ortho).
 const CAMERA_DEFAULT_WIDTH_M: float = 320.0
 const CAMERA_MIN_WIDTH_M: float = 90.0
-const CAMERA_MAX_WIDTH_M: float = 1400.0
+## Wide enough for the whole Historical Peninsula on a portrait screen (§13.4).
+const CAMERA_MAX_WIDTH_M: float = 6000.0
 const CAMERA_MIN_PITCH_DEG: float = 25.0
 const CAMERA_MAX_PITCH_DEG: float = 50.0
 ## Camera smoothing responsiveness (1/s); higher = snappier.
 const CAMERA_SMOOTHING: float = 14.0
 ## Distance from the focus point along the view axis (only affects clipping in ortho).
+## Minimum; grows with zoom so wide views are not clipped ([method CameraState.camera_distance_for]).
 const CAMERA_DISTANCE_M: float = 1500.0
+## Zoom-driven streaming (§13.4). Above this visible width no near chunks are kept:
+## far LOD tiles draw everything and a tap zooms in instead of selecting.
+const NEAR_MAX_WIDTH_M: float = 2000.0
+## Near-chunk radius limits; 500 m keeps ≤ 24 chunks of 250 m wanted wherever the focus is.
+const NEAR_RADIUS_MIN_M: float = 450.0
+const NEAR_RADIUS_MAX_M: float = 500.0
+## Far LOD tile edge in chunks (1 km tiles), matches tools/osm-pipeline/src/lod.ts.
+const LOD_TILE_CHUNKS: int = 4

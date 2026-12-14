@@ -26,6 +26,18 @@ func load_chunk(coord: Vector2i) -> ChunkContent:
 	return c
 
 
+## Reads lod/<I>_<J>.bin (§13.4); null when the tile file is missing or invalid.
+func load_lod_tile(coord: Vector2i) -> LodTileReader.LodTile:
+	var path: String = _root.path_join("lod").path_join(ChunkCoord.key(coord) + ".bin")
+	if not FileAccess.file_exists(path):
+		return null
+	var t: LodTileReader.LodTile = LodTileReader.decode(FileAccess.get_file_as_bytes(path))
+	if t != null and t.coord != coord:
+		push_warning("FileChunkSource: %s holds tile %s" % [path, t.coord])
+		return null
+	return t
+
+
 static func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null

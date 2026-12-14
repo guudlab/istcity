@@ -107,3 +107,9 @@ func approach(target: CameraState, k: float, delta: float) -> void:
 	zoom_m = lerpf(zoom_m, target.zoom_m, a)
 	pitch_deg = lerpf(pitch_deg, target.pitch_deg, a)
 	yaw_deg = rad_to_deg(lerp_angle(deg_to_rad(yaw_deg), deg_to_rad(target.yaw_deg), a))
+
+
+## Camera distance along the view axis for a visible width of [param zoom_m]: far enough
+## that the near edge of a wide orthographic view is not clipped (§13.4).
+static func camera_distance_for(zoom_m: float) -> float:
+	return maxf(AppConfig.CAMERA_DISTANCE_M, zoom_m * 2.0)

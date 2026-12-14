@@ -6,8 +6,6 @@ extends RefCounted
 ## main thread turns into an ArrayMesh. One merged surface for
 ## all buildings of a chunk (+ one for roads) keeps draw calls low (§6.4).
 
-const ROAD_COLOR := Color(0.80, 0.79, 0.76)
-const ROAD_Y: float = 0.05
 ## Parapet on flat roofs: height above the roof and inset from the facade (metres).
 const PARAPET_H: float = 0.6
 const PARAPET_INSET: float = 0.45
@@ -30,6 +28,8 @@ const KIND_FACADE: float = 0.5
 const KIND_SHOPFRONT: float = 0.6
 const KIND_AWNING: float = 0.8
 const KIND_SOLAR: float = 0.3
+const KIND_ASPHALT: float = 0.7
+const KIND_ZEBRA: float = 0.9
 
 
 ## Output arrays for one chunk. Vertices are non-indexed triangles (3 per tri).
@@ -45,6 +45,9 @@ class MeshData:
 	var road_vertices := PackedVector3Array()
 	var road_normals := PackedVector3Array()
 	var road_colors := PackedColorArray()
+	## Street layer UVs (see [StreetBuilder]): asphalt (metres along, metres across).
+	var road_uvs := PackedVector2Array()
+	var road_uvs2 := PackedVector2Array()
 	## Footprints whose roof could not be triangulated (walls still built).
 	var roof_failures: int = 0
 	## Merged surface arrays, filled by [method BuildingMeshBuilder.prepare_arrays]
@@ -55,13 +58,22 @@ class MeshData:
 		return vertices.size() / 3
 
 
-## Builds geometry for a list of buildings and roads.
-static func build(buildings: Array[BuildingRecord], roads: Array[RoadRecord]) -> MeshData:
+## Builds geometry for a chunk: buildings, roads and, when given, ground areas,
+## road crossings and street props from [param props] (§13.6.2).
+static func build(buildings: Array[BuildingRecord], roads: Array[RoadRecord],
+		areas: Array[AreaRecord] = [], points: Array[MapPoint] = [],
+		props: PropLibrary = null) -> MeshData:
 	var md := MeshData.new()
 	for b in buildings:
 		add_building(md, b)
+	for a in areas:
+		StreetBuilder.add_area(md, a)
 	for r in roads:
 		add_road(md, r)
+	for p in points:
+		if p.kind == "crossing":
+			StreetBuilder.add_crossing(md, p)
+	PropPlacer.place(md, props, areas, points, roads, buildings)
 	return md
 
 
@@ -71,6 +83,8 @@ static func add_building(md: MeshData, b: BuildingRecord) -> void:
 	var h: float = maxf(b.height, 1.0)
 	var box: OrientedBox = OrientedBox.of(b.outer)
 	var style: BuildingStyle = BuildingStyle.of(b, box)
+	if not b.form.is_empty() and FormBuilder.add(md, b, box, style):
+		return
 	var facade: Color = style.facade
 	facade.a = KIND_SHOPFRONT if style.shopfront else KIND_FACADE
 	var flat: bool = style.roof_kind == BuildingStyle.Roof.FLAT
@@ -103,8 +117,13 @@ static func add_prism(md: MeshData, b: BuildingRecord, h: float) -> void:
 
 
 ## Highest point of [param b]'s roof (ridge or parapet), without rooftop props.
+## Special forms (domes, minarets) use the hall/wall height; the shell marks the body.
 static func top_height(b: BuildingRecord) -> float:
 	var h: float = maxf(b.height, 1.0)
+	if b.form == "mosque":
+		return FormBuilder.mosque_hall_height(b)
+	if not b.form.is_empty():
+		return h
 	var box: OrientedBox = OrientedBox.of(b.outer)
 	if BuildingStyle.of(b, box).roof_kind == BuildingStyle.Roof.FLAT:
 		return h + PARAPET_H
@@ -203,23 +222,9 @@ static func _add_awnings(md: MeshData, ring: PackedVector2Array, style: Building
 		tri(md, v0, low1, low0, fn, col, Vector2(0, 0), Vector2(w, 0), Vector2(0, 0))
 
 
-## Appends a flat ribbon per road segment at ROAD_Y.
+## Appends a road with its sidewalks (see [StreetBuilder], §13.6.2).
 static func add_road(md: MeshData, r: RoadRecord) -> void:
-	var hw: float = r.width * 0.5
-	for i in r.points.size() - 1:
-		var a: Vector2 = r.points[i]
-		var b: Vector2 = r.points[i + 1]
-		var d: Vector2 = b - a
-		if d.length_squared() < 1e-6:
-			continue
-		var off: Vector2 = Vector2(-d.y, d.x).normalized() * hw
-		var ext: Vector2 = d.normalized() * hw * 0.5  # small overlap hides joint gaps
-		var p := [a - ext + off, b + ext + off, b + ext - off, a - ext - off]
-		var v: Array[Vector3] = []
-		for q: Vector2 in p:
-			v.append(Vector3(q.x, ROAD_Y, q.y))
-		_road_tri(md, v[0], v[1], v[2])
-		_road_tri(md, v[0], v[2], v[3])
+	StreetBuilder.add_road(md, r)
 
 
 ## Adds a triangle with Godot's clockwise front-face winding for the given normal.
@@ -259,14 +264,6 @@ static func tri_auto(md: MeshData, a: Vector3, b: Vector3, c: Vector3, hint: Vec
 	tri(md, a, b, c, n, col, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z))
 
 
-static func _road_tri(md: MeshData, a: Vector3, b: Vector3, c: Vector3) -> void:
-	if (b - a).cross(c - a).y > 0.0:
-		var t: Vector3 = b; b = c; c = t
-	md.road_vertices.append_array([a, b, c])
-	md.road_normals.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
-	md.road_colors.append_array([ROAD_COLOR, ROAD_COLOR, ROAD_COLOR])
-
-
 ## Concatenates buildings and roads into one surface's arrays (worker thread).
 static func prepare_arrays(md: MeshData) -> void:
 	if md.vertices.is_empty() and md.road_vertices.is_empty():
@@ -279,9 +276,9 @@ static func prepare_arrays(md: MeshData) -> void:
 	var colors := md.colors.duplicate()
 	colors.append_array(md.road_colors)
 	var uvs := md.uvs.duplicate()
-	uvs.resize(verts.size())  # roads have no UVs; new entries are zero
+	uvs.append_array(md.road_uvs)
 	var uvs2 := md.uvs2.duplicate()
-	uvs2.resize(verts.size())
+	uvs2.append_array(md.road_uvs2)
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts

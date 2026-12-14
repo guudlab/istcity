@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Kentora"
+config/name="iCityLive"
 config/description="Mobile-first real-world city simulation on the map of Istanbul."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"

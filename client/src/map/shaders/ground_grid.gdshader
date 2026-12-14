@@ -22,6 +22,8 @@ float grid_line(vec2 p, float step_size, float width_px) {
 void fragment() {
 	float minor = grid_line(world_pos.xz, minor_step, 1.0) * 0.0;  // minimal map look: no 50 m grid
 	float major = grid_line(world_pos.xz, major_step, 1.5) * 0.25;
+	// Fade the chunk grid out when zoomed out (> ~0.6 m per pixel) so wide views stay calm.
+	major *= 1.0 - smoothstep(0.6, 1.5, length(fwidth(world_pos.xz)));
 	ALBEDO = mix(base_color, line_color, max(minor, major));
 	ROUGHNESS = 1.0;
 }

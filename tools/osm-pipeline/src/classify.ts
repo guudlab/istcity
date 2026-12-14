@@ -1,5 +1,5 @@
 /**
- * Tag normalisation: OSM tags -> Kentora building category and height.
+ * Tag normalisation: OSM tags -> iCityLive building category and height.
  * Categories are defined in GDD.md §4. Descriptive only, no game values.
  */
 import type { Tags } from "./osm.ts";
@@ -37,6 +37,26 @@ export function classify(t: Tags): Category {
   if (B_INDUSTRIAL.has(b)) return "industrial";
   if (B_RESIDENTIAL.has(b)) return "residential";
   return "other";
+}
+
+/** Architectural form that drives a special shape in the client (§13.5); "" = ordinary building. */
+export type Form = "" | "mosque" | "church" | "synagogue" | "ruins" | "canopy";
+
+/**
+ * What the building is, as far as its silhouette goes (Kaan, 14 Dec 2026: mosques need
+ * domes and minarets, churches must read as churches). Religion beats the building tag,
+ * because converted buildings (e.g. Küçük Ayasofya) are tagged building=church, religion=muslim.
+ */
+export function formOf(t: Tags): Form {
+  const b = t.building ?? "yes";
+  const name = (t.name ?? "").toLocaleLowerCase("tr");
+  const worship = t.amenity === "place_of_worship" || B_RELIGIOUS.has(b);
+  if (t.religion === "muslim" || b === "mosque" || (worship && /\b(cami|camii|camisi|mescidi?)\b/u.test(name))) return "mosque";
+  if (t.religion === "christian" || ["church", "chapel", "cathedral", "basilica"].includes(b) || (worship && name.includes("kilise"))) return "church";
+  if (t.religion === "jewish" || b === "synagogue") return "synagogue";
+  if (b === "ruins" || t.ruins === "yes") return "ruins";
+  if (b === "roof" || b === "canopy") return "canopy";
+  return "";
 }
 
 /** Storey height used to convert building:levels to metres. */

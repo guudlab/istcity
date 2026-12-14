@@ -63,3 +63,21 @@ func test_building_by_id() -> void:
 	var info: PropertyInfo = MapDerivedPropertySource.new(_mm).get_property(id)
 	assert_eq(info.building_id, id)
 	assert_false(info.ownership_available)
+
+
+func test_far_tiles_load_and_hide_under_near_chunks() -> void:
+	assert_false((_mm.manifest.get("lod", {}) as Dictionary).is_empty(), "manifest lists LOD tiles")
+	_mm.tile_streamer.load_radius_m = 100000.0
+	_mm.load_all_blocking()
+	assert_eq(_mm.tile_count(), (_mm.manifest["lod"]["tiles"] as Array).size())
+	assert_gt(_mm.tile_triangles(), 1000)
+	var t := Vector2i(int(_mm.manifest["lod"]["tiles"][0]["i"]), int(_mm.manifest["lod"]["tiles"][0]["j"]))
+	var mask: int = _mm.tile_hide_mask(t)
+	assert_ne(mask, 0, "resident chunks hide their part of the tile")
+	var expected: int = 0
+	for dj in 4:
+		for di in 4:
+			if _mm.streamer.available.has(Vector2i(t.x * 4 + di, t.y * 4 + dj)):
+				expected |= 1 << (dj * 4 + di)
+	assert_eq(mask, expected, "all chunks resident: every existing sub-chunk hidden")
+	assert_false(_mm.is_far_view(), "no camera rig: never a far view")

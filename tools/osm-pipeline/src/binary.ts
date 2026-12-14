@@ -1,13 +1,16 @@
 /**
- * Binary chunk format v2 (TECHNICAL_ARCHITECTURE.md §13.2). Little-endian.
+ * Binary chunk format (TECHNICAL_ARCHITECTURE.md §13.2). Little-endian. Schema 3 adds
+ * ground areas and point features after the roads.
  *
- *   magic "ICK2" | u16 schema=2 | i16 i | i16 j | u16 chunk_size_m
+ *   magic "ICK2" | u16 schema=3 | i16 i | i16 j | u16 chunk_size_m
  *   u32 string_count | per string: u16 byte_len, UTF-8 bytes   (string 0 is always "")
  *   u32 building_count | per building:
- *     u32 id | u32 cat | u16 height_dm | u8 levels (0 = unknown) | u32 name | u32 addr
+ *     u32 id | u32 cat | u16 height_dm | u8 levels (0 = unknown) | u32 name | u32 addr | u32 form
  *     u8 ring_count (outer first, then holes) | per ring: u16 n, n × (i16 x_cm, i16 z_cm)
  *   u32 road_count | per road:
  *     u32 id | u32 cls | u16 width_cm | u32 name | u16 n, n × (i16 x_cm, i16 z_cm)
+ *   u32 area_count | per area: u32 id | u32 kind | u16 n, n × (i16 x_cm, i16 z_cm)
+ *   u32 point_count | per point: u32 kind | i16 x_cm | i16 z_cm | u16 angle_mrad | u8 width_dm
  *
  * Strings are indices into the string table. Coordinates are centimetres relative to the
  * chunk centre, so ±327 m is representable (a building may overhang its chunk).
@@ -15,7 +18,7 @@
 import type { ChunkDoc } from "./pipeline.ts";
 import type { Pt } from "./geometry.ts";
 
-export const BINARY_SCHEMA = 2;
+export const BINARY_SCHEMA = 3;
 export const MAGIC = "ICK2";
 const I16_MAX = 32767;
 
@@ -31,7 +34,7 @@ export function quantise(v: number, centre: number): number {
   return q;
 }
 
-class Writer {
+export class Writer {
   private buf = Buffer.alloc(4096);
   private len = 0;
   private ensure(n: number) {
@@ -61,8 +64,10 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     return i;
   };
   // Intern every string first so the table can be written before the records.
-  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); }
+  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); s(b.form); }
   for (const r of doc.roads) { s(r.id); s(r.cls); s(r.name); }
+  for (const a of doc.areas) { s(a.id); s(a.kind); }
+  for (const p of doc.points) s(p.kind);
 
   const [cx, cz] = chunkCentre(doc.chunk, size);
   const w = new Writer();
@@ -87,7 +92,7 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     w.u32(s(b.id)); w.u32(s(b.cat));
     w.u16(clampU16(b.h * 10));
     w.u8(b.lv == null ? 0 : Math.max(1, Math.min(255, Math.round(b.lv))));
-    w.u32(s(b.name)); w.u32(s(b.addr));
+    w.u32(s(b.name)); w.u32(s(b.addr)); w.u32(s(b.form));
     const rings = [b.outer, ...(b.holes ?? [])];
     if (rings.length > 255) throw new RangeError(`${b.id}: too many holes`);
     w.u8(rings.length);
@@ -99,6 +104,18 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     w.u16(clampU16(r.w * 100));
     w.u32(s(r.name));
     points(r.pts);
+  }
+  w.u32(doc.areas.length);
+  for (const a of doc.areas) {
+    w.u32(s(a.id)); w.u32(s(a.kind));
+    points(a.ring);
+  }
+  w.u32(doc.points.length);
+  for (const p of doc.points) {
+    w.u32(s(p.kind));
+    w.i16(quantise(p.p[0], cx)); w.i16(quantise(p.p[1], cz));
+    w.u16(clampU16((p.a ?? 0) * 1000));
+    w.u8(Math.max(0, Math.min(255, Math.round((p.w ?? 0) * 10))));
   }
   return w.done();
 }
@@ -125,16 +142,18 @@ export function decodeChunk(buf: Buffer): ChunkDoc {
     for (let n = u16(); n > 0; n--) { const x = i16(), z = i16(); out.push([r2(cx + x / 100), r2(cz + z / 100)]); }
     return out;
   };
-  const doc: ChunkDoc = { schema, chunk, buildings: [], roads: [] };
+  const doc: ChunkDoc = { schema, chunk, buildings: [], roads: [], areas: [], points: [] };
   for (let n = u32(); n > 0; n--) {
     const id = strings[u32()], cat = strings[u32()] as ChunkDoc["buildings"][number]["cat"];
     const h = u16() / 10, lvRaw = u8(), name = strings[u32()], addr = strings[u32()];
+    const form = strings[u32()] as ChunkDoc["buildings"][number]["form"];
     const rings: Pt[][] = [];
     for (let k = u8(); k > 0; k--) rings.push(points());
     const b: ChunkDoc["buildings"][number] = { id, cat, h, lv: lvRaw === 0 ? null : lvRaw, outer: rings[0] };
     if (rings.length > 1) b.holes = rings.slice(1);
     if (name) b.name = name;
     if (addr) b.addr = addr;
+    if (form) b.form = form;
     doc.buildings.push(b);
   }
   for (let n = u32(); n > 0; n--) {
@@ -142,6 +161,17 @@ export function decodeChunk(buf: Buffer): ChunkDoc {
     const r: ChunkDoc["roads"][number] = { id, cls, w, pts: points() };
     if (name) r.name = name;
     doc.roads.push(r);
+  }
+  for (let n = u32(); n > 0; n--) {
+    const id = strings[u32()], kind = strings[u32()] as ChunkDoc["areas"][number]["kind"];
+    doc.areas.push({ id, kind, ring: points() });
+  }
+  for (let n = u32(); n > 0; n--) {
+    const kind = strings[u32()] as ChunkDoc["points"][number]["kind"];
+    const x = i16(), z = i16(), a = u16(), wdm = u8();
+    const pt: ChunkDoc["points"][number] = { kind, p: [r2(cx + x / 100), r2(cz + z / 100)] };
+    if (kind === "crossing") { pt.a = a / 1000; pt.w = wdm / 10; }
+    doc.points.push(pt);
   }
   if (o !== buf.length) throw new Error(`trailing bytes: ${buf.length - o}`);
   return doc;

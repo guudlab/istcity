@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assembleRings, OsmIndex, extractBuildings, extractRoads } from "../src/osm.ts";
+import { assembleRings, OsmIndex, extractBuildings, extractRoads , areaKind, pointKind } from "../src/osm.ts";
 import { readFileSync } from "node:fs";
 
 const mini = JSON.parse(readFileSync(new URL("./fixtures/mini.osm.json", import.meta.url), "utf8"));
@@ -30,4 +30,16 @@ test("extractBuildings finds ways and multipolygons, ignores building=no", () =>
 test("extractRoads keeps known highway classes", () => {
   const roads = extractRoads(new OsmIndex(mini));
   assert.deepEqual(roads.map((r) => r.id), ["w401"]);
+});
+
+test("area and point kinds", () => {
+  assert.equal(areaKind({ leisure: "park" }), "park");
+  assert.equal(areaKind({ landuse: "cemetery" }), "cemetery");
+  assert.equal(areaKind({ place: "square" }), "square");
+  assert.equal(areaKind({ natural: "water" }), "water");
+  assert.equal(areaKind({ leisure: "park", building: "yes" }), null);
+  assert.equal(areaKind({ highway: "pedestrian" }), null, "a pedestrian street is a road, not an area");
+  assert.equal(pointKind({ natural: "tree" }), "tree");
+  assert.equal(pointKind({ highway: "crossing" }), "crossing");
+  assert.equal(pointKind({ highway: "bus_stop" }), null);
 });

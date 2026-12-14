@@ -16,6 +16,9 @@ var outer: PackedVector2Array = PackedVector2Array()
 ## Inner rings (holes), negative shoelace area.
 var holes: Array[PackedVector2Array] = []
 var display_name: String = ""
+## Architectural form for special shapes (§13.5): "", "mosque", "church", "synagogue",
+## "ruins" or "canopy". Descriptive map data.
+var form: String = ""
 var address: String = ""
 
 
@@ -38,6 +41,7 @@ static func from_dict(d: Dictionary) -> BuildingRecord:
 			r.holes.append(ring)
 	r.display_name = str(d.get("name", ""))
 	r.address = str(d.get("addr", ""))
+	r.form = str(d.get("form", ""))
 	return r
 
 

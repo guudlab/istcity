@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classify, resolveHeight, parseMetres, parseLevels, fnv1a, formatAddress, LEVEL_HEIGHT_M, ROOF_ALLOWANCE_M, MIN_HEIGHT_M, MAX_HEIGHT_M } from "../src/classify.ts";
+import { classify, resolveHeight, parseMetres, parseLevels, fnv1a, formatAddress, LEVEL_HEIGHT_M, ROOF_ALLOWANCE_M, MIN_HEIGHT_M, MAX_HEIGHT_M , formOf } from "../src/classify.ts";
 
 test("classification precedence", () => {
   assert.equal(classify({ building: "mosque" }), "religious");
@@ -52,4 +52,17 @@ test("fnv1a known value", () => {
 test("address formatting", () => {
   assert.equal(formatAddress({ "addr:street": "Divanyolu Cd.", "addr:housenumber": "12" }), "Divanyolu Cd. No:12");
   assert.equal(formatAddress({}), undefined);
+});
+
+test("formOf: religion beats the building tag; names help when religion is missing", () => {
+  assert.equal(formOf({ building: "mosque" }), "mosque");
+  assert.equal(formOf({ building: "church", religion: "muslim", name: "Küçük Ayasofya Camii" }), "mosque");
+  assert.equal(formOf({ building: "yes", amenity: "place_of_worship", name: "Cankurtaran Mescidi" }), "mosque");
+  assert.equal(formOf({ building: "yes", religion: "christian" }), "church");
+  assert.equal(formOf({ building: "yes", amenity: "place_of_worship", name: "Surp Harutyun Ermeni Kilisesi" }), "church");
+  assert.equal(formOf({ building: "synagogue" }), "synagogue");
+  assert.equal(formOf({ building: "ruins" }), "ruins");
+  assert.equal(formOf({ building: "roof" }), "canopy");
+  assert.equal(formOf({ building: "yes", name: "Camii Sokak 3" }), "", "a street name is not a mosque");
+  assert.equal(formOf({ building: "apartments" }), "");
 });

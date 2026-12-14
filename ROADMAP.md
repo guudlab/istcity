@@ -1,4 +1,4 @@
-# Kentora — Roadmap
+# iCityLive — Roadmap
 
 Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
@@ -98,7 +98,7 @@ About 8–12 focused working sessions for steps 1.0–1.7, plus device testing t
 
 ## What Kaan needs to provide for Phase 1
 - Approval of this plan (and answers to anything you want changed).
-- ~~A Git repository~~ done: `guudlab/istcity`.
+- ~~A Git repository~~ done: `guudlab/kentora`.
 - ~~Godot on the PC~~ not needed so far: builds and tests run on GitHub Actions.
 - Perf testi result from the iPhone (step 1.8). An Android phone only if Android builds become a goal.
 
@@ -136,17 +136,20 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Sidewalks with kerbs along roads, lane markings and crosswalks at intersections (road shader + pipeline intersection points), parks and squares, trees (OSM `natural=tree` + scatter in green areas), street lamps, benches, bus stops; props drawn with `MultiMesh`. Props from free CC0 kits (Kenney, Quaternius; Kaan's choice, §13.6.3).
 - **Tests:** sidewalk/kerb mesh, intersection detection, crosswalk placement, prop scatter determinism and density limits.
 - **Done when:** street level matches the reference style closely enough for Kaan. **Checkpoint: iPhone screenshots vs the reference.**
+- **As built:** chunk schema 3 (building `form`, areas, points); pipeline fetches parks, gardens, cemeteries, squares, water, OSM trees, lamps, benches and crossings and computes the crossing angle/width; `StreetBuilder` (sidewalks, asphalt with edge and centre lines, footways, areas, zebra crossings); `PropPlacer` + `PropLibrary` with Kenney CC0 trees and lamps merged into the chunk mesh; building forms (mosque domes and minarets, church bell towers; architecture §13.5). **Needs a new snapshot:** the committed Sultanahmet snapshot predates the new query, so parks, trees and crossings appear only after Kaan runs the `OSM snapshot` workflow for `historical_peninsula_poc` and the rebuilt data is committed. 85 k triangles for the region without props; densest chunk build 21 ms in the container.
 
 ### 2.5 Far LOD tiles and zoom-driven streaming (§13.4)
 - Pipeline builds `lod/<I>_<J>.bin` (1 km tiles, coloured prisms with simple roofs, no props); `ChunkStreamer` near radius follows zoom; far tiles fill the view; props only on near chunks; max zoom width ~6000 m.
 - **Tests:** LOD simplification (hull ≤ 8 vertices, minimum area), streamer policy (near ≤ 25, tiles ≤ 40) at every zoom, near chunk hides its tile part.
 - **Done when:** resident near chunks ≤ 25 at full zoom-out on the PoC region; budget §11 back to 25.
+- **As built:** pipeline `lod.ts` (convex hull ≤ 8 corners, 25 m² minimum, 12 k triangles per tile, sub-chunk index per record), client `LodTileReader` + `LodMeshBuilder` + `lod_tiles.gdshader` hide mask, zoom-driven near radius 450–500 m (no near chunks above 2000 m), max zoom width 6000 m with a camera distance that follows zoom, far-view tap zooms in. Sultanahmet: 22 near chunks at the default zoom, 0 at full zoom-out (6 tiles, 29 k triangles). 9 new client tests, 6 pipeline tests.
 
 ### 2.6 Whole Historical Peninsula data (§13.1, §13.6 ground layers)
 - Region file with mask; Overpass query adds coastline, water, green areas and trees; coastline → land polygon per chunk; sea plane.
 - Kaan runs the `OSM snapshot` workflow for `historical_peninsula`.
 - **Tests:** mask clipping, coastline stitching and closing, area chunking, budgets per chunk.
 - **Done when:** the whole peninsula streams in the app. **Checkpoint: report building count, chunk count, data size, densest chunk.**
+- **Part 1 done:** region file with the wall/shore mask, mask clipping in the pipeline (+1 test), Overpass timeout 600 s. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` (and again for `historical_peninsula_poc` to get parks, trees and crossings). Part 2: build, measure, switch the client default region, coastline/sea plane.
 
 ### 2.7 Landmark overrides (§13.5)
 - `landmarks.json` with procedural descriptions; `LandmarkMeshBuilder`; landmark flag in the data; panel shows "Simge yapı · satılık değil".
