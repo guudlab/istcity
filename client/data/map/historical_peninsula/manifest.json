@@ -1147,7 +1147,7 @@
       "roads": 23,
       "areas": 4,
       "points": 3,
-      "bytes": 8225
+      "bytes": 8235
     },
     {
       "i": -14,
@@ -1165,7 +1165,7 @@
       "roads": 27,
       "areas": 3,
       "points": 3,
-      "bytes": 12451
+      "bytes": 12461
     },
     {
       "i": -14,
@@ -1417,7 +1417,7 @@
       "roads": 29,
       "areas": 2,
       "points": 2,
-      "bytes": 12768
+      "bytes": 12778
     },
     {
       "i": -13,
@@ -1669,7 +1669,7 @@
       "roads": 14,
       "areas": 4,
       "points": 0,
-      "bytes": 3136
+      "bytes": 3146
     },
     {
       "i": -12,
@@ -1831,7 +1831,7 @@
       "roads": 19,
       "areas": 0,
       "points": 2,
-      "bytes": 13530
+      "bytes": 13540
     },
     {
       "i": -11,
@@ -1849,7 +1849,7 @@
       "roads": 31,
       "areas": 1,
       "points": 1,
-      "bytes": 12279
+      "bytes": 12289
     },
     {
       "i": -11,
@@ -2245,7 +2245,7 @@
       "roads": 23,
       "areas": 0,
       "points": 0,
-      "bytes": 17533
+      "bytes": 17543
     },
     {
       "i": -9,
@@ -2281,7 +2281,7 @@
       "roads": 56,
       "areas": 5,
       "points": 3,
-      "bytes": 10723
+      "bytes": 10733
     },
     {
       "i": -9,
@@ -2846,18 +2846,18 @@
       "j": -2,
       "buildings": 45,
       "roads": 50,
-      "areas": 6,
+      "areas": 7,
       "points": 5,
-      "bytes": 6585
+      "bytes": 6673
     },
     {
       "i": -6,
       "j": -1,
       "buildings": 39,
       "roads": 29,
-      "areas": 1,
+      "areas": 2,
       "points": 6,
-      "bytes": 5355
+      "bytes": 5419
     },
     {
       "i": -6,
@@ -3026,18 +3026,18 @@
       "j": -2,
       "buildings": 31,
       "roads": 53,
-      "areas": 2,
+      "areas": 3,
       "points": 2,
-      "bytes": 5354
+      "bytes": 5530
     },
     {
       "i": -5,
       "j": -1,
       "buildings": 71,
       "roads": 58,
-      "areas": 3,
+      "areas": 4,
       "points": 20,
-      "bytes": 8996
+      "bytes": 9076
     },
     {
       "i": -5,
@@ -4364,7 +4364,7 @@
     }
   ],
   "source": {
-    "osm_base": "2026-12-14T12:34:51Z",
+    "osm_base": "2026-12-14T13:39:51Z",
     "snapshot": "historical_peninsula.osm.json.gz"
   },
   "attribution": "© OpenStreetMap contributors · İBB Açık Veri",
@@ -4374,7 +4374,7 @@
     "chunks": 471,
     "areas": {
       "park": 504,
-      "square": 29,
+      "square": 30,
       "cemetery": 21,
       "water": 14
     },
@@ -4408,16 +4408,16 @@
       "pieces": 222
     },
     "uses": {
-      "residential": 579,
-      "retail": 4448,
-      "office": 293,
-      "landmark": 768,
-      "other": 24823
+      "residential": 575,
+      "retail": 4428,
+      "office": 291,
+      "landmark": 1054,
+      "other": 24563
     },
-    "eligible": 30136,
+    "eligible": 29850,
     "with_frontage": 5778,
     "poi_categorised": 4460,
-    "in_site": 5,
+    "in_site": 291,
     "dropped": {
       "unresolved": 1,
       "outside_bbox": 159,
@@ -4857,7 +4857,7 @@
       "max_z": 3135.7
     },
     "source": {
-      "osm_base": "2026-12-14T12:35:49Z",
+      "osm_base": "2026-12-14T13:42:51Z",
       "snapshot": "historical_peninsula.context.osm.json.gz"
     },
     "buildings": 55434,
