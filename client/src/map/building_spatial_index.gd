@@ -95,6 +95,11 @@ func find(id: String) -> BuildingRecord:
 	return _by_id.get(id)
 
 
+## The indexed buildings (shared array; do not modify).
+func records() -> Array[BuildingRecord]:
+	return _records
+
+
 ## Number of indexed buildings.
 func size() -> int:
 	return _records.size()

@@ -192,6 +192,8 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 | 6 | Descriptive property fields exported for the Phase 3 import; no prices or ownership on the client |
 | 7 | All tests green in CI; docs updated to as-built |
 
+**Status (14 Dec):** 1, 2, 5, 6, 7 met (live import, RLS lock-down test in CI, secrets only in GitHub, CI green). 3 and 4 work in tests and against the live API; they close with Kaan's iPhone test of `ios-latest`.
+
 ### What Kaan needs to provide for Phase 2
 - Approval of this plan (or changes).
 - Start the `OSM snapshot` workflow for `historical_peninsula` when step 2.6 asks.
@@ -242,18 +244,19 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Tests:** each endpoint through the Node entry against the CI PostGIS: auth required, 404s, shapes, `owner`/`price` null.
 - **As built:** `server/src/db/queries.ts` (every query as `icitylive_api`) + routes in `src/app.ts`. `/v1/health` (public) now also reports `db` and the current snapshot per region. `/v1/me` upserts `game.players` (`last_seen_at` only on repeat). Chunk overlay ETag = `"<snapshot>-<curation run>-<i>_<j>"`, `If-None-Match` → 304, `private, max-age=60`. Malformed ids → 404 before any query; database errors → 503 `db_unavailable` (logged, no details to the client). The Edge Function uses the platform's `SUPABASE_DB_URL` with a pool of 1. 7 new tests (1 without and 6 with PostGIS).
 
-### 3.7 Deploy to Supabase
+### 3.7 Deploy to Supabase: ✅ done (live 14 Dec 2026)
 - Workflows: `Backend deploy` (on push to main touching `server/`: migrations with the Supabase CLI, deploy the `api` function, smoke test `/v1/health`) and `Backend import` (manual: export + import + curation for a region).
 - **Needs Kaan:** the Supabase project and the secrets/variables in §14.10.
 - **Checkpoint:** Kaan runs `Backend import` once; I check the live numbers and the health endpoint.
 - **Pulled forward (14 Dec, with 3.3/3.4)** to test Kaan's secrets early: `.github/workflows/backend-deploy.yml` (push to main touching `server/` or manual: `supabase db push --db-url` over the IPv4 session pooler, `supabase functions deploy api --use-api`, smoke test of `/v1/health`) and `backend-import.yml` (manual, region input: build export → `node import.ts`). `connect()` turns TLS on for Supabase hosts. Curation (3.5) and the endpoints (3.6) deploy through the same workflow when they land.
+- **As built (14 Dec):** project `icitylive` in Frankfurt (eu-central-1, free plan; a first project in Tokyo was deleted). The CLI now asks for confirmation, so both `db push --remote` and `functions deploy --remote` run with `--yes` (PRs 40, 41). The smoke test calls `https://<SUPABASE_PROJECT_REF>.supabase.co` and warns when the `SUPABASE_URL` variable (written into the app) points elsewhere (PR 43); `SUPABASE_URL` must be the full `https://…supabase.co` address. The token must be allowed to deploy Edge Functions on this project. Live numbers after `Backend import`: snapshot 1 with 30 911 buildings and 118 mahalleler (21 s); curation run 1: **1 172 for sale**, 1 054 landmarks (grounds included), 1 984 not for sale, 26 701 in closed zones; every Sultanahmet mahalle 34.7–35.0 %. `/v1/health` → `ok`, `db: true`.
 
-### 3.8 Client sign-in
+### 3.8 Client sign-in: ✅ done (PR 42)
 - `AuthService` (anonymous sign-in, token refresh, saved session), `ApiClient`, "Hesap" sheet with email + code linking; CI writes `SUPABASE_URL` + publishable key into the build.
 - **Tests:** token expiry/refresh timing, response parsing, behaviour when not configured.
 - **As built (14 Dec):** `src/net/` (`BackendConfig`, `HttpTransport` node with one `HTTPRequest` per call, `AuthSession`, `AuthService`, `ApiClient`), `src/ui/account_sheet.gd` ("Hesap" button under "Grafik", created by `main.gd` only when configured). Email linking uses `PUT /auth/v1/user` + `POST /verify` (type `email_change`). A revoked anonymous session starts a new guest; offline keeps the saved one. `ios-build.yml` writes `client/backend.json` (gitignored) from the repository variables. Tests: `test_backend_client.gd`, `test_account_sheet.gd` with `MockHttpTransport`.
 
-### 3.9 Server data in the property panel
+### 3.9 Server data in the property panel: ✅ done (PR 42)
 - `BackendPropertySource`: chunk overlays on chunk load, `PropertyInfo` on tap, panel shows the server listing and zone; offline/not configured → today's map-derived panel. Buy stays disabled.
 - **Tests:** overlay mapping, fallback, panel lines for each listing.
 - **As built (14 Dec):** `BackendPropertyLookup` (not a second `PropertySource`): `PropertyService` emits the map-derived info at once with "yükleniyor", then again with the server's listing, zone and mahalle. Overlays are cached per chunk by ETag and fetched on the first tap in that chunk, not on chunk load, so streaming makes no requests. Offline/unknown → the Phase 2 lines. Tests: `test_backend_property_lookup.gd`.
@@ -261,6 +264,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 3.10 Optional: for-sale marker on the map, and wrap-up
 - If Kaan wants it: a subtle tint or pin on `for_sale` buildings, driven by the overlay (not baked into chunks), only after Phase 2's rendering PRs have merged.
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 3, iPhone test from `ios-latest`.
+- **Done (14 Dec):** docs as built, KNOWN_ISSUES Phase 3, OTP email through custom SMTP with a branded template (PR 44). For-sale marker (Kaan chose a marker, then gave the design, 14 Dec): `src/property/for_sale_markers.gd` draws a yellow outline (ground ring, wall-top ring, corners; unshaded ribbons) around each for-sale building, one mesh per resident chunk with for-sale buildings (one extra draw call there, no shadows), and yellow "Satılık" tags over up to 4 for-sale buildings near the screen centre when the view is under 650 m wide, from the chunk overlay (`BackendPropertyLookup.for_sale_ids`, ETag-cached); overlays are now fetched when a chunk loads. Offline → no tint. Preview: project file `kentora/previews/step310_for_sale_outline.png` (sample selection, not live data). **Waiting on Kaan:** the iPhone test (outline and tags, panel listing, Hesap email code).
 - **Checkpoint: Phase 3 go/no-go review.**
 
 ### Phase 3 Definition of Done
