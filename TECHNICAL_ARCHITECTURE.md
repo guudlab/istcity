@@ -658,7 +658,7 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
 - Not done yet: `tr()` localisation (all strings are Turkish literals), a reduce-motion setting in
   the UI, Dynamic Type. See `docs/KNOWN_ISSUES.md`.
 
-## 17. Phase 5 architecture: businesses and upgrades (proposal, awaiting Kaan's approval)
+## 17. Phase 5 architecture: businesses and upgrades (approved by Kaan 14 Dec 2026, PR 56)
 
 Goal (ROADMAP Phase 5): the **playable core loop end to end** (GDD §5): buy a building → open a
 business in it → collect offline income → play a short active event for extra income → spend on
@@ -714,6 +714,12 @@ cap_hours = 8 + (level − 1) + Σ cap_hours of bought upgrades
 ```
 Payback targets the report in 5.1 checks: opening pays back in ≤ 1 day of accrual, each level and
 upgrade in 2–4 days, so every purchase is worth it but the next building stays attractive.
+- **As built (5.1):** `src/economy/business.ts`, catalog `economy/businesses.json`. The report showed
+  that with the planned level costs (15/25/40/60 %) levelling beats buying, so a new player maxes the
+  first building at once; the committed catalog uses **40/70/100/150 %** and an event reward of
+  **2 h** instead (ROADMAP 5.1, chosen by Kaan 14 Dec 2026). Opening pays back in 33–99 h (median by
+  type), levels in 7–30 days, upgrades in 4–9 days. Names: also `/` is allowed ("Ofis / Tur acentesi");
+  blocked words match whole words only ("Klasik" is fine).
 
 ### 17.2 Changing a rate without losing income
 Any change to a property's rate (open, level, upgrade) first **settles** that property: its
@@ -764,6 +770,15 @@ The top bar's "Topla" stays the collect-all.
   (`409 price_changed`). All count against the 30 writes/min limit.
 - Ownership rows keep `on delete restrict` for businesses; retiring an owned property (§15.4 review
   list) now also lists its business.
+- **As built (5.2):** migration `20261214170000_phase5_businesses.sql`. The catalog is stored as the
+  `businesses` key of the `game.economy_versions` row (economy_version 2, `mergeEconomy`). Formula
+  functions in SQL (`game.share_cost`, `game.recompute_income`, `game.pending_of`) and `business.ts`
+  both use whole hundredths and integer maths with half-up rounding, so a cost quoted by the API
+  always equals the one charged. The business name is cleaned and checked by the API
+  (`cleanBusinessName`); the database only bounds its length and refuses `<`, `>`, `"`, `\` and
+  control characters. A write books one complete ledger row (charge + settled income) after the
+  change is applied; error codes so far: `not_owner`, `business_exists`, `type_not_allowed`,
+  `bad_name`, `no_business`, `unknown_upgrade`, `already_bought`, `max_level`, plus the Phase 4 ones.
 - `ledger_check.ts` gains: business only on an owned property of the same owner, stored
   `income_per_hour` = formula of §17.1 for every property, events paid at most once.
 
@@ -812,8 +827,8 @@ New error codes: 409 `business_exists`, `type_not_allowed`, `already_bought`, `m
 ### 17.9 Risks
 - **Event botting:** taps can't be proven; bounded by the minimum duration, one reward per event,
   60–180 min spacing and 8 per day. Worst case a bot earns 8 h of income a day more.
-- **Inflation:** levels and upgrades are the new sinks (together ≈ 1.6–2× the building's price per
-  building); the report in 5.1 shows faucet vs sink per day for a typical player before numbers are
+- **Inflation:** levels and upgrades are the new sinks (together ≈ 4× the building's price per
+  building with the 5.1 costs); the report in 5.1 shows faucet vs sink per day for a typical player before numbers are
   stored. Upkeep is not proposed (punishes players who leave the app, against GDD pillar 3).
 - **Catalog changes** after launch: bought upgrades and levels keep working; changed effects apply
   on the next rate change of that property (stored `income_per_hour`), never retroactively.

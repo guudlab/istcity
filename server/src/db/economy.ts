@@ -45,7 +45,7 @@ export async function ensurePlayer(sql: Sql, userId: string): Promise<{ created_
 }
 
 /** Pending-income SQL for alias `o` (same maths as src/economy/price.ts and game.collect). */
-const PENDING = "(o.income_per_hour * least(greatest(floor(extract(epoch from (now() - o.last_collected_at))), 0), $2::bigint)) / 3600";
+const PENDING = "game.pending_of(o.income_per_hour, o.last_collected_at, o.cap_hours)";
 
 async function capSeconds(tx: Tx): Promise<{ cap_s: number; cap_hours: number }> {
   const [e] = await tx`select config #>> '{income,cap_hours}' as h from game.economy_versions order by economy_version desc limit 1`;
@@ -57,14 +57,14 @@ async function capSeconds(tx: Tx): Promise<{ cap_s: number; cap_hours: number }>
 /** Balance, pending income over all properties, and when every store is full. */
 export async function wallet(sql: Sql, userId: string): Promise<Wallet> {
   return await asApi(sql, async (tx) => {
-    const { cap_s, cap_hours } = await capSeconds(tx);
+    const { cap_hours } = await capSeconds(tx);
     const [w] = await tx.unsafe(`
       select w.balance, now() as server_time,
              coalesce((select sum(${PENDING}) from game.ownership o where o.owner_id = $1), 0) as pending,
              coalesce((select sum(o.income_per_hour) from game.ownership o where o.owner_id = $1), 0) as iph,
              (select count(*) from game.ownership o where o.owner_id = $1) as n,
-             (select max(o.last_collected_at) + make_interval(secs => $2::double precision) from game.ownership o where o.owner_id = $1) as full_at
-      from game.wallets w where w.user_id = $1`, [userId, cap_s]);
+             (select max(o.last_collected_at + make_interval(hours => o.cap_hours)) from game.ownership o where o.owner_id = $1) as full_at
+      from game.wallets w where w.user_id = $1`, [userId]);
     if (w === undefined) throw new HttpError("bad_request", "call /v1/me first");
     return {
       balance: Number(w.balance), pending: Number(w.pending), income_per_hour: Number(w.iph), cap_hours,
@@ -76,18 +76,18 @@ export async function wallet(sql: Sql, userId: string): Promise<Wallet> {
 /** The player's properties, newest first. */
 export async function ownedProperties(sql: Sql, userId: string): Promise<OwnedProperty[]> {
   return await asApi(sql, async (tx) => {
-    const { cap_s } = await capSeconds(tx);
+    await capSeconds(tx);
     const rows = await tx.unsafe(`
       select o.property_id::text as property_id, p.region, b.building_id, b.chunk_i, b.chunk_j,
              o.price_paid, o.income_per_hour, o.acquired_at, ${PENDING} as pending,
-             o.last_collected_at + make_interval(secs => $2::double precision) as full_at
+             o.last_collected_at + make_interval(hours => o.cap_hours) as full_at
       from game.ownership o
       join game.properties p using (property_id)
       left join map.snapshots s on s.region = p.region and s.is_current
       left join game.property_buildings pb on pb.property_id = o.property_id and pb.snapshot_id = s.snapshot_id
       left join map.buildings b on b.snapshot_id = pb.snapshot_id and b.building_id = pb.building_id
       where o.owner_id = $1
-      order by o.acquired_at desc, o.property_id`, [userId, cap_s]);
+      order by o.acquired_at desc, o.property_id`, [userId]);
     return rows.map((r) => ({
       property_id: r.property_id as string, building_id: (r.building_id ?? null) as string | null, region: r.region as string,
       chunk: r.chunk_i === null ? null : [Number(r.chunk_i), Number(r.chunk_j)] as [number, number],

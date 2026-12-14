@@ -3,6 +3,7 @@
  * The committed file is `server/economy/config.json`; `validateEconomy` refuses bad values
  * so a typo in a PR fails the tests instead of reaching players.
  */
+import { validateCatalog, type BusinessCatalog } from "./business.ts";
 
 /** Price constants (§15.2). */
 export interface PriceConfig {
@@ -16,10 +17,11 @@ export interface IncomeConfig {
   rate_per_hour: number; cap_hours: number;
   category_factor: Record<string, number>; default_category_factor: number;
 }
-/** The whole economy file. */
+/** The whole economy file; `businesses` is economy/businesses.json, merged in by `loadEconomy` (§17.1). */
 export interface EconomyConfig {
   economy_version: number; currency: string; starting_grant: number; max_properties_per_player: number;
   price: PriceConfig; income: IncomeConfig; rate_limit: { writes_per_minute: number };
+  businesses?: BusinessCatalog;
 }
 
 const posInt = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) > 0;
@@ -49,4 +51,17 @@ export function validateEconomy(raw: unknown): EconomyConfig {
   if (!posNum(i.default_category_factor) || i.default_category_factor > 5) fail("income.default_category_factor");
   if (!posInt(c.rate_limit?.writes_per_minute)) fail("rate_limit.writes_per_minute");
   return c;
+}
+
+/**
+ * The config stored in game.economy_versions: economy/config.json with the business catalog
+ * (economy/businesses.json) under `businesses`. Both files must carry the same economy_version.
+ */
+export function mergeEconomy(rawConfig: unknown, rawCatalog: unknown): EconomyConfig {
+  const cfg = validateEconomy(rawConfig);
+  const businesses = validateCatalog(rawCatalog);
+  if (businesses.economy_version !== cfg.economy_version) {
+    throw new Error(`economy config: businesses.json has economy_version ${businesses.economy_version}, config.json ${cfg.economy_version}`);
+  }
+  return { ...cfg, businesses };
 }
