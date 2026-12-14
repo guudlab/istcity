@@ -197,8 +197,9 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 - Mesh building runs on `WorkerThreadPool`; only the final `MeshInstance3D`/shape attachment happens on the main thread, capped at **one chunk attach per frame**.
 
 ### 6.5 Camera design
-- Orbit rig: focus point on the ground; `distance` 40–900 m; `pitch` 30°–75° (default **≈ 52°**), `yaw` free (default **45°** to give the isometric diagonal look).
-- Perspective camera with a narrow FOV (≈ 30°) for an isometric feel that still reads depth; orthographic mode kept as a config option for evaluation.
+- **Default view (decided by Kaan, 14 Dec 2026): 2D-isometric map look**, like an illustrated isometric city map: **orthographic** camera, `yaw` **45°** (streets run diagonally), `pitch` **30°** below the horizon (between 2:1 dimetric 26.6° and true isometric 35.3°). Constants in `AppConfig.CAMERA_*`.
+- Orbit rig `CameraRig/Yaw/Pitch/Camera3D`: focus point on the ground; zoom changes the orthographic `size` (≈ 80–1200 m view height), not distance; `pitch` adjustable within a small range (≈ 25°–45°) so the map stays isometric; `yaw` free in 90° snaps or smooth.
+- A perspective mode stays possible as an option, but is not the default.
 - Smoothing: `current = lerp(current, target, 1 − exp(−k · dt))`, k per channel; frame-rate independent and unit-testable.
 - Zoom to cursor / pinch midpoint: the world point under the cursor stays fixed while zooming.
 - Bounds: focus clamped to the region bounds from `manifest.json` (with margin); distance and pitch clamped.

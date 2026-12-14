@@ -54,6 +54,7 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Done when:** the whole PoC area renders on desktop with streaming active. **Checkpoint: screenshots + desktop perf numbers.**
 
 ### 1.5 Camera controller
+- Default view changed to orthographic isometric (45° yaw, 30° tilt). The static default rig already ships with the white-screen fix; 1.5 adds movement, zoom, rotation and gestures.
 - `CameraState` (pure), `CameraController` (damping, bounds, `focus_on`), `DesktopCameraInput`, `TouchCameraInput` (pan, pinch, twist, tilt), tap/drag classifier.
 - Touch is testable on desktop with "emulate touch from mouse" plus real device in 1.8.
 - **Tests:** clamping, damping convergence independent of frame rate, zoom-to-point keeps the anchor fixed, classifier thresholds.

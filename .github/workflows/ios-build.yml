@@ -55,6 +55,7 @@ jobs:
         run: |
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot
           mkdir -p build/ios
+          printf '{"commit": "%s", "ref": "%s"}\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > client/build_info.json
           $GODOT --headless --path client --import || true
           $GODOT --headless --path client --export-release "iOS" ../build/ios/istcity.ipa
           test -d build/ios/istcity.xcodeproj
