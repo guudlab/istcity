@@ -12,6 +12,7 @@ extends Node3D
 var _auth: AuthService
 var _api: ApiClient
 var _account: AccountSheet
+var _wallet: WalletService
 
 
 func _ready() -> void:
@@ -59,6 +60,11 @@ func _connect_backend() -> void:
 	sheet.auth = auth
 	$UI.add_child(sheet)
 	_account = sheet
+	var wallet := WalletService.new()
+	wallet.name = "WalletService"
+	wallet.api = _api
+	add_child(wallet)
+	_wallet = wallet
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 
@@ -70,6 +76,7 @@ func _build_top_hud() -> void:
 	hud.map_manager = map_manager
 	hud.auth = _auth
 	hud.api = _api
+	hud.wallet = _wallet
 	hud.locator = MahalleLocator.load_region(map_manager.region_id)
 	if _account != null:
 		hud.settings_entries = [["account", "Hesap"], ["graphics", "Grafik"], ["perf", "Perf testi"]]

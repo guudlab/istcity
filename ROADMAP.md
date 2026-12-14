@@ -320,6 +320,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.5 Wallet in the client
 - `WalletService`, HUD top bar with Akçe balance and "Topla" (pending, "Dolu"), refresh on launch/resume/after writes.
 - **Tests:** parsing, local tick, refresh triggers, offline state.
+- **As built:** `src/economy/wallet_state.gd` (pure: parse, `pending_at` ticks from the server's numbers and the local monotonic clock, never above the total cap; `is_full`), `wallet_service.gd` (refresh on start, every 60 s and on resume; `collect()` keeps its idempotency key when the request never reached the server; `apply_balance` for purchases), `ApiClient.post_json` + `new_idempotency_key`. The top bar from PR 50 shows the server balance in its Akçe pill ("—" offline; Lale stays "—") and a green **"Topla +n"** button under it when the player owns buildings ("Dolu +n" when every store is full). 6 GUT tests; client suite 194/194.
 
 ### 4.6 Buying in the panel
 - Price and income lines, enabled "Satın al", confirm sheet, error messages, owner lines; idempotency key kept across retries.
