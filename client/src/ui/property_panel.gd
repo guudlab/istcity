@@ -234,11 +234,12 @@ func _button(text: String, primary: bool) -> Button:
 static var _bold: FontVariation
 
 
+## Heavier cut of the UI font (Nunito, assets/fonts) for titles, values and buttons.
 static func _bold_font() -> FontVariation:
 	if _bold == null:
 		_bold = FontVariation.new()
-		_bold.base_font = ThemeDB.fallback_font
-		_bold.variation_embolden = 0.9
+		_bold.base_font = load("res://assets/fonts/Nunito.ttf") as Font
+		_bold.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 900}
 	return _bold
 
 
