@@ -1,10 +1,14 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
 [ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
 [ext_resource type="Script" path="res://src/ui/build_info_label.gd" id="3_info"]
 [ext_resource type="Script" path="res://src/map/map_manager.gd" id="4_map"]
 [ext_resource type="Script" path="res://src/ui/debug_overlay.gd" id="5_dbg"]
+[ext_resource type="Script" path="res://src/main.gd" id="6_main"]
+[ext_resource type="Script" path="res://src/camera/camera_controller.gd" id="7_cam"]
+[ext_resource type="Script" path="res://src/camera/desktop_camera_input.gd" id="8_din"]
+[ext_resource type="Script" path="res://src/camera/touch_camera_input.gd" id="9_tin"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.42, 0.6, 0.82, 1)
@@ -32,6 +36,7 @@ material = SubResource("ground_mat")
 size = Vector2(6000, 6000)
 
 [node name="Main" type="Node3D"]
+script = ExtResource("6_main")
 
 [node name="Environment" type="Node3D" parent="."]
 
@@ -56,6 +61,7 @@ script = ExtResource("4_map")
 focus_node = NodePath("../../CameraRig")
 
 [node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("7_cam")
 
 [node name="Yaw" type="Node3D" parent="CameraRig"]
 rotation = Vector3(0, 0.785398, 0)
@@ -66,9 +72,20 @@ rotation = Vector3(-0.523599, 0, 0)
 [node name="Camera3D" type="Camera3D" parent="CameraRig/Yaw/Pitch"]
 position = Vector3(0, 0, 1500)
 projection = 1
-size = 450.0
+keep_aspect = 0
+size = 320.0
 near = 10.0
 far = 4000.0
+
+[node name="Input" type="Node" parent="."]
+
+[node name="DesktopCameraInput" type="Node" parent="Input" node_paths=PackedStringArray("controller")]
+script = ExtResource("8_din")
+controller = NodePath("../../CameraRig")
+
+[node name="TouchCameraInput" type="Node" parent="Input" node_paths=PackedStringArray("controller")]
+script = ExtResource("9_tin")
+controller = NodePath("../../CameraRig")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
