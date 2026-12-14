@@ -149,6 +149,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Kaan runs the `OSM snapshot` workflow for `historical_peninsula`.
 - **Tests:** mask clipping, coastline stitching and closing, area chunking, budgets per chunk.
 - **Done when:** the whole peninsula streams in the app. **Checkpoint: report building count, chunk count, data size, densest chunk.**
+- **Part 1 done:** region file with the wall/shore mask, mask clipping in the pipeline (+1 test), Overpass timeout 600 s. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` (and again for `historical_peninsula_poc` to get parks, trees and crossings). Part 2: build, measure, switch the client default region, coastline/sea plane.
 
 ### 2.7 Landmark overrides (§13.5)
 - `landmarks.json` with procedural descriptions; `LandmarkMeshBuilder`; landmark flag in the data; panel shows "Simge yapı · satılık değil".

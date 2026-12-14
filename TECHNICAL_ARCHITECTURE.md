@@ -291,6 +291,7 @@ Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders a
 ### 13.1 Region
 - New region `historical_peninsula`: bbox lat 40.990–41.040, lon 28.915–28.990, **clipped by a region polygon** (`regions/historical_peninsula.json` → `mask`: the Theodosian land walls on the west, the Golden Horn on the north, the Marmara shore on the south). Buildings whose centroid is outside the mask are dropped. Sultanahmet (the PoC region) becomes a part of it; the PoC region stays in the repo for tests until step 2.4 lands, then is removed.
 - Estimate (to be measured in step 2.4): 35–45 k buildings, ~300 land chunks of 250 m, ~8 MB as JSON v1, ~2–3 MB as binary v2.
+- **As built (step 2.6, part 1):** `regions/historical_peninsula.json` with a coarse 25-point `mask` (land walls ~60 m outside, shores ~100 m into the water; 19 km², ≈ 300 chunks). `RegionConfig.mask` drops buildings (centroid), road pieces (midpoint), area pieces (centroid) and points outside it; `stats.dropped.outside_mask` counts them. The Overpass timeout is 600 s for the larger area. The data itself comes from Kaan's `OSM snapshot` run for `historical_peninsula`; switching the client's default region and removing the PoC region follow once that data is committed and measured.
 - The snapshot is fetched by the existing `OSM snapshot` workflow (Kaan starts it; the cloud environment cannot reach Overpass). The Overpass query also fetches `natural=coastline`, water areas and green areas (§13.6).
 
 ### 13.2 Binary chunk format v2 (schema 3 since step 2.4)
