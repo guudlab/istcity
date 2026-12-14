@@ -17,3 +17,10 @@ func test_origin_is_in_istanbul() -> void:
 
 func test_attribution_text() -> void:
 	assert_string_contains(AppConfig.OSM_ATTRIBUTION, "OpenStreetMap")
+
+
+func test_attribution_text_keeps_osm() -> void:
+	assert_eq(AttributionLabel.text_for({}), AppConfig.OSM_ATTRIBUTION)
+	assert_eq(AttributionLabel.text_for({"attribution": "İBB Açık Veri"}), AppConfig.OSM_ATTRIBUTION, "never drops OSM")
+	assert_eq(AttributionLabel.text_for({"attribution": "© OpenStreetMap contributors · İBB Açık Veri"}),
+			"© OpenStreetMap contributors · İBB Açık Veri")

@@ -12,6 +12,7 @@ import { buildRegion, type RegionConfig } from "./src/pipeline.ts";
 import { checkBudgets } from "./src/budgets.ts";
 import { encodeChunk } from "./src/binary.ts";
 import { parseLandmarks } from "./src/landmarks.ts";
+import { parseFloorCsv } from "./src/districts.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,7 +28,11 @@ if (!existsSync(rawPath)) { console.error(`missing ${rawPath}; run: node fetch.t
 const raw = JSON.parse(gunzipSync(readFileSync(rawPath)).toString("utf8"));
 
 const landmarks = parseLandmarks(JSON.parse(readFileSync(join(here, "landmarks.json"), "utf8")));
-const { manifest, chunks } = buildRegion(raw, cfg, snapshot, landmarks);
+// İBB neighbourhood floor statistics (§13.9, data/README.md), for regions that name a district.
+const floors = cfg.ibb_district
+  ? parseFloorCsv(readFileSync(join(here, "data", "ibb_mahalle_bina_2017.csv"), "utf8"), cfg.ibb_district)
+  : new Map();
+const { manifest, chunks } = buildRegion(raw, cfg, snapshot, landmarks, floors);
 manifest.stats.landmarks.sort();
 const outDir = resolve(arg("out", join(here, "..", "..", "client", "data", "map"))!, region);
 rmSync(join(outDir, "chunks"), { recursive: true, force: true });
@@ -66,6 +71,7 @@ console.log(`  categories: ${JSON.stringify(s.categories)}`);
 const maxTile = Math.max(0, ...manifest.lod.tiles.map((t) => t.triangles));
 console.log(`  lod: ${manifest.lod.tiles.length} tiles, ${(lodBytes / 1024).toFixed(0)} KiB, max ${maxTile} triangles/tile, dropped ${manifest.lod.tiles.reduce((a, t) => a + t.dropped, 0)}`);
 console.log(`  landmarks: ${manifest.stats.landmarks.length} of ${Object.keys(landmarks).length} in this region`);
+console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length} of ${floors.size}; POI categories: ${manifest.stats.poi_categorised}`);
 // Landmarks inside the bbox whose id is not in the data: an OSM edit changed the id.
 const missing = Object.keys(landmarks).filter((id) => !manifest.stats.landmarks.includes(id));
 if (missing.length) console.warn(`  landmarks not found (fine if outside this region): ${missing.join(", ")}`);

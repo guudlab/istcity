@@ -98,7 +98,7 @@ export function extractPolygons(idx: OsmIndex, accept: (t: Tags) => boolean): { 
   }
 
   for (const r of idx.relations.values()) {
-    if (!ok(r.tags) || r.tags!.type !== "multipolygon") continue;
+    if (!ok(r.tags) || (r.tags!.type !== "multipolygon" && r.tags!.type !== "boundary")) continue;
     const outerSegs: number[][] = [], innerSegs: number[][] = [];
     let missing = false;
     for (const m of r.members) {
@@ -162,6 +162,20 @@ export function extractPoints(idx: OsmIndex): OsmPoint[] {
   for (const n of idx.nodes.values()) {
     const k = n.tags ? pointKind(n.tags) : null;
     if (k) out.push({ id: `n${n.id}`, kind: k, lat: n.lat, lon: n.lon, tags: n.tags! });
+  }
+  return out;
+}
+
+/**
+ * Business points of interest (§13.9): untagged-building categories come from the
+ * shops, offices and hotels mapped as nodes inside them. Building nodes are skipped.
+ */
+export function extractPois(idx: OsmIndex): Array<{ id: string; lat: number; lon: number; tags: Tags }> {
+  const out: Array<{ id: string; lat: number; lon: number; tags: Tags }> = [];
+  for (const n of idx.nodes.values()) {
+    const t = n.tags;
+    if (!t || t.building || t.entrance) continue;
+    if (t.shop || t.office || t.tourism || t.amenity) out.push({ id: `n${n.id}`, lat: n.lat, lon: n.lon, tags: t });
   }
   return out;
 }

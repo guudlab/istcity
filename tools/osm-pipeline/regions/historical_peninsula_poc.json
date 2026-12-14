@@ -3,6 +3,7 @@
   "name": "Historical Peninsula: Sultanahmet (Phase 1 PoC)",
   "bbox": { "south": 41.0030, "west": 28.9660, "north": 41.0130, "east": 28.9840 },
   "chunk_size_m": 250,
+  "ibb_district": "FATİH",
   "simplify_tolerance_m": 0.3,
   "min_footprint_area_m2": 4
 }

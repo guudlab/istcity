@@ -2946,6 +2946,7 @@
     },
     "eligible": 30141,
     "with_frontage": 5778,
+    "poi_categorised": 0,
     "dropped": {
       "unresolved": 1,
       "outside_bbox": 159,
@@ -2958,8 +2959,10 @@
     "height_source": {
       "height": 53,
       "levels": 188,
-      "default": 30670
+      "default": 30670,
+      "district": 0
     },
+    "districts_used": [],
     "categories": {
       "residential": 579,
       "commercial": 77,
