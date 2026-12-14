@@ -23,7 +23,7 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15   # arm64; Godot 4.8 ships separate arm64/x86_64 macOS editors
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -35,16 +35,16 @@ jobs:
           path: |
             ~/godot
             ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_VERSION }}.stable
-          key: godot-${{ env.GODOT_VERSION }}-macos-ios-template
+          key: godot-${{ env.GODOT_VERSION }}-macos-arm64-ios-template
 
       - name: Download Godot and iOS export template
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
           mkdir -p ~/godot
-          curl -sSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.arm64.zip"
           unzip -q /tmp/godot.zip -d ~/godot
-          curl -sSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           tdir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$tdir"
           unzip -q -o -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$tdir"
