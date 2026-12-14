@@ -16,6 +16,7 @@ var _wallet: WalletService
 var _hud: TopHud
 var _nav: BottomNav
 var _pages: Dictionary = {}  # page id -> UiPage
+var _business: BusinessService
 var _stack := PageStack.new()
 
 
@@ -81,6 +82,7 @@ func _connect_backend() -> void:
 	panel.bought.connect(func(p: PropertyInfo) -> void:
 		if p.has_chunk:
 			markers.refresh_chunk(p.chunk))
+	_business = BusinessService.new(_api)
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 
@@ -120,6 +122,17 @@ func _build_bottom_nav() -> void:
 	props.focus_requested.connect(func(box: AABB) -> void:
 		_show_map()
 		EventBus.camera_focus_requested.emit(box))
+	# Phase 5 (§17.7): the business screen over the map, and the event mini-game above it.
+	var business := BusinessPage.new()
+	business.service = _business
+	business.wallet = _wallet
+	business.map_manager = map_manager
+	business.focus_requested.connect(func(box: AABB) -> void: EventBus.camera_focus_requested.emit(box))
+	var play := EventPlay.new()
+	play.name = "EventPlay"
+	play.service = _business
+	business.event_play = play
+	props.business_requested.connect(func(pid: String) -> void: _open_business(pid, props.items.size()))
 	var profile := ProfilePage.new()
 	profile.auth = _auth
 	profile.wallet = _wallet
@@ -136,7 +149,7 @@ func _build_bottom_nav() -> void:
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
 		perf_test.start())
-	for page: UiPage in [props, MarketPage.new(), ChatPage.new(), profile, LeaderboardPage.new(), districts, settings]:
+	for page: UiPage in [props, MarketPage.new(), ChatPage.new(), profile, LeaderboardPage.new(), districts, settings, business]:
 		page.name = page.page_id.capitalize().replace(" ", "") + "Page"
 		$UI.add_child(page)
 		_pages[page.page_id] = page
@@ -148,6 +161,9 @@ func _build_bottom_nav() -> void:
 	var confirm := PurchaseConfirm.new()
 	$UI.add_child(confirm)
 	($UI/PropertyPanel as PropertyPanel).confirm_dialog = confirm
+	$UI.add_child(play)
+	($UI/PropertyPanel as PropertyPanel).business_requested.connect(func(pid: String) -> void:
+		_open_business(pid, (_pages["properties"] as PropertiesPage).items.size()))
 	$UI.add_child(nav)
 	nav.tab_selected.connect(_navigate)
 	if _hud != null:
@@ -177,6 +193,18 @@ func _navigate(target: String) -> void:
 	else:
 		_stack.push(target)
 	_sync_pages()
+
+
+## Opens the business screen of an owned building (from Mülklerim or the building sheet).
+func _open_business(property_id: String, owned_count: int) -> void:
+	if property_id.is_empty() or not _pages.has("business"):
+		return
+	($UI/PropertyPanel as PropertyPanel).hide_panel()
+	var page: BusinessPage = _pages["business"]
+	page.show_property(property_id, owned_count)
+	if page.visible:
+		page.refresh()
+	_navigate("business")
 
 
 func _back() -> void:

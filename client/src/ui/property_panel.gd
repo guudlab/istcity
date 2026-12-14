@@ -35,6 +35,8 @@ const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değ
 
 ## Emitted after the server confirmed a purchase of [param p].
 signal bought(p: PropertyInfo)
+## Emitted with the property id when the owner taps "İşletmem" (Phase 5, §17.7).
+signal business_requested(property_id: String)
 
 ## Set by main.gd when a server is configured (Phase 4); null keeps buying disabled.
 var purchases: PurchaseService
@@ -182,6 +184,10 @@ func _on_focus() -> void:
 
 ## "Satın al" (first tap asks to confirm) and "Onayla" (second tap buys).
 func _on_buy() -> void:
+	if info != null and info.owned_by_me and not info.property_id.is_empty():
+		UiFx.tick()
+		business_requested.emit(info.property_id)
+		return
 	if info == null or purchases == null or buying or not info.can_buy():
 		return
 	if not confirming:
@@ -229,11 +235,14 @@ func _set_message(text: String) -> void:
 func _refresh_buttons() -> void:
 	var p: PropertyInfo = info
 	var can: bool = p != null and purchases != null and p.can_buy()
-	_buy.disabled = not can or buying
+	var mine: bool = p != null and p.owned_by_me and not p.property_id.is_empty()
+	_buy.disabled = (not can and not mine) or buying
 	if buying:
 		_buy.text = "Satın alınıyor…"
 	elif confirming and can:
 		_buy.text = "Onayla"
+	elif mine:
+		_buy.text = "İşletmem"
 	elif p != null and p.owned_by_me:
 		_buy.text = "Senin"
 	else:

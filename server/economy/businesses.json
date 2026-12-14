@@ -40,7 +40,7 @@
       "upgrades": [
         { "id": "ocakbasi", "name": "Ocakbaşı", "icon": "chef_hat", "cost": 0.20, "effect": "income_pct", "value": 0.20, "flavour": "usta aşçı" },
         { "id": "bahce_masalari", "name": "Bahçe masaları", "icon": "plant_01", "cost": 0.08, "effect": "event_reward_pct", "value": 0.25, "flavour": "daha çok masa" },
-        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "money_safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
       ]
     },
     {
@@ -50,7 +50,7 @@
       "upgrades": [
         { "id": "isikli_vitrin", "name": "Işıklı vitrin", "icon": "lamp", "cost": 0.12, "effect": "income_pct", "value": 0.15, "flavour": "göz alıcı" },
         { "id": "rehber_anlasmasi", "name": "Rehber anlaşması", "icon": "brochure", "cost": 0.08, "effect": "event_reward_pct", "value": 0.30, "flavour": "kafileler sana gelir" },
-        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "money_safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
       ]
     },
     {
@@ -60,7 +60,7 @@
       "upgrades": [
         { "id": "kahvalti_salonu", "name": "Kahvaltı salonu", "icon": "croissant", "cost": 0.15, "effect": "income_pct", "value": 0.15, "flavour": "serpme kahvaltı" },
         { "id": "ucretsiz_wifi", "name": "Ücretsiz Wi-Fi", "icon": "wifi_01", "cost": 0.06, "effect": "event_reward_pct", "value": 0.25, "flavour": "iyi yorumlar" },
-        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "money_safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
       ]
     },
     {
@@ -70,7 +70,7 @@
       "upgrades": [
         { "id": "teras_kati", "name": "Teras katı", "icon": "sun_03", "cost": 0.22, "effect": "income_pct", "value": 0.20, "flavour": "boğaz manzarası" },
         { "id": "havalimani_servisi", "name": "Havalimanı servisi", "icon": "bus_01", "cost": 0.10, "effect": "event_reward_pct", "value": 0.30, "flavour": "daha çok misafir" },
-        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "money_safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
       ]
     },
     {
@@ -80,7 +80,7 @@
       "upgrades": [
         { "id": "toplanti_salonu", "name": "Toplantı salonu", "icon": "laptop", "cost": 0.15, "effect": "income_pct", "value": 0.15, "flavour": "kurumsal müşteri" },
         { "id": "tur_minibusu", "name": "Tur minibüsü", "icon": "car_01", "cost": 0.10, "effect": "event_reward_pct", "value": 0.30, "flavour": "daha çok tur" },
-        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "money_safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
       ]
     }
   ]

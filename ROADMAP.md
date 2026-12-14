@@ -399,10 +399,12 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 - `BusinessSheet` per mockup phone 2 (header, rate chip, store card with Topla, upgrades list, Seviye atla), open-business flow; entry from Mülklerim and the owned building's sheet.
 - **Tests:** sheet states (no business, business, maxed, unaffordable, offline).
 - **Checkpoint:** screenshots on a 393×852 portrait canvas to Kaan.
+- **As built:** `BusinessPage` (`client/src/ui/pages/business_page.gd`, a `UiPage` from §16 instead of a separate sheet): the map shows through above a white sheet with name, rate chip, "Kafe • Seviye 2 • place", the navy store card with gold "Topla" (collects this building only), the pink event card, and upgrade rows (Seviye atla first; two taps: price, then "Onayla"; states buy/poor/bought/max). Without a business it shows "Bu binada ne açacaksın?" with the allowed type cards, a name field prefilled with the server's default name, and "İşletmeyi aç · X Akçe". Entry from a Mülklerim card and from the owned building's sheet ("İşletmem" replaces the disabled "Senin"). Texts and states come from the pure `BusinessView`. Kaan was away at the checkpoint, so the screenshots go into the final report.
 
 ### 5.7 Event card and mini-game
 - Event card on the business screen, `EventPlay` overlay (order cards, timer ring, result), reward into the wallet.
 - **Tests:** card states (none, offered, started, expired), result handling.
+- **As built:** `EventPlay` overlay (`client/src/ui/event_play.gd`): timer and bar, one card per order (tap, it prepares for 4.2 s, one at a time), "Bitir" once all are ready, "Vazgeç"; `too_fast` keeps the overlay open with the server's message; running out of time closes it as expired. The reward and balance come back from the server and update the wallet. 6 GUT tests in `tests/unit/test_business_screen.gd` (view texts, event card states, upgrade rows, type cards, a full run with a fake clock, expiry).
 
 ### 5.8 Map income bubbles
 - Bubbles over owned buildings with pending ≥ 10 % of cap; tap collects that building; refresh after collects and purchases; hidden at far zoom; within §13.10 budgets (measured).

@@ -5,10 +5,13 @@ extends UiPage
 ## one card per owned building (name, kind, income, store bar). Data: GET
 ## /v1/me/properties (§15.6) and the wallet; nothing is computed that the server
 ## does not send. Tapping a building flies the camera to it. Phase 5 adds the
-## business line ("İşletme kur" / name + level) from the row's `business` field.
+## business line ("İşletme kur" / name + level) from the row's `business` field;
+## tapping a building opens its business screen ([BusinessPage]).
 
-## Emitted with a camera box when the player taps a building.
+## Emitted with a camera box when the player taps a building without a server id.
 signal focus_requested(box: AABB)
+## Emitted with the property id when the player taps a building: opens its business screen (Phase 5).
+signal business_requested(property_id: String)
 
 var api: ApiClient
 var wallet: WalletService
@@ -59,8 +62,10 @@ static func filtered(list: Array, f: String) -> Array:
 	return list.filter(func(it: Variant) -> bool: return has_business(it as Dictionary) == (f == "business"))
 
 
-## Store fill (0..1) of a row: pending / (income × 8 h cap), 0 when unknown.
-static func store_fill(it: Dictionary, cap_hours: float = 8.0) -> float:
+## Store fill (0..1) of a row: pending / (income × its cap, 8 h when not sent), 0 when unknown.
+static func store_fill(it: Dictionary, cap_hours: float = -1.0) -> float:
+	if cap_hours < 0.0:
+		cap_hours = float(it.get("cap_hours", 8.0))
 	var cap: float = float(it.get("income_per_hour", 0)) * cap_hours
 	return clampf(float(it.get("pending", 0)) / cap, 0.0, 1.0) if cap > 0.0 else 0.0
 
@@ -272,12 +277,16 @@ func _card(it: Dictionary) -> Control:
 	bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.CORAL if bar.value >= 1.0 else Color("ffc93c"), 4))
 	v.add_child(bar)
 	if not has_business(it):
-		v.add_child(UiKit.chip("İşletme kur · yakında", Color("fcefd2"), Color("8a5a00"), UiTheme.FONT_CAPTION))
+		v.add_child(UiKit.chip("İşletme kur", Color("fcefd2"), Color("8a5a00"), UiTheme.FONT_CAPTION))
 	else:
 		var bz: Dictionary = it["business"]
 		v.add_child(UiKit.chip("%s · Seviye %d" % [str(bz.get("name", "")), int(bz.get("level", 1))], Color("dcf3e4"), Color("17733f"), UiTheme.FONT_CAPTION))
+	var pid: String = str(it.get("property_id", ""))
 	b.pressed.connect(func() -> void:
 		UiFx.tick()
+		if not pid.is_empty():
+			business_requested.emit(pid)
+			return
 		var box: AABB = _focus_box(it, rec)
 		if box.size != Vector3.ZERO:
 			focus_requested.emit(box))
