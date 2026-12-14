@@ -19,6 +19,11 @@ var min_pitch_deg: float = AppConfig.CAMERA_MIN_PITCH_DEG
 var max_pitch_deg: float = AppConfig.CAMERA_MAX_PITCH_DEG
 ## Focus is kept inside these bounds (x, z); empty Rect2 = unbounded.
 var bounds := Rect2()
+## The whole visible ground stays inside these bounds (x, z): the map has an edge you
+## cannot pan or zoom past. Empty Rect2 = no limit. Wins over [member bounds].
+var view_bounds := Rect2()
+## Viewport height / width, for the visible ground footprint (set by the controller).
+var aspect: float = 16.0 / 9.0
 
 
 func copy() -> CameraState:
@@ -32,6 +37,8 @@ func copy() -> CameraState:
 	s.min_pitch_deg = min_pitch_deg
 	s.max_pitch_deg = max_pitch_deg
 	s.bounds = bounds
+	s.view_bounds = view_bounds
+	s.aspect = aspect
 	return s
 
 
@@ -43,6 +50,38 @@ func clamp_to_limits() -> void:
 	if bounds.has_area():
 		focus = Vector2(clampf(focus.x, bounds.position.x, bounds.end.x),
 			clampf(focus.y, bounds.position.y, bounds.end.y))
+	if view_bounds.has_area():
+		_clamp_view()
+
+
+## Half extents (x, z) of the axis-aligned box around the visible ground, at the
+## current zoom, yaw, pitch and [member aspect].
+func view_half_extents() -> Vector2:
+	var vp := Vector2(1000.0, 1000.0 * aspect)
+	var c: Vector2 = screen_to_ground(vp * 0.5, vp)
+	var h := Vector2.ZERO
+	for corner: Vector2 in [Vector2.ZERO, Vector2(vp.x, 0.0), vp, Vector2(0.0, vp.y)]:
+		var d: Vector2 = (screen_to_ground(corner, vp) - c).abs()
+		h = Vector2(maxf(h.x, d.x), maxf(h.y, d.y))
+	return h
+
+
+## Largest zoom width whose visible ground fits [member view_bounds] at this yaw and pitch.
+func max_zoom_in_view() -> float:
+	var h: Vector2 = view_half_extents()
+	if h.x <= 0.0 or h.y <= 0.0:
+		return max_zoom_m
+	var fit: float = minf(view_bounds.size.x / (2.0 * h.x), view_bounds.size.y / (2.0 * h.y))
+	return zoom_m * fit
+
+
+func _clamp_view() -> void:
+	# The footprint scales with the zoom, so shrink the zoom first, then slide the focus.
+	zoom_m = maxf(min_zoom_m, minf(zoom_m, max_zoom_in_view()))
+	var h: Vector2 = view_half_extents()
+	var lo: Vector2 = view_bounds.position + h
+	var hi: Vector2 = view_bounds.end - h
+	focus = Vector2(clampf(focus.x, lo.x, maxf(lo.x, hi.x)), clampf(focus.y, lo.y, maxf(lo.y, hi.y)))
 
 
 ## Rig orientation: yaw about +Y, then tilt about local +X.

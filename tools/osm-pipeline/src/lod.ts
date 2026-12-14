@@ -37,17 +37,17 @@ const LOD_AREA_KINDS = new Set(["park", "cemetery", "water"]);
 
 export interface LodBuilding { hash: number; cat: string; sub: number; h: number; holes: boolean; ring: Ring }
 export interface LodArea { kind: string; sub: number; ring: Ring }
-export interface LodTile { tile: [number, number]; buildings: LodBuilding[]; areas: LodArea[]; dropped: number; triangles: number }
+export interface LodTile { tile: [number, number]; buildings: LodBuilding[]; areas: LodArea[]; dropped: number; triangles: number; tileChunks?: number }
 
-/** Tile that holds chunk (i, j). */
-export function tileOf(chunk: [number, number]): [number, number] {
-  return [Math.floor(chunk[0] / TILE_CHUNKS), Math.floor(chunk[1] / TILE_CHUNKS)];
+/** Tile that holds chunk (i, j); tiles are `n` × `n` chunks. */
+export function tileOf(chunk: [number, number], n: number = TILE_CHUNKS): [number, number] {
+  return [Math.floor(chunk[0] / n), Math.floor(chunk[1] / n)];
 }
 
-/** Index 0..15 of a chunk inside its tile (row-major over j). */
-export function subIndex(chunk: [number, number]): number {
-  const [ti, tj] = tileOf(chunk);
-  return (chunk[1] - tj * TILE_CHUNKS) * TILE_CHUNKS + (chunk[0] - ti * TILE_CHUNKS);
+/** Index 0..n²−1 of a chunk inside its tile (row-major over j). */
+export function subIndex(chunk: [number, number], n: number = TILE_CHUNKS): number {
+  const [ti, tj] = tileOf(chunk, n);
+  return (chunk[1] - tj * n) * n + (chunk[0] - ti * n);
 }
 
 /** Convex hull (Andrew's monotone chain), counter-clockwise in x/z, no repeated point. */
@@ -91,20 +91,24 @@ export const prismTriangles = (n: number) => 2 * n + (n - 2);
 
 /** Builds every LOD tile from the near chunks. Deterministic; drops the smallest buildings
  * of a tile until it fits `maxTriangles` (default [MAX_TILE_TRIANGLES]). */
-export function buildLodTiles(chunks: Map<string, ChunkDoc>, maxTriangles: number = MAX_TILE_TRIANGLES): Map<string, LodTile> {
+export function buildLodTiles(chunks: Map<string, ChunkDoc>, maxTriangles: number = MAX_TILE_TRIANGLES,
+    tileChunks: number = TILE_CHUNKS): Map<string, LodTile> {
   const tiles = new Map<string, LodTile>();
   const get = (t: [number, number]) => {
     const key = `${t[0]}_${t[1]}`;
     let tile = tiles.get(key);
-    if (!tile) { tile = { tile: t, buildings: [], areas: [], dropped: 0, triangles: 0 }; tiles.set(key, tile); }
+    if (!tile) {
+      tile = { tile: t, buildings: [], areas: [], dropped: 0, triangles: 0, ...(tileChunks !== TILE_CHUNKS ? { tileChunks } : {}) };
+      tiles.set(key, tile);
+    }
     return tile;
   };
   const candidates = new Map<string, Array<{ b: LodBuilding; area: number }>>();
   const keys = [...chunks.keys()].sort();
   for (const key of keys) {
     const doc = chunks.get(key)!;
-    const tile = get(tileOf(doc.chunk));
-    const sub = subIndex(doc.chunk);
+    const tile = get(tileOf(doc.chunk, tileChunks));
+    const sub = subIndex(doc.chunk, tileChunks);
     const list = candidates.get(`${tile.tile[0]}_${tile.tile[1]}`) ?? [];
     for (const b of doc.buildings) {
       const area = Math.abs(signedArea(b.outer));
@@ -138,8 +142,8 @@ export function buildLodTiles(chunks: Map<string, ChunkDoc>, maxTriangles: numbe
 }
 
 /** Tile centre in local metres (origin of the quantised coordinates). */
-export function tileCentre(tile: [number, number], chunkSize: number): Pt {
-  const s = chunkSize * TILE_CHUNKS;
+export function tileCentre(tile: [number, number], chunkSize: number, n: number = TILE_CHUNKS): Pt {
+  const s = chunkSize * n;
   return [(tile[0] + 0.5) * s, (tile[1] + 0.5) * s];
 }
 
@@ -155,10 +159,11 @@ export function encodeLodTile(tile: LodTile, chunkSize: number): Buffer {
   const idx = (s: string) => { let k = strings.indexOf(s); if (k < 0) { k = strings.length; strings.push(s); } return k; };
   for (const b of tile.buildings) idx(b.cat);
   for (const a of tile.areas) idx(a.kind);
-  const [cx, cz] = tileCentre(tile.tile, chunkSize);
+  const n = tile.tileChunks ?? TILE_CHUNKS;
+  const [cx, cz] = tileCentre(tile.tile, chunkSize, n);
   const w = new Writer();
   w.bytes(Buffer.from(LOD_MAGIC, "ascii"));
-  w.u16(LOD_SCHEMA); w.i16(tile.tile[0]); w.i16(tile.tile[1]); w.u16(chunkSize); w.u8(TILE_CHUNKS);
+  w.u16(LOD_SCHEMA); w.i16(tile.tile[0]); w.i16(tile.tile[1]); w.u16(chunkSize); w.u8(n);
   w.u16(strings.length);
   for (const s of strings) { const b = Buffer.from(s, "utf8"); w.u8(b.length); w.bytes(b); }
   const ring = (r: Ring) => { for (const p of r) { w.i16(q(p[0], cx)); w.i16(q(p[1], cz)); } };
@@ -176,7 +181,7 @@ export function encodeLodTile(tile: LodTile, chunkSize: number): Buffer {
 }
 
 /** Decodes a tile (tests and tools). Coordinates come back in metres, rounded to dm. */
-export function decodeLodTile(buf: Buffer): { tile: [number, number]; chunkSize: number; buildings: LodBuilding[]; areas: LodArea[] } {
+export function decodeLodTile(buf: Buffer): { tile: [number, number]; chunkSize: number; tileChunks: number; buildings: LodBuilding[]; areas: LodArea[] } {
   let o = 0;
   const u8 = () => buf.readUInt8(o++);
   const u16 = () => { const v = buf.readUInt16LE(o); o += 2; return v; };
@@ -187,11 +192,11 @@ export function decodeLodTile(buf: Buffer): { tile: [number, number]; chunkSize:
   if (u16() !== LOD_SCHEMA) throw new Error("unsupported LOD schema");
   const tile: [number, number] = [i16(), i16()];
   const chunkSize = u16();
-  u8();
+  const n = u8();
   const strings: string[] = [];
   for (let n = u16(); n > 0; n--) { const len = u8(); strings.push(buf.toString("utf8", o, o + len)); o += len; }
-  const [cx, cz] = tileCentre(tile, chunkSize);
-  const ring = (n: number) => { const r: Pt[] = []; for (let k = 0; k < n; k++) r.push([i16() / 10 + cx, i16() / 10 + cz]); return r; };
+  const [cx, cz] = tileCentre(tile, chunkSize, n);
+  const ring = (len: number) => { const r: Pt[] = []; for (let k = 0; k < len; k++) r.push([i16() / 10 + cx, i16() / 10 + cz]); return r; };
   const buildings: LodBuilding[] = [];
   for (let n = u32(); n > 0; n--) {
     const hash = u32(); const cat = strings[u8()]; const sub = u8(); const h = u16() / 10; const holes = u8() === 1;
@@ -199,5 +204,5 @@ export function decodeLodTile(buf: Buffer): { tile: [number, number]; chunkSize:
   }
   const areas: LodArea[] = [];
   for (let n = u32(); n > 0; n--) { const kind = strings[u8()]; const sub = u8(); areas.push({ kind, sub, ring: ring(u16()) }); }
-  return { tile, chunkSize, buildings, areas };
+  return { tile, chunkSize, tileChunks: n, buildings, areas };
 }

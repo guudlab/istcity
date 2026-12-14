@@ -94,7 +94,8 @@ static func _add_area(a: LodTileReader.LodArea, verts: PackedVector3Array,
 	var col: Color = StreetBuilder.AREA_COLORS[a.kind]
 	col.a = BuildingMeshBuilder.KIND_PLAIN
 	var y: float = StreetBuilder.WATER_Y if a.kind == "water" else AREA_Y
-	var sub := Vector2(float(a.sub), 0.0)
+	# UV2.y = 1 marks water: context tiles darken it but keep its colour (§13.11).
+	var sub := Vector2(float(a.sub), 1.0 if a.kind == "water" else 0.0)
 	for t in range(0, idx.size(), 3):
 		var p0: Vector2 = a.ring[idx[t]]
 		var p1: Vector2 = a.ring[idx[t + 1]]
