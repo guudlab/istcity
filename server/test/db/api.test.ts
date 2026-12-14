@@ -51,6 +51,11 @@ test("/v1/me creates the player once and then only updates last_seen_at", { skip
   assert.equal(b.created_at, a.created_at);
   const [n] = await sql`select count(*)::int as n from game.players`;
   assert.equal(n.n, 1);
+  const c = await (await get("/v1/me")).json() as { online: number; online_window_s: number };
+  assert.deepEqual([c.online, c.online_window_s], [1, 300]);
+  await sql`update game.players set last_seen_at = now() - interval '10 minutes'`;
+  const [stale] = await sql`select count(*)::int as n from game.players where last_seen_at > now() - interval '5 minutes'`;
+  assert.equal(stale.n, 0, "an old heartbeat no longer counts");
 });
 
 test("zones list counts", { skip }, async () => {

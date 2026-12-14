@@ -49,6 +49,11 @@ func _refresh() -> void:
 		_choices[k].button_pressed = MODES[k] == quality.mode
 
 
+## Shows or hides this sheet's own top-right button (the top bar's settings card opens it instead).
+func set_button_visible(on: bool) -> void:
+	_button.visible = on
+
+
 func _build() -> void:
 	_button = Button.new()
 	_button.name = "QualityButton"
@@ -71,7 +76,7 @@ func _build() -> void:
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_card.offset_left = -330
 	_card.offset_right = 330
-	_card.offset_top = 160
+	_card.offset_top = 260
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1, 1, 1, 0.97)
 	sb.set_corner_radius_all(28)

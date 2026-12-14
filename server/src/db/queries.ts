@@ -22,6 +22,13 @@ export async function touchPlayer(sql: Sql, userId: string): Promise<string> {
   return new Date(r.created_at as string).toISOString();
 }
 
+/** Players seen in the last [windowS] seconds (the HUD's "çevrimiçi" count). */
+export async function onlineCount(sql: Sql, windowS: number): Promise<number> {
+  const [r] = await asApi(sql, (tx) => tx`
+    select count(*)::int as n from game.players where last_seen_at > now() - make_interval(secs => ${windowS})`);
+  return r.n as number;
+}
+
 /** Zones with their building and for-sale counts. */
 export async function zones(sql: Sql): Promise<Array<{ zone_id: string; region: string; name: string; state: string; opened_at: string | null; for_sale: number; buildings: number }>> {
   return (await asApi(sql, (tx) => tx`

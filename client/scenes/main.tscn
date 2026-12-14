@@ -141,10 +141,14 @@ script = ExtResource("1_attr")
 map_manager = NodePath("../../World/MapManager")
 
 [node name="BuildInfo" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 12.0
+offset_top = -84.0
 offset_right = 400.0
-offset_bottom = 40.0
+offset_bottom = -62.0
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
 theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
 theme_override_constants/outline_size = 4
@@ -152,10 +156,14 @@ theme_override_font_sizes/font_size = 14
 script = ExtResource("3_info")
 
 [node name="DebugOverlay" type="Label" parent="UI" node_paths=PackedStringArray("map_manager")]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = 34.0
+offset_top = -62.0
 offset_right = 600.0
-offset_bottom = 58.0
+offset_bottom = -38.0
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
 theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
 theme_override_constants/outline_size = 4

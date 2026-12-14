@@ -14,6 +14,7 @@ var report: String = ""
 
 var _button: Button
 var _card: PanelContainer
+var _button_on: bool = true
 var _rows: VBoxContainer
 var _countdown: Label
 
@@ -27,8 +28,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if benchmark != null and benchmark.is_running():
+	var running: bool = benchmark != null and benchmark.is_running()
+	if running:
 		_button.text = "Ölçülüyor…"
+	_button.visible = _button_on or running  # progress stays visible while measuring
 
 
 ## Starts the benchmark and hides the card.
@@ -64,6 +67,12 @@ func _copy() -> void:
 	DisplayServer.clipboard_set(report)
 
 
+## Shows or hides this sheet's own top-right button (the top bar's settings card opens it instead).
+func set_button_visible(on: bool) -> void:
+	_button_on = on
+	_button.visible = on
+
+
 func _build() -> void:
 	_button = Button.new()
 	_button.name = "PerfButton"
@@ -86,7 +95,7 @@ func _build() -> void:
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_card.offset_left = -330
 	_card.offset_right = 330
-	_card.offset_top = 100
+	_card.offset_top = 260
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1, 1, 1, 0.97)
 	sb.set_corner_radius_all(28)

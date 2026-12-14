@@ -16,7 +16,7 @@ import { parseLandmarks } from "./src/landmarks.ts";
 import { parseFloorCsv } from "./src/districts.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
 import { buildContext, regionRect, CONTEXT_TILE_CHUNKS } from "./src/context.ts";
-import { exportBuildings, extractMahalleler } from "./src/export.ts";
+import { exportBuildings, extractMahalleler, mahalleIndex } from "./src/export.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -84,6 +84,9 @@ if (cfg.context && existsSync(ctxPath)) {
 } else if (cfg.context) {
   console.warn(`  no context snapshot ${ctxSnapshot}; run: node fetch.ts --region ${region} --context`);
 }
+// Neighbourhood outlines for the client's location label (architecture §14.8).
+const mahalleler = extractMahalleler(raw);
+writeFileSync(join(outDir, "mahalleler.json"), JSON.stringify(mahalleIndex(mahalleler, cfg.ibb_district ?? "")) + "\n");
 const m = JSON.stringify(manifest, null, 2) + "\n";
 writeFileSync(join(outDir, "manifest.json"), m);
 
@@ -106,7 +109,7 @@ console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length}
 const missing = Object.keys(landmarks).filter((id) => !manifest.stats.landmarks.includes(id));
 if (missing.length) console.warn(`  landmarks not found (fine if outside this region): ${missing.join(", ")}`);
 if (args.includes("--export-buildings")) {
-  const lines = exportBuildings(chunks, cfg, extractMahalleler(raw), { snapshot, osm_timestamp: manifest.source.osm_base });
+  const lines = exportBuildings(chunks, cfg, mahalleler, { snapshot, osm_timestamp: manifest.source.osm_base });
   mkdirSync(join(here, "out"), { recursive: true });
   const outFile = join(here, "out", `${region}.buildings.ndjson.gz`);
   const gz = gzipSync(lines.join("\n") + "\n", { level: 9 });

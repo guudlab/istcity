@@ -6,12 +6,19 @@ extends Node3D
 @onready var camera_rig: CameraController = $CameraRig
 @onready var property_service: PropertyService = $PropertyService
 @onready var ground: MeshInstance3D = $World/Ground
+@onready var perf_test: PerfTestUI = $UI/PerfTest
+@onready var quality_sheet: QualitySheet = $UI/QualitySheet
+
+var _auth: AuthService
+var _api: ApiClient
+var _account: AccountSheet
 
 
 func _ready() -> void:
 	# Map facts always come from the chunks; the server adds listings when configured (§14.8).
 	property_service.source = MapDerivedPropertySource.new(map_manager)
 	_connect_backend()
+	_build_top_hud()
 	map_manager.region_loaded.connect(_on_region_loaded)
 	if not map_manager.manifest.is_empty():
 		_on_region_loaded(map_manager.manifest)
@@ -38,7 +45,9 @@ func _connect_backend() -> void:
 	auth.config = config
 	auth.transport = transport
 	add_child(auth)
-	var lookup := BackendPropertyLookup.new(ApiClient.new(config, auth, transport))
+	_auth = auth
+	_api = ApiClient.new(config, auth, transport)
+	var lookup := BackendPropertyLookup.new(_api)
 	property_service.backend = lookup
 	var markers := ForSaleMarkers.new()
 	markers.name = "ForSaleMarkers"
@@ -49,4 +58,38 @@ func _connect_backend() -> void:
 	sheet.name = "AccountSheet"
 	sheet.auth = auth
 	$UI.add_child(sheet)
+	_account = sheet
 	auth.get_session()  # warm up: sign in now, not on the first tap
+
+
+## Top bar (avatar, balances, settings, location, online). Its settings card replaces
+## the separate "Perf testi", "Grafik" and "Hesap" buttons.
+func _build_top_hud() -> void:
+	var hud := TopHud.new()
+	hud.name = "TopHud"
+	hud.map_manager = map_manager
+	hud.auth = _auth
+	hud.api = _api
+	hud.locator = MahalleLocator.load_region(map_manager.region_id)
+	if _account != null:
+		hud.settings_entries = [["account", "Hesap"], ["graphics", "Grafik"], ["perf", "Perf testi"]]
+	$UI.add_child(hud)
+	$UI.move_child(hud, 0)  # under the cards and the property panel
+	perf_test.set_button_visible(false)
+	quality_sheet.set_button_visible(false)
+	if _account != null:
+		_account.set_button_visible(false)
+		hud.avatar_pressed.connect(_account.toggle)
+	hud.settings_picked.connect(_on_settings_picked)
+
+
+## Opens what the top bar's settings card picked.
+func _on_settings_picked(entry: String) -> void:
+	match entry:
+		"account":
+			if _account != null:
+				_account.toggle()
+		"graphics":
+			quality_sheet.toggle()
+		"perf":
+			perf_test.start()

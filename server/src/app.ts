@@ -63,6 +63,9 @@ async function withDb<T>(deps: AppDeps, fn: (db: Sql) => Promise<T>): Promise<T>
   }
 }
 
+/** A player counts as online when seen within this many seconds (client heartbeat: 60 s). */
+export const ONLINE_WINDOW_S = 300;
+
 /** Builds the request handler for all `/v1` routes. */
 export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
   const router = new Router()
@@ -76,8 +79,9 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     })
     .on("GET", "/v1/me", async (req) => {
       const p = await requirePlayer(req, deps);
-      const createdAt = await withDb(deps, (db) => q.touchPlayer(db, p.userId));
-      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: createdAt });
+      // Also the client's heartbeat (once a minute): answers with how many players were seen recently.
+      const [createdAt, online] = await withDb(deps, async (db) => [await q.touchPlayer(db, p.userId), await q.onlineCount(db, ONLINE_WINDOW_S)] as const);
+      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: createdAt, online, online_window_s: ONLINE_WINDOW_S });
     })
     .on("GET", "/v1/zones", async (req) => {
       await requirePlayer(req, deps);
