@@ -2,8 +2,8 @@ class_name SelectionService
 extends Node
 ## Turns a confirmed tap/click into a building selection (TECHNICAL_ARCHITECTURE.md §6.6).
 ##
-## Ray from the camera -> physics hit on the map_buildings layer -> nudge the hit
-## point into the building -> [method MapManager.building_at]. Emits
+## Ray from the camera -> analytic hit against the building prisms of resident
+## chunks ([method MapManager.raycast_building], §13.3; no physics). Emits
 ## [signal EventBus.building_selected] or [signal EventBus.selection_cleared].
 ## It reads map data only; it never reads or writes ownership.
 ## Runs in _unhandled_input, so taps on UI controls never reach the map.
@@ -13,8 +13,6 @@ signal selection_changed(record: BuildingRecord)
 
 @export var camera: Camera3D
 @export var map_manager: MapManager
-## Ray length in metres (the orthographic camera sits ~1.5 km away).
-@export var ray_length_m: float = 6000.0
 
 ## Currently selected record, or null.
 var selected: BuildingRecord = null
@@ -69,18 +67,7 @@ func pick(screen_pos: Vector2) -> BuildingRecord:
 		return null
 	var from: Vector3 = camera.project_ray_origin(screen_pos)
 	var dir: Vector3 = camera.project_ray_normal(screen_pos)
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * ray_length_m, AppConfig.PHYSICS_LAYER_MAP_BUILDINGS)
-	var hit: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
-		return null
-	var p: Vector3 = hit["position"]
-	var n: Vector3 = hit["normal"]
-	# Walls sit exactly on the footprint edge: step 10 cm inside before the 2D lookup.
-	var inside: Vector3 = p - n * 0.1
-	var rec: BuildingRecord = map_manager.building_at(inside)
-	if rec == null:
-		rec = map_manager.building_at(p)
-	return rec
+	return map_manager.raycast_building(from, dir)
 
 
 ## Selects [param rec] and notifies listeners. Re-selecting the same id is a no-op.

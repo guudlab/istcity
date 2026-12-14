@@ -3,7 +3,7 @@ extends RefCounted
 ## Turns building footprints and road polylines into flat-shaded triangle arrays.
 ##
 ## Pure and thread-safe: produces plain Packed*Arrays (see [MeshData]) that the
-## main thread turns into an ArrayMesh and collision shape. One merged surface for
+## main thread turns into an ArrayMesh. One merged surface for
 ## all buildings of a chunk (+ one for roads) keeps draw calls low (§6.4).
 
 ## Category base colours (stylised, warm). Unknown categories use "other".
