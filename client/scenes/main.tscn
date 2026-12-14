@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
 [ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://src/camera/camera_controller.gd" id="7_cam"]
 [ext_resource type="Script" path="res://src/camera/desktop_camera_input.gd" id="8_din"]
 [ext_resource type="Script" path="res://src/camera/touch_camera_input.gd" id="9_tin"]
+[ext_resource type="Script" path="res://src/selection/selection_service.gd" id="10_sel"]
+[ext_resource type="Script" path="res://src/selection/selection_highlight.gd" id="11_hl"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.42, 0.6, 0.82, 1)
@@ -60,6 +62,10 @@ mesh = SubResource("ground_mesh")
 script = ExtResource("4_map")
 focus_node = NodePath("../../CameraRig")
 
+[node name="SelectionHighlight" type="MeshInstance3D" parent="World" node_paths=PackedStringArray("selection")]
+script = ExtResource("11_hl")
+selection = NodePath("../../Input/SelectionService")
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("7_cam")
 
@@ -86,6 +92,11 @@ controller = NodePath("../../CameraRig")
 [node name="TouchCameraInput" type="Node" parent="Input" node_paths=PackedStringArray("controller")]
 script = ExtResource("9_tin")
 controller = NodePath("../../CameraRig")
+
+[node name="SelectionService" type="Node" parent="Input" node_paths=PackedStringArray("camera", "map_manager")]
+script = ExtResource("10_sel")
+camera = NodePath("../../CameraRig/Yaw/Pitch/Camera3D")
+map_manager = NodePath("../../World/MapManager")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
