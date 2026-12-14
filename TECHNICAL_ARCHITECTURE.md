@@ -770,6 +770,15 @@ The top bar's "Topla" stays the collect-all.
   (`409 price_changed`). All count against the 30 writes/min limit.
 - Ownership rows keep `on delete restrict` for businesses; retiring an owned property (§15.4 review
   list) now also lists its business.
+- **As built (5.2):** migration `20261214170000_phase5_businesses.sql`. The catalog is stored as the
+  `businesses` key of the `game.economy_versions` row (economy_version 2, `mergeEconomy`). Formula
+  functions in SQL (`game.share_cost`, `game.recompute_income`, `game.pending_of`) and `business.ts`
+  both use whole hundredths and integer maths with half-up rounding, so a cost quoted by the API
+  always equals the one charged. The business name is cleaned and checked by the API
+  (`cleanBusinessName`); the database only bounds its length and refuses `<`, `>`, `"`, `\` and
+  control characters. A write books one complete ledger row (charge + settled income) after the
+  change is applied; error codes so far: `not_owner`, `business_exists`, `type_not_allowed`,
+  `bad_name`, `no_business`, `unknown_upgrade`, `already_bought`, `max_level`, plus the Phase 4 ones.
 - `ledger_check.ts` gains: business only on an owned property of the same owner, stored
   `income_per_hour` = formula of §17.1 for every property, events paid at most once.
 

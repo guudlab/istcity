@@ -3,7 +3,6 @@
  * The committed catalog is `server/economy/businesses.json`; the database functions of step 5.2
  * do the same integer maths, and the client mirrors it for display only.
  */
-import { roundSignificant } from "./price.ts";
 
 /** What an upgrade changes. */
 export type UpgradeEffect = "income_pct" | "event_reward_pct" | "cap_hours";
@@ -44,16 +43,16 @@ export function validateCatalog(raw: unknown): BusinessCatalog {
   const fail = (field: string): never => { throw new Error(`business catalog: bad ${field}`); };
   if (typeof c !== "object" || c === null) fail("file");
   if (!posInt(c.economy_version)) fail("economy_version");
-  if (!share(c.open_cost)) fail("open_cost");
+  if (!share(c.open_cost) || !twoDecimals(c.open_cost)) fail("open_cost");
   if (!posInt(c.base_cap_hours) || c.base_cap_hours > 72) fail("base_cap_hours");
   const l = c.levels ?? fail("levels");
   if (!posInt(l.max) || l.max > 20) fail("levels.max");
-  if (!Array.isArray(l.cost) || l.cost.length !== l.max - 1 || !l.cost.every(share)) fail("levels.cost");
-  if (!Array.isArray(l.income_mult) || l.income_mult.length !== l.max || l.income_mult[0] !== 1) fail("levels.income_mult");
+  if (!Array.isArray(l.cost) || l.cost.length !== l.max - 1 || !l.cost.every((x) => share(x) && twoDecimals(x))) fail("levels.cost");
+  if (!Array.isArray(l.income_mult) || l.income_mult.length !== l.max || l.income_mult[0] !== 1 || !l.income_mult.every(twoDecimals)) fail("levels.income_mult");
   for (let i = 1; i < l.income_mult.length; i++) if (!(l.income_mult[i] > l.income_mult[i - 1]) || l.income_mult[i] > 10) fail("levels.income_mult");
   if (!Number.isSafeInteger(l.cap_hours_per_level) || l.cap_hours_per_level < 0) fail("levels.cap_hours_per_level");
   const e = c.events ?? fail("events");
-  if (!share(e.reward_hours)) fail("events.reward_hours");
+  if (!share(e.reward_hours) || !twoDecimals(e.reward_hours)) fail("events.reward_hours");
   for (const k of ["window_s", "grace_s", "min_s_per_task", "tasks_min", "tasks_max", "spacing_min_minutes", "spacing_max_minutes", "offer_expires_minutes", "daily_limit"] as const) {
     if (!posInt(e[k])) fail(`events.${k}`);
   }
@@ -68,7 +67,7 @@ export function validateCatalog(raw: unknown): BusinessCatalog {
     if (!ID.test(t.id) || seen.has(t.id)) fail(`types.id ${t.id}`);
     seen.add(t.id);
     if (!t.name || !ID.test(t.icon)) fail(`types.${t.id}.name/icon`);
-    if (!(t.income_factor >= 1 && t.income_factor <= 5)) fail(`types.${t.id}.income_factor`);
+    if (!(t.income_factor >= 1 && t.income_factor <= 5) || !twoDecimals(t.income_factor)) fail(`types.${t.id}.income_factor`);
     if (!Array.isArray(t.categories) || t.categories.length === 0) fail(`types.${t.id}.categories`);
     if (!(t.min_area_m2 >= 0)) fail(`types.${t.id}.min_area_m2`);
     if (!t.event || !ID.test(t.event.id) || !t.event.title || !t.event.task) fail(`types.${t.id}.event`);
@@ -77,7 +76,7 @@ export function validateCatalog(raw: unknown): BusinessCatalog {
     for (const u of t.upgrades) {
       if (!ID.test(u.id) || ups.has(u.id) || u.id === "level") fail(`types.${t.id}.upgrades.id ${u.id}`);
       ups.add(u.id);
-      if (!u.name || !ID.test(u.icon) || !share(u.cost) || !EFFECTS.includes(u.effect)) fail(`types.${t.id}.upgrades.${u.id}`);
+      if (!u.name || !ID.test(u.icon) || !share(u.cost) || !twoDecimals(u.cost) || !twoDecimals(u.value) || !EFFECTS.includes(u.effect)) fail(`types.${t.id}.upgrades.${u.id}`);
       const ok = u.effect === "cap_hours" ? posInt(u.value) && u.value <= 24 : share(u.value);
       if (!ok) fail(`types.${t.id}.upgrades.${u.id}.value`);
     }
@@ -95,9 +94,32 @@ export function allowedTypes(cat: BusinessCatalog, category: string, area_m2: nu
   return cat.types.filter((t) => t.categories.includes(category) && area_m2 >= t.min_area_m2);
 }
 
-/** Akçe cost as a share of the price paid, rounded like prices (3 significant digits), at least 1. */
+/** A factor with at most two decimals as whole hundredths (1.55 → 155). */
+export function hundredths(v: number): number {
+  return Math.round(v * 100);
+}
+
+/** True when `v` has at most two decimals (all catalog factors must, so SQL and TS agree exactly). */
+function twoDecimals(v: number): boolean {
+  return Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+}
+
+/** Integer division rounded half up, exact for non-negative safe integers. */
+export function divRound(n: number, d: number): number {
+  const twice = 2 * n + d, den = 2 * d;
+  return (twice - (twice % den)) / den;
+}
+
+/**
+ * Akçe cost as a share of the price paid, rounded to 3 significant digits, at least 1.
+ * Exact integer maths (the share is whole hundredths), identical to game.share_cost in SQL.
+ */
 export function shareCost(price_paid: number, factor: number): number {
-  return roundSignificant(price_paid * factor, 3);
+  const n = price_paid * hundredths(factor);            // value × 100, exact
+  const whole = (n - (n % 100)) / 100;
+  if (whole < 1) return 1;
+  const step = 10 ** Math.max(0, String(whole).length - 3);
+  return Math.max(1, divRound(n, step * 100) * step);
 }
 
 /** Cost to open a business in a building bought for `price_paid`. */
@@ -125,13 +147,17 @@ function effectSum(cat: BusinessCatalog, b: BusinessState, effect: UpgradeEffect
   return s;
 }
 
-/** Akçe per hour of an owned property: rent × type × level × (1 + Σ income upgrades), at least 1 (§17.1). */
+/**
+ * Akçe per hour of an owned property: rent × type × level × (1 + Σ income upgrades), rounded half
+ * up, at least 1 (§17.1). Exact integer maths on hundredths, identical to game.business_income in SQL.
+ */
 export function businessIncome(cat: BusinessCatalog, base_income_per_hour: number, b: BusinessState | null): number {
   if (b === null) return base_income_per_hour;
   const t = businessType(cat, b.type);
   if (!t) return base_income_per_hour;
   const lvl = cat.levels.income_mult[Math.min(Math.max(b.level, 1), cat.levels.max) - 1];
-  return Math.max(1, Math.round(base_income_per_hour * t.income_factor * lvl * (1 + effectSum(cat, b, "income_pct"))));
+  const n = base_income_per_hour * hundredths(t.income_factor) * hundredths(lvl) * (100 + hundredths(effectSum(cat, b, "income_pct")));
+  return Math.max(1, divRound(n, 1_000_000));
 }
 
 /** Store cap in hours: base + per level above 1 + cap upgrades (§17.1). */
@@ -141,9 +167,10 @@ export function capHours(cat: BusinessCatalog, b: BusinessState | null): number 
   return cat.base_cap_hours + (lvl - 1) * cat.levels.cap_hours_per_level + effectSum(cat, b, "cap_hours");
 }
 
-/** Akçe paid for a completed event: reward_hours of income × (1 + Σ event upgrades), at least 1 (§17.3). */
+/** Akçe paid for a completed event: reward_hours of income × (1 + Σ event upgrades), rounded half up, at least 1 (§17.3). */
 export function eventReward(cat: BusinessCatalog, income_per_hour: number, b: BusinessState): number {
-  return Math.max(1, Math.round(income_per_hour * cat.events.reward_hours * (1 + effectSum(cat, b, "event_reward_pct"))));
+  const n = income_per_hour * hundredths(cat.events.reward_hours) * (100 + hundredths(effectSum(cat, b, "event_reward_pct")));
+  return Math.max(1, divRound(n, 10_000));
 }
 
 /** Whether a completion `elapsed_s` after the start is accepted for an event of `tasks` orders. */

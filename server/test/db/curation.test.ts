@@ -79,7 +79,7 @@ test("with an economy config, curation stores it and prices every for-sale prope
   await sql`insert into auth.users (id) values ('00000000-0000-4000-8000-000000000001')`;
   await sql`insert into game.players (user_id) values ('00000000-0000-4000-8000-000000000001')`;
   await sql.begin(async (tx) => {
-    await tx`insert into game.ledger_tx (tx_id, user_id, kind, idempotency_key, economy_version) values ('30000000-0000-4000-8000-000000000000', '00000000-0000-4000-8000-000000000001', 'admin', 'seed', 1)`;
+    await tx`insert into game.ledger_tx (tx_id, user_id, kind, idempotency_key, economy_version) values ('30000000-0000-4000-8000-000000000000', '00000000-0000-4000-8000-000000000001', 'admin', 'seed', ${economy.economy_version})`;
     await tx`insert into game.ownership (property_id, owner_id, price_paid, income_per_hour, purchase_tx) values (${np.property_id}, '00000000-0000-4000-8000-000000000001', 1, 1, '30000000-0000-4000-8000-000000000000')`;
   });
   const r2 = await curateRegion(sql, "test", [{ ...zones[0], price_factor: 1.0 }], new Map(), economy);

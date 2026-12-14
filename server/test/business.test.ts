@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  allowedTypes, businessIncome, capHours, cleanBusinessName, defaultBusinessName, eventReward, eventTiming,
+  allowedTypes, businessIncome, divRound, shareCost, capHours, cleanBusinessName, defaultBusinessName, eventReward, eventTiming,
   levelCost, openCost, upgradeCost, validateCatalog, type BusinessCatalog,
 } from "../src/economy/business.ts";
 import { businessReport, simulatePlayer, type ListedBuilding } from "../src/economy/report.ts";
@@ -31,6 +31,8 @@ test("validateCatalog refuses broken values", () => {
   assert.throws(bad((c) => { c.types[1].upgrades[2].value = 1.5; }), /value/);
   assert.throws(bad((c) => { c.events.min_s_per_task = 60; }), /min_s_per_task/);
   assert.throws(bad((c) => { c.types[0].income_factor = 0.5; }), /income_factor/);
+  assert.throws(bad((c) => { c.types[0].income_factor = 1.333; }), /income_factor/);
+  assert.throws(bad((c) => { c.levels.cost[0] = 0.125; }), /levels.cost/);
 });
 
 test("allowed types follow the building's category and area", () => {
@@ -51,10 +53,23 @@ test("costs are shares of the price paid with three significant digits", () => {
   assert.equal(upgradeCost(cat, 21_600, "kafe", "ocakbasi"), null);
 });
 
+test("integer helpers round half up exactly", () => {
+  assert.equal(divRound(5, 10), 1);
+  assert.equal(divRound(4, 10), 0);
+  assert.equal(divRound(15, 10), 2);
+  assert.equal(shareCost(37_875, 0.4), 15_200);     // 15 150 is exactly half way: rounds up, no float drift
+  assert.equal(shareCost(21_600, 0.7), 15_100);     // 15 120
+  assert.equal(shareCost(9_995, 0.1), 1_000);       // 999.5 → 1 000
+  assert.equal(shareCost(5, 0.1), 1);
+  assert.equal(shareCost(333_000, 1.5), 500_000);
+});
+
 test("income multiplies rent by type, level and income upgrades (§17.1)", () => {
   assert.equal(businessIncome(cat, 102, null), 102);
   assert.equal(businessIncome(cat, 102, { type: "kafe", level: 1, upgrades: [] }), Math.round(102 * 1.3));
   assert.equal(businessIncome(cat, 102, { type: "kafe", level: 3, upgrades: ["teras_kati", "cini_tabela", "espresso_makinesi"] }), Math.round(102 * 1.3 * 1.55 * 1.28));
+  assert.equal(businessIncome(cat, 100, { type: "pansiyon", level: 2, upgrades: [] }), 156);     // 156.25
+  assert.equal(businessIncome(cat, 10, { type: "kafe", level: 2, upgrades: ["cini_tabela"] }), 18); // 17.875
   assert.equal(businessIncome(cat, 1, { type: "kafe", level: 1, upgrades: [] }), 1);
   assert.equal(businessIncome(cat, 102, { type: "gone", level: 2, upgrades: [] }), 102);
 });
