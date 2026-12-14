@@ -4,6 +4,9 @@ extends RefCounted
 ## segmented controls, grouped list cards and rows, stat tiles, chips, toggles,
 ## avatars and empty states. Static constructors only; styles come from [UiTheme].
 
+## Colour of skeleton placeholders.
+const SKELETON := Color("e6eaf1")
+
 const ICON_DIR: String = "res://assets/icons/hugeicons/%s.svg"
 ## Avatar colours (stable per name).
 const AVATAR_COLORS: Array[Color] = [Color("7c5cd6"), Color("e8455b"), Color("e0782a"), Color("2f86d6"), Color("22a35a"), Color("21b0a4")]
@@ -347,6 +350,90 @@ static func avatar_color(key: String) -> Color:
 
 
 ## Empty state: icon, title, explanation and an optional action button.
+## Skeleton placeholder shown while a list loads, instead of "Yükleniyor…": [param rows]
+## grey cards shaped like the real rows ([param shape] "row" = icon tile and two
+## lines, "bubble" = chat message, "line" = one text line), pulsing gently. It is
+## a single node named "Skeleton": replace it (clear the list) when data arrives.
+static func skeleton(rows: int = 3, shape: String = "row") -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = "Skeleton"
+	v.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in rows:
+		var card := PanelContainer.new()
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := UiTheme.box(Color.WHITE, UiTheme.RADIUS_M)
+		sb.set_content_margin_all(UiTheme.SPACE_M)
+		card.add_theme_stylebox_override("panel", sb)
+		v.add_child(card)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", UiTheme.SPACE_M)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(h)
+		if shape == "row":
+			h.add_child(_bone(Vector2(88, 88), UiTheme.RADIUS_S))
+		var lines := VBoxContainer.new()
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.add_theme_constant_override("separation", UiTheme.SPACE_S)
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(lines)
+		# Vary the widths a little so the list reads as text, not as bars.
+		var w1: float = [0.62, 0.48, 0.7, 0.55][i % 4]
+		lines.add_child(_bone_ratio(w1, 22))
+		if shape != "line":
+			lines.add_child(_bone_ratio(w1 * 0.7 + 0.15, 16))
+		if shape == "row":
+			lines.add_child(_bone_ratio(0.9, 8))
+	if not UiFx.reduce_motion:
+		v.ready.connect(func() -> void:
+			v.modulate.a = 1.0
+			var tw := v.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(v, "modulate:a", 0.5, 0.7)
+			tw.tween_property(v, "modulate:a", 1.0, 0.7))
+	return v
+
+
+## Shows a [method skeleton] in [param list] while it loads for the first time.
+## A list that already has rows keeps them (they are refreshed in place, no flash).
+static func show_skeleton(list: Container, rows: int = 3, shape: String = "row") -> void:
+	if list != null and list.get_child_count() == 0:
+		list.add_child(skeleton(rows, shape))
+
+
+## Removes a skeleton from [param list] (before adding real rows).
+static func drop_skeleton(list: Container) -> void:
+	var sk: Node = list.get_node_or_null("Skeleton") if list != null else null
+	if sk != null:
+		list.remove_child(sk)
+		sk.queue_free()
+
+
+static func _bone(size: Vector2, radius: int) -> Panel:
+	var b := Panel.new()
+	b.custom_minimum_size = size
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_theme_stylebox_override("panel", UiTheme.box(SKELETON, radius))
+	return b
+
+
+## A bar [param ratio] of its row's width (a spacer takes the rest).
+static func _bone_ratio(ratio: float, height: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar := _bone(Vector2(0, height), height / 2)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_stretch_ratio = ratio
+	row.add_child(bar)
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.size_flags_stretch_ratio = maxf(0.01, 1.0 - ratio)
+	rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(rest)
+	return row
+
+
 static func empty_state(icon_name: String, title: String, body: String, action: String = "", on_action: Callable = Callable()) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.name = "EmptyState"

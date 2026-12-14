@@ -212,6 +212,13 @@ static func current_insets(node: Node) -> Vector4:
 	return safe_insets(node.get_viewport().get_visible_rect().size, DisplayServer.window_get_size(), DisplayServer.get_display_safe_area())
 
 
+## One side inset for every full-width surface (pages, the building sheet, the tab
+## bar) so their content lines up on the same vertical edges: 24 px on phones,
+## the centred column on tablets.
+static func page_side(width: float) -> float:
+	return maxf(float(SPACE_L), card_side_margin(width) - 6.0)
+
+
 ## Horizontal margin that centres a card of at most CARD_MAX_W on [param width].
 static func card_side_margin(width: float) -> float:
 	return maxf(float(SPACE_M), (width - CARD_MAX_W) * 0.5)

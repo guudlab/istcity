@@ -44,7 +44,7 @@ func _refresh() -> void:
 	var text: String = "Şu an: " + quality.describe()
 	if quality.is_measuring():
 		text += " · ölçülüyor…"
-	_status.text = text
+	UiFx.show_text(_status, text)
 	for k in _choices.size():
 		_choices[k].button_pressed = MODES[k] == quality.mode
 

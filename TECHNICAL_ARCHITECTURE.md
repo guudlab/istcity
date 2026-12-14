@@ -670,6 +670,14 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   bottom margin; dismiss slides it down and clears the selection; tapping the grabber toggles.
 - **Card exit**: `UiFx.pop_out` keeps a hidden `frame_card` drawn for 0.16 s while it shrinks and
   fades with its scrim. The loading logo is capped at min(60 % width, 34 % height) on tablets.
+- **Loading, messages, spacing** (14 Dec 2026): lists show `UiKit.skeleton` placeholders (pulsing
+  grey rows) on their first load instead of "Yükleniyor…" and keep stale rows while refreshing;
+  the building sheet pulses its value cards while the server answers. Status and error lines go
+  through `UiFx.show_text` (fade + slight lift in, instant clear). `UiTheme.page_side` is the one
+  side inset for pages, the building sheet, the top bar and the tab bar. The welcome screen has a
+  shader background (`src/ui/shaders/welcome_bg.gdshader`: gradient, drifting light, faint iso
+  grid), rising Akçe coins at the sides, and a staged entrance (logo bounce + bob, wordmark
+  letter by letter, card spring); all motion is skipped with reduce-motion.
 - **Keyboard and scrolling** (iPhone feedback, PR 63): `KeyboardHelper` closes the keyboard on a
   tap outside the focused field and announces its height on `EventBus.keyboard_height_changed`;
   pages end at the keyboard and scroll the field into view, the building sheet rides on top of

@@ -116,7 +116,7 @@ static func tab_width(is_active: bool, label_w: float) -> float:
 
 func _apply_insets() -> void:
 	var ins: Vector4 = UiTheme.current_insets(self)
-	var side: float = maxf(UiTheme.card_side_margin(get_viewport_rect().size.x) - float(UiTheme.SPACE_M), float(UiTheme.SPACE_L))
+	var side: float = UiTheme.page_side(get_viewport_rect().size.x)
 	_style.content_margin_left = maxf(side, ins.x + UiTheme.SPACE_M)
 	_style.content_margin_right = maxf(side, ins.z + UiTheme.SPACE_M)
 	_style.content_margin_bottom = maxf(float(UiTheme.SPACE_M), ins.w)

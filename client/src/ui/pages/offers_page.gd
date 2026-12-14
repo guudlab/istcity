@@ -41,20 +41,21 @@ func refresh() -> void:
 	_confirming = ""
 	if social == null:
 		_data = {}
-		_note.text = "Teklifler için sunucu bağlantısı gerekli."
+		UiFx.show_text(_note, "Teklifler için sunucu bağlantısı gerekli.")
 		_render()
 		return
-	_note.text = "Yükleniyor…"
+	UiFx.show_text(_note, "")
+	UiKit.show_skeleton(_list, 3)
 	show_offers(await social.my_offers())
 
 
 ## Renders a GET /v1/me/offers answer (also used by tests).
 func show_offers(r: Dictionary) -> void:
 	if str(r.get("result", "ok")) != "ok":
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))
 		_data = {}
 	else:
-		_note.text = "Teklif edilen Akçe kabul, ret ya da süre dolana kadar emanette durur. Satışta %5 kesinti alınır."
+		UiFx.show_text(_note, "Teklif edilen Akçe kabul, ret ya da süre dolana kadar emanette durur. Satışta %5 kesinti alınır.")
 		_data = r
 	_render()
 
@@ -119,9 +120,9 @@ func _on_action(offer_id: String, action: String) -> void:
 	if str(r["result"]) == "ok":
 		if wallet != null and r.has("balance"):
 			wallet.apply_balance(int(r["balance"]))
-		_note.text = {"accept": "Satıldı! Akçe cüzdanında.", "reject": "Teklif reddedildi, Akçe sahibine döndü.", "withdraw": "Teklif geri çekildi, Akçe cüzdanına döndü."}[action]
+		UiFx.show_text(_note, {"accept": "Satıldı! Akçe cüzdanında.", "reject": "Teklif reddedildi, Akçe sahibine döndü.", "withdraw": "Teklif geri çekildi, Akçe cüzdanına döndü."}[action])
 		var keep: String = _note.text
 		show_offers(await social.my_offers())
-		_note.text = keep
+		UiFx.show_text(_note, keep)
 	else:
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))

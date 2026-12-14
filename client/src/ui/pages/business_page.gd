@@ -208,7 +208,11 @@ func refresh() -> void:
 		_show_error("Sunucuya bağlı değil.")
 		return
 	if detail == null:
-		_name.text = "Yükleniyor…"
+		_name.text = ""
+		_sub.text = ""
+		_section.visible = false
+		UiPage.clear(_rows)
+		_rows.add_child(UiKit.skeleton(2, "line"))
 	busy = true
 	if service.catalog == null:
 		await service.load_catalog()
@@ -289,7 +293,7 @@ func _balance_value() -> int:
 
 
 func _set_message(t: String, good: bool = false) -> void:
-	_message.text = t
+	UiFx.show_text(_message, t)
 	_message.visible = not t.is_empty()
 	_message.add_theme_color_override("font_color", UiTheme.SUCCESS if good else UiTheme.CORAL)
 
@@ -666,12 +670,12 @@ func show_listing(l: Dictionary) -> void:
 			_market_edit.text = str(suggest)
 		_market_edit.editable = true
 		_market_button.text = "Pazara koy"
-		_market_note.text = "Fiyat ödediğinin %50'si ile 10 katı arası. Satışta %5 kesinti; işletme binayla birlikte gider."
+		UiFx.show_text(_market_note, "Fiyat ödediğinin %50'si ile 10 katı arası. Satışta %5 kesinti; işletme binayla birlikte gider.")
 	else:
 		_market_edit.text = PropertyInfo.group_thousands(int(listing.get("price", 0)))
 		_market_edit.editable = false
 		_market_button.text = "İlanı kaldır"
-		_market_note.text = "Pazarda: %s Akçe. Teklifler Profil → Teklifler'de." % PropertyInfo.group_thousands(int(listing.get("price", 0)))
+		UiFx.show_text(_market_note, "Pazarda: %s Akçe. Teklifler Profil → Teklifler'de." % PropertyInfo.group_thousands(int(listing.get("price", 0))))
 
 
 func _on_list() -> void:
@@ -684,4 +688,4 @@ func _on_list() -> void:
 	if str(r["result"]) == "ok":
 		show_listing(r.get("listing") if r.get("listing") is Dictionary else {})
 	else:
-		_market_note.text = SocialService.message_for(r)
+		UiFx.show_text(_market_note, SocialService.message_for(r))

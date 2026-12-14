@@ -309,7 +309,7 @@ func _hide_now() -> void:
 
 func _apply_insets() -> void:
 	var ins: Vector4 = UiTheme.current_insets(self)
-	var side: float = maxf(UiTheme.card_side_margin(get_viewport_rect().size.x) - 8.0, float(UiTheme.SPACE_L))
+	var side: float = UiTheme.page_side(get_viewport_rect().size.x)
 	_margin.add_theme_constant_override("margin_left", int(maxf(side, ins.x + UiTheme.SPACE_M)))
 	_margin.add_theme_constant_override("margin_right", int(maxf(side, ins.z + UiTheme.SPACE_M)))
 	_margin.add_theme_constant_override("margin_top", int(ins.y + UiTheme.SPACE_M))

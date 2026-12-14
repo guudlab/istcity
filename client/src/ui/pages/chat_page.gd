@@ -85,6 +85,8 @@ func _load() -> void:
 	if social == null or _loading:
 		return
 	_loading = true
+	if last_id == 0:
+		UiKit.show_skeleton(_list, 4, "bubble")
 	var ch: String = channel
 	var r: Dictionary = await social.chat(ch, last_id)
 	_loading = false
@@ -95,10 +97,11 @@ func _load() -> void:
 
 ## Appends the messages of a GET /v1/chat answer (also used by tests).
 func add_messages(r: Dictionary) -> void:
+	UiKit.drop_skeleton(_list)
 	if str(r.get("result", "ok")) != "ok":
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))
 		return
-	_note.text = ""
+	UiFx.show_text(_note, "")
 	var msgs: Array = r.get("messages", [])
 	if msgs.is_empty() and last_id == 0 and _list.get_child_count() == 0:
 		_list.add_child(UiKit.empty_state("message_01", "Henüz mesaj yok", "İlk merhabayı sen de."))
@@ -155,4 +158,4 @@ func _on_send() -> void:
 		_entry.text = ""
 		_load()
 	else:
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))

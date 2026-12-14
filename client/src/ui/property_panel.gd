@@ -145,19 +145,22 @@ func show_info(p: PropertyInfo) -> void:
 	compact = false
 	if info != p:
 		confirming = false
-		_message.text = ""
+		UiFx.show_text(_message, "")
 		public_card = {}
 		if _offer_box != null:
 			_offer_box.visible = false
 	info = p
 	_title.text = p.title()
 	_subtitle.text = p.meta_line()
-	_set_chip(p.status_chip())
+	# Waiting for the server: no "Yükleniyor…" chip, the value cards pulse instead.
+	var loading: bool = p.server_state == "loading"
+	_set_chip("" if loading else p.status_chip())
+	UiFx.pulse(_cards, loading)
 	_price.text = p.price_value()
 	_income.text = p.income_value()
 	_tourist.text = p.tourist_value()
 	# Money cards only where the server knows a price or income (§15.7).
-	_cards.visible = p.server_state == "ok" or p.landmark_dist_m >= 0.0
+	_cards.visible = p.server_state == "ok" or loading or p.landmark_dist_m >= 0.0
 	# Without a server answer say why nothing can be bought; never invent ownership.
 	var lines: PackedStringArray = []
 	if p.server_state != "ok":
@@ -229,7 +232,7 @@ func hide_panel() -> void:
 	confirming = false
 	if confirm_dialog != null:
 		confirm_dialog.dismiss()
-	_message.text = ""
+	UiFx.show_text(_message, "")
 	_dragging = false
 	_press_y = -1.0
 	if visible and not UiFx.reduce_motion and is_inside_tree():
@@ -606,7 +609,7 @@ func _on_send_offer() -> void:
 
 
 func _set_message(text: String) -> void:
-	_message.text = text
+	UiFx.show_text(_message, text)
 	_message.visible = not text.is_empty()
 
 
@@ -871,7 +874,7 @@ static func _bold_font() -> FontVariation:
 ## phone-width on tablets.
 func _apply_insets() -> void:
 	var ins: Vector4 = UiTheme.current_insets(self)
-	var side: float = maxf(float(UiTheme.SPACE_XL), UiTheme.card_side_margin(get_viewport_rect().size.x) - float(UiTheme.SPACE_M))
+	var side: float = UiTheme.page_side(get_viewport_rect().size.x)
 	_sheet_style.content_margin_left = maxf(side, ins.x + UiTheme.SPACE_L)
 	_sheet_style.content_margin_right = maxf(side, ins.z + UiTheme.SPACE_L)
 	# Above the tab bar the bar already keeps the home indicator clear.

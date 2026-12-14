@@ -40,7 +40,7 @@ func _ready() -> void:
 ## Opens or closes the card.
 func toggle() -> void:
 	_card.visible = not _card.visible
-	_message.text = ""
+	UiFx.show_text(_message, "")
 	_refresh()
 
 
@@ -68,17 +68,17 @@ static func looks_like_email(email: String) -> bool:
 func _on_send() -> void:
 	var email := _email.text
 	if not looks_like_email(email):
-		_message.text = error_text("email_address_invalid")
+		UiFx.show_text(_message, error_text("email_address_invalid"))
 		return
 	_set_busy(true)
 	var err: String = await auth.start_email_link(email)
 	_set_busy(false)
 	if err.is_empty():
-		_message.text = "Kod gönderildi. E-postandaki 6 haneli kodu yaz."
+		UiFx.show_text(_message, "Kod gönderildi. E-postandaki 6 haneli kodu yaz.")
 		_code.visible = true
 		_verify.visible = true
 	else:
-		_message.text = error_text(err)
+		UiFx.show_text(_message, error_text(err))
 
 
 func _on_verify() -> void:
@@ -86,12 +86,12 @@ func _on_verify() -> void:
 	var err: String = await auth.verify_email_code(_email.text, _code.text)
 	_set_busy(false)
 	if err.is_empty():
-		_message.text = "E-posta bağlandı."
+		UiFx.show_text(_message, "E-posta bağlandı.")
 		_code.text = ""
 		_code.visible = false
 		_verify.visible = false
 	else:
-		_message.text = error_text(err)
+		UiFx.show_text(_message, error_text(err))
 	_refresh()
 
 
@@ -99,14 +99,14 @@ func _set_busy(busy: bool) -> void:
 	_send.disabled = busy
 	_verify.disabled = busy
 	if busy:
-		_message.text = "Bekle…"
+		UiFx.show_text(_message, "Bekle…")
 
 
 func _refresh() -> void:
 	if _status == null:
 		return
 	var s: AuthSession = auth.current() if auth != null else null
-	_status.text = status_text(s)
+	UiFx.show_text(_status, status_text(s))
 	var linked := s != null and not s.is_anonymous and not s.email.is_empty()
 	_email.visible = not linked
 	_send.visible = not linked

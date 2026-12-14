@@ -53,20 +53,21 @@ func refresh() -> void:
 	_confirming = ""
 	if social == null:
 		_data = {}
-		_note.text = "Pazar için sunucu bağlantısı gerekli."
+		UiFx.show_text(_note, "Pazar için sunucu bağlantısı gerekli.")
 		_render()
 		return
-	_note.text = "Yükleniyor…"
+	UiFx.show_text(_note, "")
+	UiKit.show_skeleton(_list, 4)
 	show_market(await social.market(sort))
 
 
 ## Renders a GET /v1/market answer (also used by tests).
 func show_market(r: Dictionary) -> void:
 	if str(r.get("result", "ok")) != "ok":
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))
 		_data = {}
 	else:
-		_note.text = ""
+		UiFx.show_text(_note, "")
 		_data = r
 	_render()
 
@@ -155,7 +156,7 @@ func _on_buy(listing_id: String, price: int) -> void:
 		if wallet != null and r.has("balance"):
 			wallet.apply_balance(int(r["balance"]))
 		show_market(await social.market(sort))
-		_note.text = "Satın alındı! Bina ve işletmesi artık senin."
+		UiFx.show_text(_note, "Satın alındı! Bina ve işletmesi artık senin.")
 	else:
-		_note.text = SocialService.message_for(r)
+		UiFx.show_text(_note, SocialService.message_for(r))
 		_render()
