@@ -11,7 +11,6 @@ const NAVY := Color(0.10, 0.16, 0.33)
 const GREY := Color(0.42, 0.44, 0.50)
 const TILE := Color(0.96, 0.94, 0.90)
 const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değil."
-const LANDMARK_TEXT := "Simge yapı · satılık değil"
 
 @export var property_service: PropertyService
 @export var selection: SelectionService
@@ -56,9 +55,11 @@ func show_info(p: PropertyInfo) -> void:
 	_height_value.text = "~%d m" % roundi(p.height_m)
 	_levels_value.text = str(p.levels) if p.levels > 0 else "—"
 	_area_value.text = "%d m²" % roundi(p.footprint_m2)
-	_ownership.text = OWNERSHIP_TEXT if not p.ownership_available else ""
-	if p.landmark:
-		_ownership.text = LANDMARK_TEXT
+	# Descriptive facts only (§13.8); ownership and price come from the server later.
+	var lines: PackedStringArray = [p.facts_line(), p.sale_line()]
+	if not p.ownership_available and not p.landmark:
+		lines.append(OWNERSHIP_TEXT)
+	_ownership.text = "\n".join(lines)
 	_source.text = "Kaynak: %s" % p.source_label
 	_buy.disabled = not p.ownership_available
 	visible = true
