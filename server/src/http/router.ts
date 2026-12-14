@@ -69,7 +69,7 @@ export class Router {
         const res = await r.handler(req, params);
         return method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
       } catch (e) {
-        if (e instanceof HttpError) return errorResponse(e.code, e.message);
+        if (e instanceof HttpError) return errorResponse(e.code, e.message, {}, e.details);
         console.error("unhandled error", e);
         return errorResponse("internal", "internal error");
       }

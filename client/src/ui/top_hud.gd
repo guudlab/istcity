@@ -2,8 +2,10 @@ class_name TopHud
 extends Control
 ## Top bar from Kaan's design (14 Dec 2026): player avatar with initials, Akçe and
 ## Lale balances, settings; below it the mahalle at the screen centre and the number
-## of players online. No invented numbers: balances show "—" until the wallet exists
-## (Phase 4); the online count comes from the server's /v1/me heartbeat, "—" offline.
+## of players online. No invented numbers: the Akçe balance comes from [WalletService]
+## (server wallet, §15.7) and shows "—" offline; Lale stays "—" (no premium currency
+## yet); the online count comes from the server's /v1/me heartbeat, "—" offline.
+## A "Topla" button collects offline income when the player owns buildings.
 ## Joins [MapInputBlockers] so taps on it never select a building.
 
 ## Emitted when the avatar is tapped (opens the account card).
@@ -21,6 +23,7 @@ var map_manager: MapManager
 var auth: AuthService
 var api: ApiClient
 var locator: MahalleLocator
+var wallet: WalletService
 ## Entries offered in the settings card, in order: [id, label].
 var settings_entries: Array = [["graphics", "Grafik"], ["perf", "Perf testi"]]
 
@@ -29,6 +32,7 @@ var _akce: Label
 var _lale: Label
 var _location: Label
 var _online: Label
+var _collect: Button
 var _menu: PanelContainer
 var _loc_timer: float = 0.0
 var _beat_timer: float = 0.0
@@ -43,6 +47,10 @@ func _ready() -> void:
 		auth.session_changed.connect(func(_s: AuthSession) -> void: _refresh_avatar())
 	_refresh_avatar()
 	_beat_timer = 1.0  # first heartbeat shortly after start
+	if wallet != null:
+		wallet.changed.connect(func(_w: WalletState) -> void: _refresh_wallet())
+		_collect.pressed.connect(func() -> void: wallet.collect())
+	_refresh_wallet()
 
 
 func _process(delta: float) -> void:
@@ -50,6 +58,7 @@ func _process(delta: float) -> void:
 	if _loc_timer <= 0.0:
 		_loc_timer = LOCATION_S
 		_refresh_location()
+		_refresh_collect()
 	if api != null:
 		_beat_timer -= delta
 		if _beat_timer <= 0.0:
@@ -91,6 +100,36 @@ static func group_thousands(n: int) -> String:
 ## Text of the online pill for [param n] players (-1 = unknown).
 static func online_text(n: int) -> String:
 	return (NO_VALUE if n < 0 else group_thousands(n)) + " çevrimiçi"
+
+
+## Akçe pill text for a wallet (null = unknown).
+static func akce_text(w: WalletState) -> String:
+	return NO_VALUE if w == null else group_thousands(w.balance)
+
+
+## "Topla" button text: the pending amount, "Dolu" when every store is full.
+static func collect_text(pending: int, full: bool) -> String:
+	return ("Dolu  +" if full else "Topla  +") + group_thousands(pending)
+
+
+func _refresh_wallet() -> void:
+	_akce.text = akce_text(wallet.state if wallet != null else null)
+	_refresh_collect()
+
+
+func _refresh_collect() -> void:
+	if _collect == null:
+		return
+	var w: WalletState = wallet.state if wallet != null else null
+	_collect.visible = w != null and w.properties > 0
+	if not _collect.visible:
+		return
+	var now: float = wallet.clock.call()
+	var pending: int = w.pending_at(now)
+	var text: String = collect_text(pending, w.is_full(now))
+	if _collect.text != text:
+		_collect.text = text
+	_collect.disabled = pending <= 0 or wallet.collecting
 
 
 func _heartbeat() -> void:
@@ -178,6 +217,30 @@ func _build() -> void:
 	col.add_child(row2)
 	_location = _pill(row2, HudIcon.Kind.PIN, "", false)
 	_online = _pill(row2, HudIcon.Kind.ONLINE, online_text(-1), false, 26)
+	var spacer2 := Control.new()
+	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row2.add_child(spacer2)
+	_collect = Button.new()
+	_collect.name = "Collect"
+	_collect.visible = false
+	_collect.focus_mode = Control.FOCUS_NONE
+	_collect.custom_minimum_size = Vector2(0, 64)
+	_collect.add_theme_font_size_override("font_size", 28)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		_collect.add_theme_color_override(state, Color.WHITE)
+	var cs := _style(Color(0.20, 0.62, 0.36), 32)
+	cs.content_margin_left = 24
+	cs.content_margin_right = 24
+	_shadow(cs)
+	var cd := _style(Color(0.55, 0.62, 0.58), 32)
+	cd.content_margin_left = 24
+	cd.content_margin_right = 24
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_collect.add_theme_stylebox_override(st, cs)
+	_collect.add_theme_stylebox_override("disabled", cd)
+	_collect.add_to_group(MapInputBlockers.GROUP)
+	row2.add_child(_collect)
 
 	_menu = PanelContainer.new()
 	_menu.name = "SettingsCard"

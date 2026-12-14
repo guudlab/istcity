@@ -587,6 +587,7 @@ POST /v1/me/collect                         body {idempotency_key} → 200 {coll
 - `PropertyInfo` gains `price` (number when for sale, else null), `income_per_hour`, and `owner` = `{is_me: bool}` or null (no names: `display_name` stays null until Phase 6).
 - Chunk overlays add `listing: "owned"` with `mine: true|false`; the overlay ETag adds the chunk's latest ownership change, so a purchase shows up on the next tap/refresh.
 - **Idempotency keys** are UUIDs made by the client per user action and reused on retry.
+- **As built (4.4):** error bodies are `{error: {code, message, …details}}` (`price` on `price_changed`; `price`, `balance` on `insufficient_funds`; `limit` on `limit_reached`). Purchase answers `{property: {property_id, price, income_per_hour, owner}, replayed, wallet: {balance}}`, collect `{collected, properties, replayed, wallet}`, wallet `{balance, pending, income_per_hour, cap_hours, properties, full_at, server_time}`. Every economy call first makes sure the player and the starting grant exist. A database without an economy config (before the first Phase 4 import) answers `/v1/me` with balance 0 and the write endpoints with 503 `economy_unavailable`.
 - **Rate limit:** at most 30 write calls per player per minute, counted in the write functions (`game.rate_counters`) → `429 rate_limited`. Request signing is not needed: every write is tied to the verified JWT and checked by the server.
 
 ### 15.7 Client

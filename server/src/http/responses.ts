@@ -1,15 +1,31 @@
 /** JSON response helpers shared by every handler (architecture §14.7). */
 
 /** Error codes the API can return; the HTTP status is fixed per code. */
-export type ErrorCode = "unauthenticated" | "not_found" | "method_not_allowed" | "db_unavailable" | "internal";
+export type ErrorCode = "bad_request" | "unauthenticated" | "insufficient_funds" | "not_found" | "method_not_allowed"
+  | "price_changed" | "already_owned" | "not_for_sale" | "limit_reached" | "idempotency_conflict"
+  | "rate_limited" | "db_unavailable" | "economy_unavailable" | "internal";
 
 const STATUS: Record<ErrorCode, number> = {
+  bad_request: 400,
   unauthenticated: 401,
+  insufficient_funds: 402,
   not_found: 404,
   method_not_allowed: 405,
+  price_changed: 409,
+  already_owned: 409,
+  not_for_sale: 409,
+  limit_reached: 409,
+  idempotency_conflict: 409,
+  rate_limited: 429,
   db_unavailable: 503,
+  economy_unavailable: 503,
   internal: 500,
 };
+
+/** True when `code` is one of the API's error codes. */
+export function isErrorCode(code: unknown): code is ErrorCode {
+  return typeof code === "string" && Object.hasOwn(STATUS, code);
+}
 
 /** A JSON response with no-store caching unless headers say otherwise. */
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -19,16 +35,19 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   });
 }
 
-/** A JSON error `{error: {code, message}}` with the status that belongs to `code`. */
-export function errorResponse(code: ErrorCode, message: string, headers: Record<string, string> = {}): Response {
-  return json({ error: { code, message } }, STATUS[code], headers);
+/** A JSON error `{error: {code, message, ...details}}` with the status that belongs to `code`. */
+export function errorResponse(code: ErrorCode, message: string, headers: Record<string, string> = {}, details: Record<string, unknown> = {}): Response {
+  return json({ error: { ...details, code, message } }, STATUS[code], headers);
 }
 
 /** Thrown by handlers to end a request with a JSON error. */
 export class HttpError extends Error {
   readonly code: ErrorCode;
-  constructor(code: ErrorCode, message: string) {
+  /** Extra fields for the client, e.g. the new price on `price_changed`. */
+  readonly details: Record<string, unknown>;
+  constructor(code: ErrorCode, message: string, details: Record<string, unknown> = {}) {
     super(message);
     this.code = code;
+    this.details = details;
   }
 }

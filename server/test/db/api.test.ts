@@ -73,7 +73,7 @@ test("chunk overlay maps building ids to property ids and listings, with ETag / 
   assert.match(w101.property_id, /^[0-9a-f-]{36}$/);
   assert.ok(["for_sale", "not_for_sale"].includes(w101.listing));
   const etag = r.headers.get("etag")!;
-  assert.match(etag, /^"\d+-\d+-0_-1"$/);
+  assert.match(etag, /^"\d+-\d+-\d+\.[0-9a-z]+-0_-1"$/);
   assert.equal((await get("/v1/regions/test/chunks/0_-1", { ...auth, "if-none-match": etag })).status, 304);
   const empty = await (await get("/v1/regions/test/chunks/40_40")).json() as { items: unknown[] };
   assert.deepEqual(empty.items, []);
