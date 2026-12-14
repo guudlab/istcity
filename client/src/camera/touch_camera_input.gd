@@ -2,11 +2,13 @@ class_name TouchCameraInput
 extends Node
 ## Multi-touch -> camera intents: one finger drags the map; two fingers pinch to
 ## zoom (at the midpoint), twist to rotate, and drag vertically together to tilt.
+## Touches that start on a UI panel (see [MapInputBlockers]) are ignored.
 
 @export var controller: CameraController
 @export var tilt_deg_per_px: float = 0.12
 
 var _touches: Dictionary = {}  # index -> Vector2
+var _blocked: Dictionary = {}  # index -> true for touches that began on UI
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -15,11 +17,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
-			_touches[t.index] = t.position
+			if MapInputBlockers.blocks(get_tree(), t.position):
+				_blocked[t.index] = true
+			else:
+				_touches[t.index] = t.position
 		else:
 			_touches.erase(t.index)
+			_blocked.erase(t.index)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
+		if _blocked.has(d.index):
+			return
 		if not _touches.has(d.index):
 			_touches[d.index] = d.position - d.relative
 		var prev: Dictionary = _touches.duplicate()

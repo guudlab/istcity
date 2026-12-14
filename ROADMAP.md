@@ -65,10 +65,11 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Checkpoint: short screen recording of select + focus on desktop.**
 - **As built:** `TapClassifier` (pure; tap = under 14 px travel, under 450 ms, single finger) shared by touch and mouse, so drags and pinches never select. `SelectionService` raycasts the `map_buildings` layer, steps 10 cm inside the hit face and asks `MapManager.building_at()`; empty ground clears. `SelectionHighlight` draws a translucent gold shell (footprint grown 0.6 m, 0.6 m taller). Camera focus on the selected building moves to the step 1.7 panel's Focus button. 61/61 tests pass. Checkpoint evidence is an off-screen render instead of a recording (no desktop session here).
 
-### 1.7 Property info panel
+### 1.7 Property info panel: ✅ done
 - `PropertyInfo`, `PropertySource` interface, `MapDerivedPropertySource` (read-only OSM-derived facts), `PropertyService`, `PropertyPanel` (bottom sheet, Focus and Close buttons). Ownership fields explicitly marked unavailable.
 - Attribution label.
 - **Tests:** `PropertyInfo` built correctly from a `BuildingRecord`; panel shows/hides on signals.
+- **As built:** Turkish bottom sheet in the final-mockup style: title (name, else address, else category + map id), subtitle, three tiles (Yükseklik, Kat, Taban alanı), an ownership line saying the game server is not connected, a disabled "Satın al" button, "Odakla" (camera focus) and "✕" (clears selection). The OSM credit moves above the sheet and is repeated in the sheet footer. `MapInputBlockers` stops touches that start on the sheet from panning the map or selecting through it; mouse emulation from touch is back on so buttons work on phones, and the desktop camera ignores those emulated events. 71/71 tests pass.
 
 ### 1.8 Android build and on-device profiling
 - **Pulled forward (Kaan's request):** unsigned iOS `.ipa` built by GitHub Actions on every PR and on `main` (rolling `ios-latest` pre-release), installed via sideloading. See `docs/IOS_BUILDS.md`.

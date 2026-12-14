@@ -4,9 +4,12 @@ extends Node3D
 
 @onready var map_manager: MapManager = $World/MapManager
 @onready var camera_rig: CameraController = $CameraRig
+@onready var property_service: PropertyService = $PropertyService
 
 
 func _ready() -> void:
+	# Phase 1: read-only facts from map data. A backend source replaces this later.
+	property_service.source = MapDerivedPropertySource.new(map_manager)
 	map_manager.region_loaded.connect(_on_region_loaded)
 	if not map_manager.manifest.is_empty():
 		_on_region_loaded(map_manager.manifest)

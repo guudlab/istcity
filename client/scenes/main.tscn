@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
 [ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/camera/touch_camera_input.gd" id="9_tin"]
 [ext_resource type="Script" path="res://src/selection/selection_service.gd" id="10_sel"]
 [ext_resource type="Script" path="res://src/selection/selection_highlight.gd" id="11_hl"]
+[ext_resource type="Script" path="res://src/property/property_service.gd" id="12_ps"]
+[ext_resource type="Script" path="res://src/ui/property_panel.gd" id="13_pp"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.42, 0.6, 0.82, 1)
@@ -98,6 +100,9 @@ script = ExtResource("10_sel")
 camera = NodePath("../../CameraRig/Yaw/Pitch/Camera3D")
 map_manager = NodePath("../../World/MapManager")
 
+[node name="PropertyService" type="Node" parent="."]
+script = ExtResource("12_ps")
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Attribution" type="Label" parent="UI"]
@@ -141,3 +146,16 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 12
 script = ExtResource("5_dbg")
 map_manager = NodePath("../../World/MapManager")
+
+[node name="PropertyPanel" type="PanelContainer" parent="UI" node_paths=PackedStringArray("property_service", "selection", "camera", "attribution")]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("13_pp")
+property_service = NodePath("../../PropertyService")
+selection = NodePath("../../Input/SelectionService")
+camera = NodePath("../../CameraRig")
+attribution = NodePath("../Attribution")
