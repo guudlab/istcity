@@ -315,6 +315,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - `/v1/me` (+ grant), `/v1/me/wallet`, `/v1/me/properties`, `POST …/purchase`, `POST /v1/me/collect`; `PropertyInfo.price/income/owner`; overlay `owned` + ETag; error mapping.
 - **Tests:** each endpoint through the Node entry against PostGIS, including retries with the same key.
 - **Checkpoint:** deployed; a scripted purchase + collect on a test account against the live project, ledger check clean.
+- **As built:** `src/db/economy.ts` (`ensurePlayer` = player row + `game.grant_starting`, `wallet`, `ownedProperties`, `purchase`, `collect`; function error codes → `HttpError` with details) and routes in `src/app.ts`; new error codes in `responses.ts` (400 `bad_request`, 402 `insufficient_funds`, 409 `price_changed`/`already_owned`/`not_for_sale`/`limit_reached`/`idempotency_conflict`, 429 `rate_limited`, 503 `economy_unavailable`), error bodies carry details (`price`, `balance`, `limit`). Idempotency keys: 8–100 chars of `[A-Za-z0-9_-]`. `/v1/me` (also the top bar's heartbeat) now opens the wallet and returns `wallet.balance`; `/v1/me/wallet` also returns `server_time` so the client can tick pending income without trusting its own clock. Overlay ETag = `"<snapshot>-<run>-<owned count>.<latest purchase>-<i>_<j>"`. 7 API tests against PostGIS (`test/db/economy_api.test.ts`).
 
 ### 4.5 Wallet in the client
 - `WalletService`, HUD top bar with Akçe balance and "Topla" (pending, "Dolu"), refresh on launch/resume/after writes.

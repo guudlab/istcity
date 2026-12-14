@@ -64,10 +64,9 @@ async function withDb<T>(deps: AppDeps, fn: (db: Sql) => Promise<T>): Promise<T>
   }
 }
 
-<<<<<<< Updated upstream
 /** A player counts as online when seen within this many seconds (client heartbeat: 60 s). */
 export const ONLINE_WINDOW_S = 300;
-=======
+
 const KEY_RE = /^[A-Za-z0-9_-]{8,100}$/;
 
 /** Parses a small JSON object body; anything else is 400. */
@@ -86,7 +85,6 @@ function idempotencyKey(body: Record<string, unknown>): string {
   if (typeof k !== "string" || !KEY_RE.test(k)) throw new HttpError("bad_request", "idempotency_key must be 8-100 characters of [A-Za-z0-9_-]");
   return k;
 }
->>>>>>> Stashed changes
 
 /** Builds the request handler for all `/v1` routes. */
 export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
@@ -101,13 +99,10 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     })
     .on("GET", "/v1/me", async (req) => {
       const p = await requirePlayer(req, deps);
-<<<<<<< Updated upstream
-      // Also the client's heartbeat (once a minute): answers with how many players were seen recently.
-      const [createdAt, online] = await withDb(deps, async (db) => [await q.touchPlayer(db, p.userId), await q.onlineCount(db, ONLINE_WINDOW_S)] as const);
-      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: createdAt, online, online_window_s: ONLINE_WINDOW_S });
-=======
-      const me = await withDb(deps, (db) => eco.ensurePlayer(db, p.userId));
-      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, wallet: { balance: me.balance } });
+      // Also the client's heartbeat (once a minute): answers with how many players were seen recently,
+      // and makes sure the player has a wallet with the starting grant (Phase 4).
+      const [me, online] = await withDb(deps, async (db) => [await eco.ensurePlayer(db, p.userId), await q.onlineCount(db, ONLINE_WINDOW_S)] as const);
+      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S, wallet: { balance: me.balance } });
     })
     .on("GET", "/v1/me/wallet", async (req) => {
       const p = await requirePlayer(req, deps);
@@ -131,7 +126,6 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       if (!Number.isSafeInteger(price) || (price as number) <= 0) throw new HttpError("bad_request", "expected_price must be a positive integer");
       const r = await withDb(deps, (db) => eco.purchase(db, p.userId, params.id.toLowerCase(), price as number, idempotencyKey(body)));
       return json({ property: { property_id: r.property_id, price: r.price, income_per_hour: r.income_per_hour, owner: { is_me: true } }, replayed: r.replayed, wallet: { balance: r.balance } });
->>>>>>> Stashed changes
     })
     .on("GET", "/v1/zones", async (req) => {
       await requirePlayer(req, deps);
