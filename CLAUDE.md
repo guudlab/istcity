@@ -10,7 +10,7 @@ Read `TECHNICAL_ARCHITECTURE.md`, `ROADMAP.md` and `GDD.md` before changing code
 - **Map data ≠ game state.** Chunk files hold geometry and descriptive tags only. Renderers know buildings by `building_id`; ownership lives behind `PropertyService`.
 - **Never load the whole city.** Everything goes through chunks.
 - **Mobile budgets** (architecture §11) are requirements, not aspirations. Measure before and after rendering changes.
-- **Minimal dependencies.** Client: GUT only (dev). Pipeline: zero npm deps. Ask before adding any.
+- **Minimal dependencies.** Client: GUT only (dev). Pipeline: zero npm deps. Server: `postgres` only (approved by Kaan, PR 36). Ask before adding any.
 - Keep "© OpenStreetMap contributors" attribution visible in every build.
 
 ## GDScript conventions
@@ -28,6 +28,7 @@ scripts/           test runners (test-client.sh / .ps1)
 .github/workflows/ CI: headless GUT on every push and PR
 .claude/skills/     third-party agent skills (see THIRD_PARTY.md)
 tools/osm-pipeline TypeScript OSM → chunk pipeline (node:test)
+server/            TypeScript API (Supabase Edge Function + Node entry, node:test), architecture §14
 docs/              extra design notes
 ```
 
@@ -37,6 +38,9 @@ docs/              extra design notes
 node --test "test/**/*.test.ts"
 node fetch.ts --region historical_peninsula_poc   # needs Overpass access; commit raw/*.gz
 node build.ts --region historical_peninsula_poc   # commit client/data/map output
+# server (run inside server/)
+node --test "test/**/*.test.ts"
+SUPABASE_URL=https://<ref>.supabase.co node dev.ts   # local API on :8787
 # client tests (headless; config in client/.gutconfig.json)
 GODOT=/path/to/godot scripts/test-client.sh                 # Linux/macOS/CI
 $env:GODOT="...\Godot_v4.8-stable_win64_console.exe"; .\scripts\test-client.ps1   # Windows

@@ -1,0 +1,7 @@
+# Supabase CLI project config (architecture §14.1). Only what differs from the defaults.
+project_id = "icitylive"
+
+[functions.api]
+# /v1/health is public; player tokens are verified in src/auth/jwt.ts.
+verify_jwt = false
+entrypoint = "./functions/api/index.ts"
