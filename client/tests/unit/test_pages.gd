@@ -1,0 +1,176 @@
+extends GutTest
+## Full-screen pages from the all-screens mockup (§16): navigation stack, data
+## helpers, honest empty states, and that every page builds offline.
+
+const CFG := "user://test_ui.cfg"
+
+
+func before_each() -> void:
+	UiFx.reduce_motion = true
+
+
+func after_each() -> void:
+	UiFx.reduce_motion = false
+	UiFx.haptics = true
+	if FileAccess.file_exists(CFG):
+		DirAccess.remove_absolute(CFG)
+
+
+func test_page_stack_tabs_and_sub_pages() -> void:
+	var s := PageStack.new()
+	assert_eq(s.tab(), "map")
+	s.reset("profile")
+	s.push("settings")
+	assert_eq(s.top(), "settings")
+	assert_eq(s.tab(), "profile", "sub-page keeps its tab")
+	s.push("settings")
+	s.pop()
+	assert_eq(s.top(), "profile", "no duplicate pushes")
+	s.reset("market")
+	assert_eq(s.tab(), "market")
+	s.pop()
+	assert_true(s.is_empty())
+	s.push("districts")
+	assert_eq(s.tab(), "profile")
+
+
+func test_properties_summary_filter_and_store() -> void:
+	var list: Array = [
+		{"price_paid": 185000, "income_per_hour": 3100, "pending": 18420, "business": {"name": "Sur Kahvesi", "level": 3}},
+		{"price_paid": 40000, "income_per_hour": 100, "pending": 800},
+	]
+	var s: Dictionary = PropertiesPage.summary(list)
+	assert_eq(s["value"], 225000)
+	assert_eq(s["income"], 3200)
+	assert_eq(s["pending"], 19220)
+	assert_eq(PropertiesPage.filtered(list, "business").size(), 1)
+	assert_eq(PropertiesPage.filtered(list, "empty").size(), 1)
+	assert_eq(PropertiesPage.filtered(list, "all").size(), 2)
+	assert_eq(PropertiesPage.store_fill(list[1]), 1.0, "800 of 100×8 h is full")
+	assert_almost_eq(PropertiesPage.store_fill({"income_per_hour": 100, "pending": 200}), 0.25, 0.001)
+	assert_eq(PropertiesPage.store_fill({}), 0.0)
+
+
+func test_properties_page_offline_says_so() -> void:
+	var page := PropertiesPage.new()
+	add_child_autofree(page)
+	page.open()
+	await wait_process_frames(1)
+	assert_true(page.visible)
+	var status: Label = page.body.get_child(2)
+	assert_string_contains(status.text, "Sunucuya ulaşılamadı")
+	assert_eq((page.find_child("CollectAll", true, false) as Button).disabled, true)
+
+
+func test_profile_helpers() -> void:
+	assert_eq(ProfilePage.display_name(null), "Misafir")
+	var s := AuthSession.new()
+	s.email = "kaan.ayyildiz@ornek.com"
+	s.is_anonymous = false
+	assert_eq(ProfilePage.display_name(s), "Kaan Ayyildiz")
+	assert_eq(ProfilePage.stats_for(null)[0][0], "—")
+	var w := WalletState.new()
+	w.properties = 3
+	w.income_per_hour = 5000
+	w.balance = 60050
+	assert_eq(ProfilePage.stats_for(w), [["3", "Mülk"], ["+5.000", "Saatlik gelir"], ["60.050", "Bakiye"]])
+	assert_eq(DistrictsPage.open_line(0), "Açık · henüz mülkün yok")
+	assert_eq(DistrictsPage.open_line(3), "Açık · 3 mülkün var")
+
+
+func test_shell_pages_show_empty_states_not_fake_data() -> void:
+	for page: UiPage in [MarketPage.new(), ChatPage.new(), LeaderboardPage.new()]:
+		add_child_autofree(page)
+		page.open()
+		assert_not_null(page.find_child("EmptyState", true, false), page.page_id)
+	assert_string_contains(MarketPage.empty_for(2)[1], "oyuncular arası ticaret")
+
+
+func test_every_page_builds_offline_and_blocks_map_input() -> void:
+	for page: UiPage in [ProfilePage.new(), DistrictsPage.new(), SettingsPage.new()]:
+		add_child_autofree(page)
+		page.open()
+		assert_true(page.is_in_group(MapInputBlockers.GROUP))
+		assert_not_null(page.find_child("Title", true, false))
+	var settings := SettingsPage.new()
+	add_child_autofree(settings)
+	settings.open()
+	assert_not_null(settings.find_child("Back", true, false), "sub-pages have a back button")
+	assert_string_contains((settings.find_child("MapData", true, false).find_child("Subtitle", true, false) as Label).text, "OpenStreetMap")
+
+
+func test_back_and_navigate_signals() -> void:
+	var page := LeaderboardPage.new()
+	add_child_autofree(page)
+	page.open()
+	watch_signals(page)
+	(page.find_child("Back", true, false) as Button).pressed.emit()
+	assert_signal_emitted(page, "back_requested")
+	var profile := ProfilePage.new()
+	add_child_autofree(profile)
+	profile.open()
+	watch_signals(profile)
+	(profile.find_child("Header_settings_02", true, false) as Button).pressed.emit()
+	assert_signal_emitted_with_parameters(profile, "navigate", ["settings"])
+
+
+func test_purchase_confirm_shows_balance_after_and_blocks_short_funds() -> void:
+	assert_eq(PurchaseConfirm.after_text(248750, 188700), "60.050 Akçe")
+	assert_eq(PurchaseConfirm.after_text(-1, 100), "—")
+	var c := PurchaseConfirm.new()
+	add_child_autofree(c)
+	var p := PropertyInfo.new()
+	p.building_id = "w1"
+	p.apply_server({"property_id": "p", "listing": "for_sale", "price": 185000, "income_per_hour": 2400, "owner": null})
+	watch_signals(c)
+	c.ask(p, 50000)
+	var ok: Button = c.find_child("Confirm", true, false)
+	assert_true(ok.disabled, "cannot confirm without the money")
+	c.ask(p, 250000)
+	assert_false(ok.disabled)
+	ok.pressed.emit()
+	assert_signal_emitted(c, "confirmed")
+	assert_false((c.find_child("ConfirmCard", true, false) as Control).visible)
+
+
+func test_panel_uses_confirm_card() -> void:
+	var panel := PropertyPanel.new()
+	panel.purchases = PurchaseService.new(null)
+	add_child_autofree(panel)
+	var c := PurchaseConfirm.new()
+	add_child_autofree(c)
+	panel.confirm_dialog = c
+	var p := PropertyInfo.new()
+	p.building_id = "w1"
+	p.apply_server({"property_id": "p", "listing": "for_sale", "price": 21600, "income_per_hour": 102, "owner": null})
+	panel.show_info(p)
+	await panel._on_buy()
+	assert_true((c.find_child("ConfirmCard", true, false) as Control).visible, "first tap opens the card")
+	(c.find_child("Cancel", true, false) as Button).pressed.emit()
+	assert_false(panel.confirming, "Vazgeç cancels")
+
+
+func test_settings_persist() -> void:
+	UiFx.reduce_motion = true
+	UiFx.haptics = false
+	UiFx.save_settings(CFG)
+	UiFx.reduce_motion = false
+	UiFx.haptics = true
+	UiFx.load_settings(CFG)
+	assert_true(UiFx.reduce_motion)
+	assert_false(UiFx.haptics)
+	assert_false(UiFx.welcomed(CFG))
+	UiFx.set_welcomed(CFG)
+	assert_true(UiFx.welcomed(CFG))
+	assert_false(UiFx.haptics, "welcome flag keeps the other keys")
+	UiFx.load_settings(CFG)
+	assert_false(UiFx.haptics)
+
+
+func test_welcome_offers_email_and_guest_only() -> void:
+	var w := WelcomePage.new()
+	add_child(w)
+	assert_not_null(w.find_child("Email", true, false))
+	assert_not_null(w.find_child("Guest", true, false))
+	assert_null(w.find_child("Apple", true, false), "no sign-in that does not exist")
+	w.free()

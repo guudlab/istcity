@@ -393,23 +393,28 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 5.5 Client business services
 - `BusinessCatalog`, `BusinessState`, `BusinessService` (keys per action), `EventRun` (pure timer/order logic).
 - **Tests:** parsing, cost/affordability, retry keeps key, EventRun timing.
+- **As built:** `client/src/business/`: `BusinessCatalog` (display data only: names, icons, effect lines "Gelir +%18 · boğaz manzarası", level lines; costs always come from the server's `costs`, so the client never prices anything), `BusinessDetail` (GET /v1/me/properties/{id}; local ticking of the store capped at `income × cap_hours`, "Sen yokken" time, time to full, `apply_write` after an open/upgrade), `EventRun` (pure mini-game: one order prepares at a time in 4.2 s, so a run can never finish before the server's `tasks × 4 s`; window and failure), `BusinessService` (catalog with ETag, detail, open, upgrade/level, collect one, start/complete event; idempotency key kept per action while no answer arrived; Turkish message per error code). 7 GUT tests (`tests/unit/test_business.gd`).
 
 ### 5.6 Business screen and "İşletme aç"
 - `BusinessSheet` per mockup phone 2 (header, rate chip, store card with Topla, upgrades list, Seviye atla), open-business flow; entry from Mülklerim and the owned building's sheet.
 - **Tests:** sheet states (no business, business, maxed, unaffordable, offline).
 - **Checkpoint:** screenshots on a 393×852 portrait canvas to Kaan.
+- **As built:** `BusinessPage` (`client/src/ui/pages/business_page.gd`, a `UiPage` from §16 instead of a separate sheet): the map shows through above a white sheet with name, rate chip, "Kafe • Seviye 2 • place", the navy store card with gold "Topla" (collects this building only), the pink event card, and upgrade rows (Seviye atla first; two taps: price, then "Onayla"; states buy/poor/bought/max). Without a business it shows "Bu binada ne açacaksın?" with the allowed type cards, a name field prefilled with the server's default name, and "İşletmeyi aç · X Akçe". Entry from a Mülklerim card and from the owned building's sheet ("İşletmem" replaces the disabled "Senin"). Texts and states come from the pure `BusinessView`. Kaan was away at the checkpoint, so the screenshots go into the final report.
 
 ### 5.7 Event card and mini-game
 - Event card on the business screen, `EventPlay` overlay (order cards, timer ring, result), reward into the wallet.
 - **Tests:** card states (none, offered, started, expired), result handling.
+- **As built:** `EventPlay` overlay (`client/src/ui/event_play.gd`): timer and bar, one card per order (tap, it prepares for 4.2 s, one at a time), "Bitir" once all are ready, "Vazgeç"; `too_fast` keeps the overlay open with the server's message; running out of time closes it as expired. The reward and balance come back from the server and update the wallet. 6 GUT tests in `tests/unit/test_business_screen.gd` (view texts, event card states, upgrade rows, type cards, a full run with a fake clock, expiry).
 
 ### 5.8 Map income bubbles
 - Bubbles over owned buildings with pending ≥ 10 % of cap; tap collects that building; refresh after collects and purchases; hidden at far zoom; within §13.10 budgets (measured).
 - **Tests:** bubble set per chunk, tap routing vs building tap.
+- **As built:** `IncomeBubbles` (`client/src/business/income_bubbles.gd`): a pool of 6 teal "+1.240" buttons over the player's own buildings with pending ≥ 10 % of the cap, nearest first in list order, only when the view is narrower than 900 m. The list is GET /v1/me/properties (reloaded every 90 s, after a collect-all and after a purchase); amounts tick locally, capped like the server. Anchors come from resident chunks only. A tap collects that building (`BusinessService.collect_one`) and updates the wallet; bubbles join `MapInputBlockers`, so the tap never selects the building under it. Budget: at most 6 Controls, no meshes or draw calls in the 3D pass, picking every 0.5 s over at most 20 rows (property limit), no per-frame allocations. 4 GUT tests (`tests/unit/test_income_bubbles.gd`). A collect from the business screen shows in the bubbles at the next reload.
 
 ### 5.9 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 5, ledger check extensions, iPhone test from `ios-latest` (open a business, upgrade, play an event, bubbles).
 - **Checkpoint: Phase 5 go/no-go review.**
+- **As built:** docs updated per step; `docs/KNOWN_ISSUES.md` Phase 5 rows; `ledger_check.ts` also reports `rate_drift` (stored income/cap vs the catalog formula), `business_owner`, `event_over_limit` and `event_unbooked` (`src/economy/check.ts`, PostGIS test). Kaan was away at this checkpoint (his instruction: finish all phases, apply my recommendations, report at the end); the iPhone test of `ios-latest` and the go/no-go are in the final report.
 
 ### Phase 5 Definition of Done
 | # | Item |
@@ -425,3 +430,4 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### What Kaan needs to provide for Phase 5
 - Approval of this plan and the numbers in 5.0 (or the ones you want instead), and the tourist income decision if you want it in the formula.
 - Screenshot feedback at 5.6 and an iPhone test at 5.9.
+- **All screens (14 Dec, Kaan's request):** page framework and every screen of the all-screens mockup that has a system behind it (Mülklerim, Profil, İstanbul, Ayarlar, Şehre katıl, Satın almayı onayla), plus empty-state shells for Pazar, Sohbet and Sıralama. Architecture §16.

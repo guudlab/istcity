@@ -641,6 +641,18 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   bölge is descriptive: "Evet · 120 m" within 300 m of a landmark (the price already includes the
   landmark bonus, §15); there is no tourist income bonus in the economy. "Teklif ver" says offers
   come with player trading (Phase 6) and doubles as "Vazgeç" while a purchase waits for "Onayla".
+- **Pages** (all-screens mockup, Kaan 14 Dec): `client/src/ui/pages/`. `UiPage` is the
+  full-screen base (title, optional back, header slot, scrolling body, safe area, clear of the tab
+  bar); `UiKit` holds the shared widgets (grouped rows, segmented control, chips, stat tiles,
+  switches, avatars, empty states); `PageStack` decides which page is open. The tab bar has five
+  tabs: Harita (closes pages), Mülklerim, Pazar, Sohbet, Profil. Sıralama, İlçeler (İstanbul) and
+  Ayarlar stack on Profil. Mülklerim shows server data only (`/v1/me/properties`, wallet) and the
+  Phase 5 `business` field when present. Pazar, Sohbet and Sıralama are honest empty states until
+  their systems exist (Phase 6). `PurchaseConfirm` is the "Satın almayı onayla" card (price and
+  balance after; no deed fee because the economy has none). `WelcomePage` ("Şehre katıl") shows
+  once per device with e-mail and guest only (Apple/Google sign-in not built).
+  `UiFx.load_settings/save_settings` keep reduce-motion, haptics and the welcome flag in
+  `user://ui.cfg`. Business screens (Phase 5) are built as `UiPage` subclasses by that phase.
 - **Cards** (`UiTheme.frame_card`): modal cards under the top bar with a dimmed scrim; tapping the
   scrim closes the card. All cards, the scrim, the bars and the loading screen join
   `MapInputBlockers`.

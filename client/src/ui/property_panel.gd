@@ -35,11 +35,27 @@ const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değ
 
 ## Emitted after the server confirmed a purchase of [param p].
 signal bought(p: PropertyInfo)
+## Emitted with the property id when the owner taps "İşletmem" (Phase 5, §17.7).
+signal business_requested(property_id: String)
 
 ## Set by main.gd when a server is configured (Phase 4); null keeps buying disabled.
 var purchases: PurchaseService
 var wallet: WalletService
 var lookup: BackendPropertyLookup
+
+## Optional "Satın almayı onayla" card (main.gd sets it); without it the second
+## tap on "Onayla" confirms, as before.
+var confirm_dialog: PurchaseConfirm:
+	set(v):
+		confirm_dialog = v
+		if v != null:
+			v.confirmed.connect(func() -> void:
+				if confirming:
+					_on_buy())
+			v.cancelled.connect(func() -> void:
+				if confirming:
+					confirming = false
+					_refresh_buttons())
 
 var info: PropertyInfo = null
 ## True between the first "Satın al" tap and "Onayla" / "Vazgeç".
@@ -141,6 +157,8 @@ func _collapse() -> void:
 func hide_panel() -> void:
 	info = null
 	confirming = false
+	if confirm_dialog != null:
+		confirm_dialog.dismiss()
 	_message.text = ""
 	visible = false
 	_place_attribution()
@@ -166,11 +184,19 @@ func _on_focus() -> void:
 
 ## "Satın al" (first tap asks to confirm) and "Onayla" (second tap buys).
 func _on_buy() -> void:
+	if info != null and info.owned_by_me and not info.property_id.is_empty():
+		UiFx.tick()
+		business_requested.emit(info.property_id)
+		return
 	if info == null or purchases == null or buying or not info.can_buy():
 		return
 	if not confirming:
 		confirming = true
-		_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
+		if confirm_dialog != null:
+			var bal: int = wallet.state.balance if wallet != null and wallet.state != null else -1
+			confirm_dialog.ask(info, bal)
+		else:
+			_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
 		_refresh_buttons()
 		return
 	confirming = false
@@ -209,11 +235,14 @@ func _set_message(text: String) -> void:
 func _refresh_buttons() -> void:
 	var p: PropertyInfo = info
 	var can: bool = p != null and purchases != null and p.can_buy()
-	_buy.disabled = not can or buying
+	var mine: bool = p != null and p.owned_by_me and not p.property_id.is_empty()
+	_buy.disabled = (not can and not mine) or buying
 	if buying:
 		_buy.text = "Satın alınıyor…"
 	elif confirming and can:
 		_buy.text = "Onayla"
+	elif mine:
+		_buy.text = "İşletmem"
 	elif p != null and p.owned_by_me:
 		_buy.text = "Senin"
 	else:
@@ -230,9 +259,12 @@ func _center_buy() -> void:
 	var px: int = _buy.get_theme_font_size("font_size")
 	var group: float = 40.0 + float(UiTheme.SPACE_S) + font.get_string_size(_buy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var left: float = maxf(float(UiTheme.SPACE_M), (_buy.size.x - group) * 0.5)
+	left = roundf(left)
+	# Only touch the boxes when the margin really changes: a stylebox change resizes the button,
+	# and resized calls this again (an endless loop in headless tests otherwise).
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:  # its own boxes (style_button)
 		var sb := _buy.get_theme_stylebox(st) as StyleBoxFlat
-		if sb != null:
+		if sb != null and (absf(sb.content_margin_left - left) > 0.5 or sb.content_margin_right != float(UiTheme.SPACE_M)):
 			sb.content_margin_left = left
 			sb.content_margin_right = float(UiTheme.SPACE_M)
 

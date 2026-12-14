@@ -75,3 +75,38 @@ static func fade_in(c: CanvasItem, t: float = 0.18) -> void:
 		return
 	c.modulate.a = 0.0
 	c.create_tween().tween_property(c, "modulate:a", 1.0, t)
+
+
+const SETTINGS_PATH: String = "user://ui.cfg"
+
+
+## Loads the motion/haptics choices and the first-launch flag from [constant SETTINGS_PATH].
+static func load_settings(path: String = SETTINGS_PATH) -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return
+	reduce_motion = bool(cfg.get_value("ui", "reduce_motion", reduce_motion))
+	haptics = bool(cfg.get_value("ui", "haptics", haptics))
+
+
+## Saves the motion/haptics choices (keeps the other keys).
+static func save_settings(path: String = SETTINGS_PATH) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("ui", "reduce_motion", reduce_motion)
+	cfg.set_value("ui", "haptics", haptics)
+	cfg.save(path)
+
+
+## True once the welcome screen was dismissed on this device.
+static func welcomed(path: String = SETTINGS_PATH) -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(path) == OK and bool(cfg.get_value("ui", "welcomed", false))
+
+
+## Remembers that the welcome screen was dismissed.
+static func set_welcomed(path: String = SETTINGS_PATH) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("ui", "welcomed", true)
+	cfg.save(path)

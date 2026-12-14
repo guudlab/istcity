@@ -13,12 +13,15 @@ var _auth: AuthService
 var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
-var _owned: OwnedPropertiesSheet
 var _hud: TopHud
 var _nav: BottomNav
+var _pages: Dictionary = {}  # page id -> UiPage
+var _business: BusinessService
+var _stack := PageStack.new()
 
 
 func _ready() -> void:
+	UiFx.load_settings()
 	# Map facts always come from the chunks; the server adds listings when configured (§14.8).
 	property_service.source = MapDerivedPropertySource.new(map_manager)
 	_connect_backend()
@@ -26,6 +29,7 @@ func _ready() -> void:
 	_build_bottom_nav()
 	_apply_theme()
 	_show_loading_screen()
+	_show_welcome()
 	map_manager.region_loaded.connect(_on_region_loaded)
 	if not map_manager.manifest.is_empty():
 		_on_region_loaded(map_manager.manifest)
@@ -75,15 +79,18 @@ func _connect_backend() -> void:
 	panel.purchases = PurchaseService.new(_api)
 	panel.wallet = wallet
 	panel.lookup = lookup
+	_business = BusinessService.new(_api)
+	var bubbles := IncomeBubbles.new()
+	bubbles.name = "IncomeBubbles"
+	bubbles.map_manager = map_manager
+	bubbles.api = _api
+	bubbles.service = _business
+	bubbles.wallet = wallet
+	add_child(bubbles)
 	panel.bought.connect(func(p: PropertyInfo) -> void:
+		bubbles.reload()
 		if p.has_chunk:
 			markers.refresh_chunk(p.chunk))
-	var owned := OwnedPropertiesSheet.new()
-	owned.name = "OwnedPropertiesSheet"
-	owned.api = _api
-	owned.map_manager = map_manager
-	$UI.add_child(owned)
-	_owned = owned
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 
@@ -105,69 +112,144 @@ func _build_top_hud() -> void:
 	quality_sheet.set_button_visible(false)
 	if _account != null:
 		_account.set_button_visible(false)
-		hud.avatar_pressed.connect(_account.toggle)
-	hud.settings_picked.connect(_on_settings_picked)
 	_hud = hud
 
 
-## Bottom tab bar (Harita, Mülklerim, Profil, Ayarlar). The active tab follows the
-## open card: closing a card (scrim, "Kapat") goes back to Harita.
+## Bottom tab bar (Harita, Mülklerim, Pazar, Sohbet, Profil) and the full-screen
+## pages behind it (all-screens mockup, §16). Harita closes every page; Sıralama,
+## İlçeler and Ayarlar open on top of Profil and go back to it.
 func _build_bottom_nav() -> void:
 	var nav := BottomNav.new()
 	nav.name = "BottomNav"
-	if _account == null:
-		nav.tabs = nav.tabs.filter(func(t: Array) -> bool: return t[0] in ["map", "settings"])
-	$UI.add_child(nav)  # on top: stays usable while a card is open; the sheet sits above it
 	_nav = nav
-	nav.tab_selected.connect(_on_tab)
-	var cards: Dictionary = {"settings": _hud.settings_card(), "graphics": quality_sheet.card()}
-	if _owned != null:
-		cards["properties"] = _owned.card()
+	var locator: MahalleLocator = _hud.locator
+	var props := PropertiesPage.new()
+	props.api = _api
+	props.wallet = _wallet
+	props.map_manager = map_manager
+	props.focus_requested.connect(func(box: AABB) -> void:
+		_show_map()
+		EventBus.camera_focus_requested.emit(box))
+	# Phase 5 (§17.7): the business screen over the map, and the event mini-game above it.
+	var business := BusinessPage.new()
+	business.service = _business
+	business.wallet = _wallet
+	business.map_manager = map_manager
+	business.focus_requested.connect(func(box: AABB) -> void: EventBus.camera_focus_requested.emit(box))
+	var play := EventPlay.new()
+	play.name = "EventPlay"
+	play.service = _business
+	business.event_play = play
+	props.business_requested.connect(func(pid: String) -> void: _open_business(pid, props.items.size()))
+	var profile := ProfilePage.new()
+	profile.auth = _auth
+	profile.wallet = _wallet
+	profile.map_manager = map_manager
+	profile.locator = locator
+	profile.account_requested.connect(_open_account)
+	var districts := DistrictsPage.new()
+	districts.wallet = _wallet
+	var settings := SettingsPage.new()
+	settings.auth = _auth
+	settings.quality = $QualityManager as QualityManager
+	settings.map_manager = map_manager
+	settings.account_requested.connect(_open_account)
+	settings.perf_requested.connect(func() -> void:
+		_show_map()
+		perf_test.start())
+	for page: UiPage in [props, MarketPage.new(), ChatPage.new(), profile, LeaderboardPage.new(), districts, settings, business]:
+		page.name = page.page_id.capitalize().replace(" ", "") + "Page"
+		$UI.add_child(page)
+		_pages[page.page_id] = page
+		page.navigate.connect(_navigate)
+		page.back_requested.connect(_back)
+	# Cards that pages open stay above the pages; the tab bar stays above everything.
 	if _account != null:
-		cards["account"] = _account.card()
-	for id: String in cards:
-		var c: Control = cards[id]
-		var tab: String = "settings" if id == "graphics" else id
-		c.visibility_changed.connect(func() -> void:
-			if c.visible:
-				nav.set_active(tab)
-			elif nav.active == tab and not _any_card_open(cards):
-				nav.set_active("map"))
-	# Keep the OSM credit and the build/debug lines above the bar.
+		$UI.move_child(_account, -1)
+	var confirm := PurchaseConfirm.new()
+	$UI.add_child(confirm)
+	($UI/PropertyPanel as PropertyPanel).confirm_dialog = confirm
+	$UI.add_child(play)
+	($UI/PropertyPanel as PropertyPanel).business_requested.connect(func(pid: String) -> void:
+		_open_business(pid, (_pages["properties"] as PropertiesPage).items.size()))
+	$UI.add_child(nav)
+	nav.tab_selected.connect(_navigate)
+	if _hud != null:
+		_hud.avatar_pressed.connect(func() -> void: _navigate("profile"))
+	# Keep the OSM credit, the build/debug lines and the pages clear of the bar.
 	var lift: float = nav.covered_height()
 	($UI/PropertyPanel as PropertyPanel).base_lift = lift
+	for page: UiPage in _pages.values():
+		page.bottom_inset = lift
 	for path in ["BuildInfo", "DebugOverlay"]:
 		var l: Control = get_node("UI/" + path)
 		l.offset_top -= lift
 		l.offset_bottom -= lift
 
 
-func _any_card_open(cards: Dictionary) -> bool:
-	for c: Control in cards.values():
-		if c.visible:
-			return true
-	return false
-
-
-## Opens the screen behind a tab; one card at a time.
-func _on_tab(id: String) -> void:
+## Goes to a tab ("map", "properties", "market", "chat", "profile") or a sub-page
+## ("leaderboard", "districts", "settings"), which stacks on the current page.
+func _navigate(target: String) -> void:
+	if target == "map":
+		_show_map()
+		return
+	if not _pages.has(target):
+		return
 	_close_cards()
-	match id:
-		"properties":
-			if _owned != null:
-				_owned.toggle()
-		"account":
-			if _account != null:
-				_account.toggle()
-		"settings":
-			_hud.toggle_settings()
+	if target in PageStack.TABS:
+		_stack.reset(target)
+	else:
+		_stack.push(target)
+	_sync_pages()
+
+
+## Opens the business screen of an owned building (from Mülklerim or the building sheet).
+func _open_business(property_id: String, owned_count: int) -> void:
+	if property_id.is_empty() or not _pages.has("business"):
+		return
+	($UI/PropertyPanel as PropertyPanel).hide_panel()
+	var page: BusinessPage = _pages["business"]
+	page.show_property(property_id, owned_count)
+	if page.visible:
+		page.refresh()
+	_navigate("business")
+
+
+func _back() -> void:
+	_stack.pop()
+	if _stack.is_empty():
+		_show_map()
+	else:
+		_sync_pages()
+
+
+func _show_map() -> void:
+	_close_cards()
+	_stack.reset("")
+	_sync_pages()
+
+
+## Shows the top page of the stack, hides the rest, highlights its tab.
+func _sync_pages() -> void:
+	var top: String = _stack.top()
+	for id: String in _pages:
+		var page: UiPage = _pages[id]
+		if id == top:
+			if not page.visible:
+				page.open()
+		else:
+			page.close()
+	_nav.set_active(_stack.tab())
+
+
+func _open_account() -> void:
+	if _account != null:
+		_account.toggle()
 
 
 func _close_cards() -> void:
 	for c: Control in [_hud.settings_card(), quality_sheet.card(), perf_test.card()]:
 		c.visible = false
-	if _owned != null and _owned.is_open():
-		_owned.toggle()
 	if _account != null:
 		_account.card().visible = false
 
@@ -180,23 +262,21 @@ func _apply_theme() -> void:
 			(c as Control).theme = theme
 
 
+## First-launch "Şehre katıl" screen (once per device).
+func _show_welcome() -> void:
+	if UiFx.welcomed():
+		return
+	var w := WelcomePage.new()
+	w.theme = $UI/BottomNav.theme
+	w.picked.connect(func(how: String) -> void:
+		if how == "email":
+			_open_account())
+	$UI.add_child(w)
+	$UI.move_child(w, -2)  # under the loading screen, which fades out first
+
+
 ## Branded loading screen until the first view of the map is ready (§16).
 func _show_loading_screen() -> void:
 	var ls := LoadingScreen.new()
 	ls.map_manager = map_manager
 	$UI.add_child(ls)
-
-
-## Opens what the top bar's settings card picked.
-func _on_settings_picked(entry: String) -> void:
-	match entry:
-		"properties":
-			if _owned != null:
-				_owned.toggle()
-		"account":
-			if _account != null:
-				_account.toggle()
-		"graphics":
-			quality_sheet.toggle()
-		"perf":
-			perf_test.start()
