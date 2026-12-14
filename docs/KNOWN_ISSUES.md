@@ -1,4 +1,4 @@
-# Known issues (end of Phase 1, updated at the end of Phase 2, 14 Dec 2026)
+# Known issues (end of Phase 1, updated at the end of Phases 2 and 3, 14 Dec 2026)
 
 | Area | Issue | Plan |
 |---|---|---|
@@ -16,6 +16,13 @@
 | Chunk build time | Since Phase 2 step 2.3 (stylised buildings) the densest chunk takes 22–24 ms to build on a worker thread in the container (budget 8 ms). Frames do not stall, but chunks can appear later while panning. | Measure on iPhone; if pop-in is visible, bake meshes in the pipeline or drop rooftop props on the low tier. |
 | Far view budget (Phase 2) | Full zoom-out with the context districts: 112 draw calls and 429 k triangles in the container (§13.10 says 100 / 300 k). | iPhone Perf testi decides; lower `CONTEXT_TILE_TRIANGLES` or the context bbox first. Low tier drops context. |
 | Quality tiers (Phase 2) | Auto-pick thresholds (8 / 14 ms) are first guesses; the container always picks low. | Check the picked tier on the iPhone and a mid Android phone. |
-| Purchasable share (Phase 2) | 97.5 % of peninsula buildings are eligible by type (most are `building=yes`); GDD §3 wants < 50 %. | Server-side curation in Phase 3. |
+| Purchasable share (Phase 2) | ~~97.5 % of peninsula buildings are eligible by type.~~ Phase 3: the server picks 35 % per mahalle in the open zone (1 172 of 3 363 in Sultanahmet). | Tune `server/curation/zones.json` / `overrides.csv`; open the next zone. |
 | Region edge (Phase 2) | The region's sea and land end at its bbox; outside it the context draws simplified, unselectable districts. Context buildings use default heights (no İBB data outside Fatih). | Each district that opens becomes a region of its own (GDD §3). |
 | Overpass (Phase 2) | The public Overpass servers are often full; the snapshot workflow retries for ~14 min and can still fail. | Run it again later; logs now show the server's reason. |
+| Free plan (Phase 3) | Supabase free projects pause after a week without traffic, and the org allows 2 active free projects. | Open the game once a week while testing, or move to Pro before players arrive. |
+| OTP email (Phase 3) | Codes go through Kaan's Gmail over SMTP (~500 mails/day, his address is the sender). | A sender domain and a mail service (e.g. Resend, SES) before launch. |
+| Sign-in (Phase 3) | Only anonymous + email code. No Sign in with Apple/Google, no sign-out or account delete in the app. | Add with Phase 4; Apple requires Sign in with Apple once any social login exists, and account deletion for App Store review. |
+| For-sale tint (Phase 3) | The tint is a flat cap at the top of the building, so on pitched roofs it floats at ridge height; one extra transparent draw call per chunk with for-sale buildings. | Per-vertex flag in the building shader if it looks wrong on the iPhone. |
+| Data refresh (Phase 3) | A new OSM snapshot reaches the server only when someone runs `Backend import`; the app's chunk files and the server can briefly differ (unknown ids show the map-only panel). | Run `Backend import` after every snapshot; automate it once snapshots are routine. |
+| Landmark grounds (Phase 3) | Site outlines come from OSM tags; a missing or wrong outline makes a garden building purchasable. | Fix in OSM or add a line to `server/curation/overrides.csv`. |
+| Leftover workflow run (Phase 3) | An `OSM snapshot` run that overlaps a merge to main fails at the final push (its data is fine). | Re-run it; or make the workflow rebase before pushing. |

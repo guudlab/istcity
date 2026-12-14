@@ -38,7 +38,13 @@ func _connect_backend() -> void:
 	auth.config = config
 	auth.transport = transport
 	add_child(auth)
-	property_service.backend = BackendPropertyLookup.new(ApiClient.new(config, auth, transport))
+	var lookup := BackendPropertyLookup.new(ApiClient.new(config, auth, transport))
+	property_service.backend = lookup
+	var markers := ForSaleMarkers.new()
+	markers.name = "ForSaleMarkers"
+	markers.map_manager = map_manager
+	markers.lookup = lookup
+	add_child(markers)
 	var sheet := AccountSheet.new()
 	sheet.name = "AccountSheet"
 	sheet.auth = auth

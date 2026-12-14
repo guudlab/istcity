@@ -367,6 +367,12 @@ func building_by_id(id: String) -> BuildingRecord:
 	return null
 
 
+## Buildings of the resident chunk at [param coord], or null when it is not resident.
+func chunk_records(coord: Vector2i) -> Variant:
+	var chunk: MapChunk = _resident.get(coord)
+	return chunk.spatial_index.records() if chunk != null else null
+
+
 ## Chunk that holds building [param id] (the server's chunk overlay key, §14.7);
 ## false in the first element when the building is not resident.
 func chunk_of_building(id: String) -> Array:

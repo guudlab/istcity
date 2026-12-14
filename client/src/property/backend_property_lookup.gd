@@ -33,6 +33,24 @@ func lookup(info: PropertyInfo) -> Dictionary:
 	return {"state": "ok", "data": data}
 
 
+## Building ids listed "for_sale" in a chunk's overlay, or null when the server cannot be reached.
+func for_sale_ids(region: String, chunk: Vector2i) -> Variant:
+	var overlay: Variant = await _overlay(region, chunk)
+	if overlay == null:
+		return null
+	return for_sale_of(overlay as Dictionary)
+
+
+## Pure: the "for_sale" building ids of overlay [param items] (building id -> item).
+static func for_sale_of(items: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for id: Variant in items:
+		var it: Variant = items[id]
+		if it is Dictionary and str((it as Dictionary).get("listing", "")) == "for_sale":
+			out[str(id)] = true
+	return out
+
+
 ## Building id -> item for a chunk, or null when the server cannot be reached.
 func _overlay(region: String, chunk: Vector2i) -> Variant:
 	var key: String = "%s:%d_%d" % [region, chunk.x, chunk.y]
