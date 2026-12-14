@@ -29,3 +29,18 @@ func to_unload(focus: Vector2, resident: Dictionary) -> Array[Vector2i]:
 		if ChunkCoord.distance_to(c, focus, chunk_size) > unload_radius_m:
 			out.append(c)
 	return out
+
+
+## Near-chunk load radius for a visible ground width of [param zoom_m] metres (§13.4):
+## grows with the view, capped at [constant AppConfig.NEAR_RADIUS_MAX_M]; 0 above
+## [constant AppConfig.NEAR_MAX_WIDTH_M], where far tiles draw everything.
+static func near_radius_for(zoom_m: float) -> float:
+	if zoom_m > AppConfig.NEAR_MAX_WIDTH_M:
+		return 0.0
+	return clampf(zoom_m * 1.25 + 150.0, AppConfig.NEAR_RADIUS_MIN_M, AppConfig.NEAR_RADIUS_MAX_M)
+
+
+## Far-tile load radius for a visible width of [param zoom_m]: about the distance from
+## the focus to the farthest visible ground corner of a portrait view at 30° tilt.
+static func far_radius_for(zoom_m: float) -> float:
+	return zoom_m * 1.9 + 300.0

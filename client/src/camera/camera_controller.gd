@@ -87,6 +87,10 @@ func _apply() -> void:
 	_yaw.rotation = Vector3(0.0, deg_to_rad(current.yaw_deg), 0.0)
 	_pitch.rotation = Vector3(-deg_to_rad(current.pitch_deg), 0.0, 0.0)
 	_camera.size = current.zoom_m
+	var d: float = CameraState.camera_distance_for(current.zoom_m)
+	if not is_equal_approx(_camera.position.z, d):
+		_camera.position = Vector3(0.0, 0.0, d)
+		_camera.far = d * 2.0 + 1000.0
 
 
 func _viewport_size() -> Vector2:

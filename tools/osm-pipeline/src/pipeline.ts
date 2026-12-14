@@ -73,6 +73,8 @@ export interface Manifest {
   source: { osm_base: string | null; snapshot: string };
   attribution: string;
   stats: BuildStats;
+  /** Far LOD tiles (src/lod.ts, §13.4); filled by build.ts. */
+  lod?: { tile_chunks: number; tiles: Array<{ i: number; j: number; buildings: number; dropped: number; triangles: number; bytes: number }> };
 }
 
 function projectRing(r: LatLonRing): Ring {

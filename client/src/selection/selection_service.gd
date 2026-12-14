@@ -72,12 +72,30 @@ func touches_down() -> int:
 ## Selects the building under [param screen_pos], or clears the selection when
 ## nothing is there. Returns the selected record or null.
 func select_at_screen(screen_pos: Vector2) -> BuildingRecord:
+	if map_manager != null and map_manager.is_far_view():
+		zoom_toward(screen_pos)
+		return null
 	var rec: BuildingRecord = pick(screen_pos)
 	if rec == null:
 		clear()
 	else:
 		select(rec)
 	return rec
+
+
+## Far view (§13.4): frames the ground under [param screen_pos] at about the default
+## zoom instead of selecting, because only far tiles (no pickable buildings) are drawn.
+func zoom_toward(screen_pos: Vector2) -> void:
+	if camera == null or not camera.is_inside_tree():
+		return
+	var from: Vector3 = camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = camera.project_ray_normal(screen_pos)
+	if absf(dir.y) < 1e-4:
+		return
+	var g: Vector3 = from + dir * (-from.y / dir.y)
+	# focus_on_aabb zooms to 3 × size + 60 m: 87 m gives the default 320 m view.
+	var half: float = (AppConfig.CAMERA_DEFAULT_WIDTH_M - 60.0) / 6.0
+	EventBus.camera_focus_requested.emit(AABB(g - Vector3(half, 0.0, half), Vector3(half * 2.0, 1.0, half * 2.0)))
 
 
 ## Returns the building under [param screen_pos] without changing the selection.

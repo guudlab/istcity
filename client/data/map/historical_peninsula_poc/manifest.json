@@ -455,5 +455,58 @@
     "vertices_out": 16165,
     "max_buildings_per_chunk": 286,
     "max_footprint_vertices_per_chunk": 1437
+  },
+  "lod": {
+    "tile_chunks": 4,
+    "tiles": [
+      {
+        "i": -1,
+        "j": -1,
+        "buildings": 944,
+        "dropped": 65,
+        "triangles": 10340,
+        "bytes": 25842
+      },
+      {
+        "i": -1,
+        "j": 0,
+        "buildings": 1157,
+        "dropped": 323,
+        "triangles": 11999,
+        "bytes": 30745
+      },
+      {
+        "i": -2,
+        "j": -1,
+        "buildings": 37,
+        "dropped": 1,
+        "triangles": 394,
+        "bytes": 1033
+      },
+      {
+        "i": -2,
+        "j": 0,
+        "buildings": 89,
+        "dropped": 16,
+        "triangles": 911,
+        "bytes": 2381
+      },
+      {
+        "i": 0,
+        "j": -1,
+        "buildings": 103,
+        "dropped": 3,
+        "triangles": 1156,
+        "bytes": 2932
+      },
+      {
+        "i": 0,
+        "j": 0,
+        "buildings": 394,
+        "dropped": 1,
+        "triangles": 4105,
+        "bytes": 10548
+      }
+    ]
   }
 }
