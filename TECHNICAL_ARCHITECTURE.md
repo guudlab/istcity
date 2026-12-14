@@ -801,6 +801,11 @@ POST /v1/me/events/{event_id}/complete      body {idempotency_key} → {reward, 
 ```
 New error codes: 409 `business_exists`, `type_not_allowed`, `already_bought`, `max_level`,
 `event_not_ready` / `event_expired` / `too_fast`, 422 `bad_name`, 429 `event_limit`.
+- **As built (5.4):** also 403 `not_owner`, 409 `no_business`, `unknown_upgrade`, `event_done`.
+  `GET /v1/me/properties/{id}` returns `costs` = `{open, level, upgrades: {id: cost}}` (only what
+  can still be bought), `allowed_types`, `default_name`, `place`, `server_time`, `events_today` and
+  `events_daily_limit`; the business write answers carry `{cost, settled, business, income_per_hour,
+  cap_hours, wallet: {balance}}`. Event start takes no key (starting is idempotent by state).
 
 ### 17.7 Client
 - **`BusinessCatalog`** (pure parse + cost/income helpers that mirror §17.1 for display only),

@@ -10,6 +10,7 @@ import type { ServerConfig } from "./config.ts";
 import type { Sql } from "./db/client.ts";
 import * as q from "./db/queries.ts";
 import * as eco from "./db/economy.ts";
+import * as biz from "./db/business.ts";
 
 /** Dependencies injected into the app (tests pass stubs). */
 export interface AppDeps {
@@ -68,6 +69,27 @@ async function withDb<T>(deps: AppDeps, fn: (db: Sql) => Promise<T>): Promise<T>
 export const ONLINE_WINDOW_S = 300;
 
 const KEY_RE = /^[A-Za-z0-9_-]{8,100}$/;
+const ID_RE = /^[a-z][a-z0-9_]{1,31}$/;
+
+/** A positive whole number field of the body, or 400. */
+function positiveInt(body: Record<string, unknown>, field: string): number {
+  const v = body[field];
+  if (!Number.isSafeInteger(v) || (v as number) <= 0) throw new HttpError("bad_request", `${field} must be a positive integer`);
+  return v as number;
+}
+
+/** A catalog id field of the body (type, upgrade), or 400. */
+function catalogId(body: Record<string, unknown>, field: string): string {
+  const v = body[field];
+  if (typeof v !== "string" || !(ID_RE.test(v) || v === "level")) throw new HttpError("bad_request", `${field} must be a catalog id`);
+  return v;
+}
+
+/** A UUID path parameter, lower-cased, or 404. */
+function uuidParam(v: string, what: string): string {
+  if (!UUID_RE.test(v)) throw new HttpError("not_found", `no such ${what}`);
+  return v.toLowerCase();
+}
 
 /** Parses a small JSON object body; anything else is 400. */
 async function readBody(req: Request): Promise<Record<string, unknown>> {
@@ -117,6 +139,54 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const body = await readBody(req);
       const r = await withDb(deps, (db) => eco.collect(db, p.userId, idempotencyKey(body)));
       return json({ collected: r.collected, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
+    })
+    // ---- Phase 5: businesses (§17.6) ----
+    .on("GET", "/v1/catalog/businesses", async (req) => {
+      await requirePlayer(req, deps);
+      const c = await withDb(deps, (db) => biz.catalog(db));
+      const etag = `"businesses-${c.economy_version}"`;
+      const headers = { etag, "cache-control": "private, max-age=300" };
+      if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+      return json({ ...biz.publicCatalog(c.catalog), economy_version: c.economy_version }, 200, headers);
+    })
+    .on("GET", "/v1/me/properties/:id", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      return json(await withDb(deps, (db) => biz.propertyDetail(db, p.userId, id)));
+    })
+    .on("POST", "/v1/me/properties/:id/business", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      if (typeof body.name !== "string") throw new HttpError("bad_request", "name must be a string");
+      const r = await withDb(deps, (db) => biz.openBusiness(db, p.userId, id, catalogId(body, "type"), body.name as string, positiveInt(body, "expected_cost"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/properties/:id/upgrade", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => biz.buyUpgrade(db, p.userId, id, catalogId(body, "upgrade"), positiveInt(body, "expected_cost"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/properties/:id/collect", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => eco.collect(db, p.userId, idempotencyKey(body), id));
+      return json({ collected: r.collected, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/events/:id/start", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "event");
+      return json(await withDb(deps, (db) => biz.startEvent(db, p.userId, id)));
+    })
+    .on("POST", "/v1/me/events/:id/complete", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "event");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => biz.completeEvent(db, p.userId, id, idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
     })
     .on("POST", "/v1/properties/:id/purchase", async (req, params) => {
       const p = await requirePlayer(req, deps);

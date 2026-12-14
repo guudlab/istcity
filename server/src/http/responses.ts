@@ -3,7 +3,10 @@
 /** Error codes the API can return; the HTTP status is fixed per code. */
 export type ErrorCode = "bad_request" | "unauthenticated" | "insufficient_funds" | "not_found" | "method_not_allowed"
   | "price_changed" | "already_owned" | "not_for_sale" | "limit_reached" | "idempotency_conflict"
-  | "rate_limited" | "db_unavailable" | "economy_unavailable" | "internal";
+  | "rate_limited" | "db_unavailable" | "economy_unavailable" | "internal"
+  // Phase 5 (§17.6)
+  | "not_owner" | "business_exists" | "type_not_allowed" | "no_business" | "unknown_upgrade" | "already_bought"
+  | "max_level" | "bad_name" | "event_not_ready" | "event_expired" | "event_done" | "too_fast" | "event_limit";
 
 const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
@@ -20,6 +23,19 @@ const STATUS: Record<ErrorCode, number> = {
   db_unavailable: 503,
   economy_unavailable: 503,
   internal: 500,
+  not_owner: 403,
+  business_exists: 409,
+  type_not_allowed: 409,
+  no_business: 409,
+  unknown_upgrade: 409,
+  already_bought: 409,
+  max_level: 409,
+  bad_name: 422,
+  event_not_ready: 409,
+  event_expired: 409,
+  event_done: 409,
+  too_fast: 409,
+  event_limit: 429,
 };
 
 /** True when `code` is one of the API's error codes. */

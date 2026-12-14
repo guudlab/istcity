@@ -166,4 +166,5 @@ end $$;
 
 revoke all on function game.next_event_time(jsonb), game.miss_event(jsonb, uuid), game.istanbul_day_start(),
   game.refresh_events(uuid), game.start_event(uuid, uuid), game.complete_event(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function game.refresh_events(uuid), game.start_event(uuid, uuid), game.complete_event(uuid, uuid, text) to icitylive_api;
+grant execute on function game.refresh_events(uuid), game.start_event(uuid, uuid), game.complete_event(uuid, uuid, text),
+  game.istanbul_day_start() to icitylive_api;
