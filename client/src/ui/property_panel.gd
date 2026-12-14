@@ -41,6 +41,20 @@ var purchases: PurchaseService
 var wallet: WalletService
 var lookup: BackendPropertyLookup
 
+## Optional "Satın almayı onayla" card (main.gd sets it); without it the second
+## tap on "Onayla" confirms, as before.
+var confirm_dialog: PurchaseConfirm:
+	set(v):
+		confirm_dialog = v
+		if v != null:
+			v.confirmed.connect(func() -> void:
+				if confirming:
+					_on_buy())
+			v.cancelled.connect(func() -> void:
+				if confirming:
+					confirming = false
+					_refresh_buttons())
+
 var info: PropertyInfo = null
 ## True between the first "Satın al" tap and "Onayla" / "Vazgeç".
 var confirming: bool = false
@@ -141,6 +155,8 @@ func _collapse() -> void:
 func hide_panel() -> void:
 	info = null
 	confirming = false
+	if confirm_dialog != null:
+		confirm_dialog.dismiss()
 	_message.text = ""
 	visible = false
 	_place_attribution()
@@ -170,7 +186,11 @@ func _on_buy() -> void:
 		return
 	if not confirming:
 		confirming = true
-		_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
+		if confirm_dialog != null:
+			var bal: int = wallet.state.balance if wallet != null and wallet.state != null else -1
+			confirm_dialog.ask(info, bal)
+		else:
+			_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
 		_refresh_buttons()
 		return
 	confirming = false

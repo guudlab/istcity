@@ -70,7 +70,7 @@ func test_long_location_never_pushes_buttons_off_screen() -> void:
 func test_bottom_nav_tabs() -> void:
 	var nav := BottomNav.new()
 	add_child_autofree(nav)
-	assert_eq(nav.find_child("Bar", true, false).get_child(0).get_child_count(), 7, "4 tabs + 3 gaps")
+	assert_eq(nav.find_child("Bar", true, false).get_child(0).get_child_count(), 9, "5 tabs + 4 gaps")
 	var map_tab: Button = nav.find_child("Tab_map", true, false)
 	var props_tab: Button = nav.find_child("Tab_properties", true, false)
 	assert_eq(map_tab.text, "Harita", "active tab shows its label")

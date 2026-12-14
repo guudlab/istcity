@@ -1,6 +1,7 @@
 class_name BottomNav
 extends Control
-## Mobile tab bar at the bottom of the screen (Kaan's reference, 14 Dec 2026): a white
+## Mobile tab bar at the bottom of the screen (Kaan's reference, 14 Dec 2026; tabs
+## from the all-screens mockup: Harita, Mülklerim, Pazar, Sohbet, Profil): a white
 ## bar with rounded top corners; inactive tabs are icons only, the active tab is a
 ## soft amber pill with its icon and label. Icons: Hugeicons free set (MIT,
 ## assets/icons/hugeicons). Sits inside the bottom safe area (home indicator).
@@ -19,9 +20,10 @@ const BAR_H: int = 112
 ## Tabs in order: [id, label, icon file in assets/icons/hugeicons].
 var tabs: Array = [
 	["map", "Harita", "maps"],
-	["properties", "Mülklerim", "building_03"],
-	["account", "Profil", "user"],
-	["settings", "Ayarlar", "settings_02"],
+	["properties", "Mülklerim", "home_01"],
+	["market", "Pazar", "arrow_data_transfer_horizontal"],
+	["chat", "Sohbet", "message_01"],
+	["profile", "Profil", "user"],
 ]
 ## The highlighted tab.
 var active: String = "map"

@@ -421,3 +421,4 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### What Kaan needs to provide for Phase 5
 - Approval of this plan and the numbers in 5.0 (or the ones you want instead), and the tourist income decision if you want it in the formula.
 - Screenshot feedback at 5.6 and an iPhone test at 5.9.
+- **All screens (14 Dec, Kaan's request):** page framework and every screen of the all-screens mockup that has a system behind it (Mülklerim, Profil, İstanbul, Ayarlar, Şehre katıl, Satın almayı onayla), plus empty-state shells for Pazar, Sohbet and Sıralama. Architecture §16.

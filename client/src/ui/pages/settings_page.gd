@@ -1,0 +1,99 @@
+class_name SettingsPage
+extends UiPage
+## "Ayarlar" (all-screens mockup): account, language, graphics and camera, motion
+## and haptics, about (OpenStreetMap credit, version). Only settings that exist:
+## notifications and English come later and are not shown as switches that do nothing.
+
+## Emitted when the player taps the account row.
+signal account_requested
+## Emitted when the player starts the performance test.
+signal perf_requested
+
+var auth: AuthService
+var quality: QualityManager
+var map_manager: MapManager
+
+var _account: Button
+var _quality_seg: PanelContainer
+var _quality_note: Label
+
+
+func _init() -> void:
+	page_id = "settings"
+	title = "Ayarlar"
+	has_back = true
+
+
+func build() -> void:
+	body.add_child(UiKit.section("Hesap"))
+	_account = UiKit.row("Hesap", "", "", "mail_01")
+	_account.pressed.connect(func() -> void: account_requested.emit())
+	body.add_child(UiKit.fill_group(UiKit.group_card(), [_account]))
+
+	body.add_child(UiKit.section("Dil"))
+	body.add_child(UiKit.fill_group(UiKit.group_card(), [UiKit.row("Oyun dili", "İngilizce sonra eklenecek", "Türkçe", "", false)]))
+
+	body.add_child(UiKit.section("Grafik ve kamera"))
+	var q := VBoxContainer.new()
+	q.add_theme_constant_override("separation", UiTheme.SPACE_XS)
+	var qh := HBoxContainer.new()
+	qh.add_child(UiKit.text("Kalite", UiTheme.FONT_CALLOUT - 2, UiTheme.TEXT, true))
+	_quality_note = UiKit.text("", UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
+	_quality_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quality_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	qh.add_child(_quality_note)
+	q.add_child(qh)
+	_quality_seg = UiKit.segmented(QualitySheet.MODE_LABELS, func(i: int) -> void:
+		if quality != null:
+			quality.choose(QualitySheet.MODES[i])
+		_refresh_quality())
+	_quality_seg.name = "Quality"
+	q.add_child(_quality_seg)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", UiTheme.SPACE_S)
+	pad.add_theme_constant_override("margin_bottom", UiTheme.SPACE_S)
+	pad.add_child(q)
+	var motion := UiKit.toggle_row("Hareketi azalt", "Kart ve geçiş animasyonlarını kapatır", UiFx.reduce_motion, func(on: bool) -> void:
+		UiFx.reduce_motion = on
+		UiFx.save_settings())
+	motion.name = "ReduceMotion"
+	var haptic := UiKit.toggle_row("Titreşim", "Dokunuşlarda hafif titreşim", UiFx.haptics, func(on: bool) -> void:
+		UiFx.haptics = on
+		UiFx.save_settings())
+	haptic.name = "Haptics"
+	var perf := UiKit.row("Perf testi", "30 sn kamera turu ve ölçüm", "", "", true)
+	perf.pressed.connect(func() -> void: perf_requested.emit())
+	body.add_child(UiKit.fill_group(UiKit.group_card(), [pad, motion, haptic, perf]))
+
+	body.add_child(UiKit.section("Hakkında"))
+	var credit: String = AttributionLabel.text_for(map_manager.manifest) if map_manager != null else AppConfig.OSM_ATTRIBUTION
+	var data_row := UiKit.row("Harita verisi", credit, "", "", false)
+	data_row.name = "MapData"
+	var version := UiKit.row("Sürüm", "", BuildInfoLabel.format_info(str(ProjectSettings.get_setting("application/config/version", "0.0.0")), BuildInfoLabel.read_commit(BuildInfoLabel.BUILD_INFO_PATH)).trim_prefix("iCityLive "), "", false)
+	body.add_child(UiKit.fill_group(UiKit.group_card(), [data_row, version]))
+	if quality != null:
+		quality.tier_changed.connect(func(_q: QualitySettings, _a: bool) -> void: _refresh_quality())
+
+
+func refresh() -> void:
+	var s: AuthSession = auth.current() if auth != null else null
+	var t := _account.find_child("Title", true, false) as Label
+	t.text = ProfilePage.display_name(s)
+	var sub := _account.find_child("Subtitle", true, false) as Label
+	if sub == null:
+		sub = UiKit.text("", UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
+		sub.name = "Subtitle"
+		t.get_parent().add_child(sub)
+	sub.text = "Sunucu bağlı değil" if auth == null else ("E-posta ile bağlı" if s != null and not s.is_anonymous else "Misafir · e-posta bağla")
+	_refresh_quality()
+
+
+func _refresh_quality() -> void:
+	if quality == null:
+		_quality_note.text = ""
+		return
+	_quality_note.text = quality.describe()
+	var k: int = QualitySheet.MODES.find(quality.mode)
+	var segs: Node = _quality_seg.get_node("Segments")
+	if k >= 0 and k < segs.get_child_count():
+		(segs.get_child(k) as Button).set_pressed_no_signal(true)
