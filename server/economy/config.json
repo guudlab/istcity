@@ -1,0 +1,25 @@
+{
+  "_comment": "Economy numbers (architecture §15, approved by Kaan 14 Dec 2026, PR 46). Bump economy_version on every change; it is stored on prices and ledger rows. Prices change on the next curation run (Backend import); owned buildings keep price_paid and income_per_hour.",
+  "economy_version": 1,
+  "currency": "AKC",
+  "starting_grant": 50000,
+  "max_properties_per_player": 20,
+  "price": {
+    "per_m2": 100,
+    "min_area_m2": 40,
+    "max_area_m2": 1500,
+    "frontage_cap_m": 30,
+    "frontage_max_bonus": 0.5,
+    "landmark_full_m": 30,
+    "landmark_zero_m": 300,
+    "landmark_max_bonus": 0.5,
+    "significant_digits": 3
+  },
+  "income": {
+    "rate_per_hour": 0.005,
+    "cap_hours": 8,
+    "category_factor": { "hotel": 1.2, "commercial": 1.1, "retail": 1.1, "office": 1.0, "residential": 0.9 },
+    "default_category_factor": 0.8
+  },
+  "rate_limit": { "writes_per_minute": 30 }
+}

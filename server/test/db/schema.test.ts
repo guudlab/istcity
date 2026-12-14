@@ -30,8 +30,10 @@ test("migrations apply on a fresh database and are named in order", { skip }, as
   for (const f of files) assert.match(f, /^\d{14}_[a-z0-9_]+\.sql$/);
   const tables = await sql`select schemaname || '.' || tablename as t from pg_tables where schemaname in ('map','game') order by 1`;
   assert.deepEqual(tables.map((r) => r.t), [
-    "game.curation_overrides", "game.curation_runs", "game.players", "game.properties", "game.property_buildings",
-    "game.property_curation", "game.zones", "map.buildings", "map.mahalleler", "map.snapshots",
+    "game.curation_overrides", "game.curation_runs", "game.economy_versions", "game.ledger_postings", "game.ledger_tx",
+    "game.ownership", "game.ownership_events", "game.players", "game.properties", "game.property_buildings",
+    "game.property_curation", "game.property_prices", "game.rate_counters", "game.wallets", "game.zones",
+    "map.buildings", "map.mahalleler", "map.snapshots",
   ]);
   const rls = await sql`select count(*)::int as n from pg_tables where schemaname in ('map','game') and not rowsecurity`;
   assert.equal(rls[0].n, 0, "every table has RLS enabled");

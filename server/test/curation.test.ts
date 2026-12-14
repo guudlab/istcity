@@ -94,3 +94,17 @@ test("shareReport counts per mahalle inside zones", () => {
   const out = curate(inputs, [zone({ target_share: 0.2 })], new Map());
   assert.deepEqual(shareReport(inputs, out), { A: { buildings: 10, for_sale: 2, share: 0.2 } });
 });
+
+test("owned properties stay for sale (reason owned) and use up their mahalle's quota first", () => {
+  const inputs = Array.from({ length: 100 }, (_, i) => b(i));
+  // p090 would rank low; owning it (and a tiny one) keeps it listed and shrinks the ranked share.
+  inputs[90] = b(90, { area_m2: 10 });
+  const out = curate(inputs, [zone()], new Map(), new Set(["p090", "p091"]));
+  const sale = out.filter((o) => o.listing === "for_sale");
+  assert.equal(sale.length, 35, "share unchanged");
+  assert.deepEqual(out.filter((o) => o.reason === "owned").map((o) => o.property_id), ["p090", "p091"]);
+  assert.equal(out.filter((o) => o.reason === "ranked").length, 33);
+  // Owned wins over landmark and closed zones too: the owner never loses the listing.
+  const lm = curate([b(1, { use: "landmark", eligible: false })], [zone({ state: "closed", opened_at: null })], new Map(), new Set(["p001"]));
+  assert.deepEqual([lm[0].listing, lm[0].reason], ["for_sale", "owned"]);
+});
