@@ -6,6 +6,7 @@ var _mm: MapManager
 
 func before_each() -> void:
 	_mm = MapManager.new()
+	_mm.region_id = "historical_peninsula_poc"
 	_mm.load_radius_m = 100000.0
 	_mm.unload_radius_m = 200000.0
 	add_child_autofree(_mm)

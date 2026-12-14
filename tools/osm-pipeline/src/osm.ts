@@ -28,8 +28,12 @@ export class OsmIndex {
 
   constructor(data: OverpassResponse) {
     for (const el of data.elements) {
-      if (el.type === "node") this.nodes.set(el.id, el);
-      else if (el.type === "way") {
+      if (el.type === "node") {
+        // A tagged node (crossing, lamp) is listed again untagged by "out skel" as part of
+        // its way; keep the tagged copy.
+        const prev = this.nodes.get(el.id);
+        if (!prev || (!prev.tags && el.tags)) this.nodes.set(el.id, el);
+      } else if (el.type === "way") {
         // "out body" and "out skel" can both list a way; keep the tagged one.
         const prev = this.ways.get(el.id);
         if (!prev || (!prev.tags && el.tags)) this.ways.set(el.id, el);

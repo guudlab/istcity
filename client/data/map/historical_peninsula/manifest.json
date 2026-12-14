@@ -1,0 +1,3184 @@
+{
+  "schema": 3,
+  "region": "historical_peninsula",
+  "name": "Historical Peninsula (Tarihi Yarımada)",
+  "origin": {
+    "lat": 41.0082,
+    "lon": 28.9784
+  },
+  "bbox": {
+    "south": 40.99,
+    "west": 28.915,
+    "north": 41.045,
+    "east": 28.99
+  },
+  "bounds_m": {
+    "min_x": -5319.87,
+    "min_z": -4091.98,
+    "max_x": 973.35,
+    "max_z": 2023.75
+  },
+  "chunk_size_m": 250,
+  "format": "bin",
+  "chunks": [
+    {
+      "i": -21,
+      "j": -1,
+      "buildings": 0,
+      "roads": 1,
+      "areas": 0,
+      "points": 0,
+      "bytes": 109
+    },
+    {
+      "i": -20,
+      "j": -5,
+      "buildings": 0,
+      "roads": 10,
+      "areas": 1,
+      "points": 3,
+      "bytes": 609
+    },
+    {
+      "i": -20,
+      "j": -4,
+      "buildings": 7,
+      "roads": 20,
+      "areas": 2,
+      "points": 0,
+      "bytes": 1706
+    },
+    {
+      "i": -20,
+      "j": -3,
+      "buildings": 10,
+      "roads": 24,
+      "areas": 4,
+      "points": 7,
+      "bytes": 2112
+    },
+    {
+      "i": -20,
+      "j": -2,
+      "buildings": 3,
+      "roads": 5,
+      "areas": 1,
+      "points": 0,
+      "bytes": 645
+    },
+    {
+      "i": -20,
+      "j": -1,
+      "buildings": 0,
+      "roads": 6,
+      "areas": 2,
+      "points": 2,
+      "bytes": 559
+    },
+    {
+      "i": -20,
+      "j": 0,
+      "buildings": 2,
+      "roads": 11,
+      "areas": 4,
+      "points": 3,
+      "bytes": 1191
+    },
+    {
+      "i": -20,
+      "j": 1,
+      "buildings": 8,
+      "roads": 19,
+      "areas": 5,
+      "points": 3,
+      "bytes": 1836
+    },
+    {
+      "i": -20,
+      "j": 2,
+      "buildings": 9,
+      "roads": 8,
+      "areas": 5,
+      "points": 0,
+      "bytes": 1410
+    },
+    {
+      "i": -20,
+      "j": 3,
+      "buildings": 10,
+      "roads": 23,
+      "areas": 2,
+      "points": 3,
+      "bytes": 1869
+    },
+    {
+      "i": -20,
+      "j": 4,
+      "buildings": 5,
+      "roads": 4,
+      "areas": 0,
+      "points": 0,
+      "bytes": 613
+    },
+    {
+      "i": -20,
+      "j": 5,
+      "buildings": 3,
+      "roads": 7,
+      "areas": 1,
+      "points": 3,
+      "bytes": 769
+    },
+    {
+      "i": -20,
+      "j": 6,
+      "buildings": 3,
+      "roads": 8,
+      "areas": 2,
+      "points": 0,
+      "bytes": 905
+    },
+    {
+      "i": -19,
+      "j": -6,
+      "buildings": 1,
+      "roads": 23,
+      "areas": 5,
+      "points": 2,
+      "bytes": 1608
+    },
+    {
+      "i": -19,
+      "j": -5,
+      "buildings": 4,
+      "roads": 31,
+      "areas": 7,
+      "points": 21,
+      "bytes": 2574
+    },
+    {
+      "i": -19,
+      "j": -4,
+      "buildings": 69,
+      "roads": 49,
+      "areas": 4,
+      "points": 0,
+      "bytes": 6404
+    },
+    {
+      "i": -19,
+      "j": -3,
+      "buildings": 126,
+      "roads": 25,
+      "areas": 8,
+      "points": 0,
+      "bytes": 8772
+    },
+    {
+      "i": -19,
+      "j": -2,
+      "buildings": 86,
+      "roads": 28,
+      "areas": 5,
+      "points": 0,
+      "bytes": 6789
+    },
+    {
+      "i": -19,
+      "j": -1,
+      "buildings": 23,
+      "roads": 14,
+      "areas": 1,
+      "points": 0,
+      "bytes": 2219
+    },
+    {
+      "i": -19,
+      "j": 0,
+      "buildings": 41,
+      "roads": 27,
+      "areas": 9,
+      "points": 3,
+      "bytes": 4429
+    },
+    {
+      "i": -19,
+      "j": 1,
+      "buildings": 88,
+      "roads": 15,
+      "areas": 3,
+      "points": 0,
+      "bytes": 6156
+    },
+    {
+      "i": -19,
+      "j": 2,
+      "buildings": 86,
+      "roads": 16,
+      "areas": 3,
+      "points": 0,
+      "bytes": 6208
+    },
+    {
+      "i": -19,
+      "j": 3,
+      "buildings": 90,
+      "roads": 20,
+      "areas": 4,
+      "points": 0,
+      "bytes": 6649
+    },
+    {
+      "i": -19,
+      "j": 4,
+      "buildings": 82,
+      "roads": 11,
+      "areas": 3,
+      "points": 0,
+      "bytes": 5487
+    },
+    {
+      "i": -19,
+      "j": 5,
+      "buildings": 99,
+      "roads": 16,
+      "areas": 1,
+      "points": 0,
+      "bytes": 7068
+    },
+    {
+      "i": -19,
+      "j": 6,
+      "buildings": 41,
+      "roads": 37,
+      "areas": 9,
+      "points": 0,
+      "bytes": 5099
+    },
+    {
+      "i": -19,
+      "j": 7,
+      "buildings": 6,
+      "roads": 11,
+      "areas": 1,
+      "points": 0,
+      "bytes": 1036
+    },
+    {
+      "i": -18,
+      "j": -8,
+      "buildings": 1,
+      "roads": 2,
+      "areas": 0,
+      "points": 0,
+      "bytes": 176
+    },
+    {
+      "i": -18,
+      "j": -7,
+      "buildings": 13,
+      "roads": 37,
+      "areas": 2,
+      "points": 6,
+      "bytes": 3026
+    },
+    {
+      "i": -18,
+      "j": -6,
+      "buildings": 66,
+      "roads": 39,
+      "areas": 3,
+      "points": 2,
+      "bytes": 6339
+    },
+    {
+      "i": -18,
+      "j": -5,
+      "buildings": 29,
+      "roads": 19,
+      "areas": 0,
+      "points": 7,
+      "bytes": 2889
+    },
+    {
+      "i": -18,
+      "j": -4,
+      "buildings": 137,
+      "roads": 29,
+      "areas": 0,
+      "points": 0,
+      "bytes": 9354
+    },
+    {
+      "i": -18,
+      "j": -3,
+      "buildings": 183,
+      "roads": 22,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11726
+    },
+    {
+      "i": -18,
+      "j": -2,
+      "buildings": 186,
+      "roads": 19,
+      "areas": 4,
+      "points": 0,
+      "bytes": 11970
+    },
+    {
+      "i": -18,
+      "j": -1,
+      "buildings": 149,
+      "roads": 27,
+      "areas": 2,
+      "points": 0,
+      "bytes": 10086
+    },
+    {
+      "i": -18,
+      "j": 0,
+      "buildings": 112,
+      "roads": 16,
+      "areas": 2,
+      "points": 0,
+      "bytes": 7577
+    },
+    {
+      "i": -18,
+      "j": 1,
+      "buildings": 158,
+      "roads": 17,
+      "areas": 1,
+      "points": 0,
+      "bytes": 10108
+    },
+    {
+      "i": -18,
+      "j": 2,
+      "buildings": 157,
+      "roads": 25,
+      "areas": 0,
+      "points": 0,
+      "bytes": 10587
+    },
+    {
+      "i": -18,
+      "j": 3,
+      "buildings": 169,
+      "roads": 27,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11093
+    },
+    {
+      "i": -18,
+      "j": 4,
+      "buildings": 134,
+      "roads": 18,
+      "areas": 1,
+      "points": 0,
+      "bytes": 8838
+    },
+    {
+      "i": -18,
+      "j": 5,
+      "buildings": 236,
+      "roads": 20,
+      "areas": 0,
+      "points": 1,
+      "bytes": 14488
+    },
+    {
+      "i": -18,
+      "j": 6,
+      "buildings": 135,
+      "roads": 27,
+      "areas": 1,
+      "points": 0,
+      "bytes": 9140
+    },
+    {
+      "i": -18,
+      "j": 7,
+      "buildings": 4,
+      "roads": 17,
+      "areas": 0,
+      "points": 0,
+      "bytes": 1090
+    },
+    {
+      "i": -17,
+      "j": -9,
+      "buildings": 0,
+      "roads": 4,
+      "areas": 4,
+      "points": 0,
+      "bytes": 416
+    },
+    {
+      "i": -17,
+      "j": -8,
+      "buildings": 5,
+      "roads": 50,
+      "areas": 8,
+      "points": 2,
+      "bytes": 3057
+    },
+    {
+      "i": -17,
+      "j": -7,
+      "buildings": 62,
+      "roads": 32,
+      "areas": 2,
+      "points": 0,
+      "bytes": 5926
+    },
+    {
+      "i": -17,
+      "j": -6,
+      "buildings": 104,
+      "roads": 37,
+      "areas": 1,
+      "points": 0,
+      "bytes": 8406
+    },
+    {
+      "i": -17,
+      "j": -5,
+      "buildings": 94,
+      "roads": 26,
+      "areas": 2,
+      "points": 8,
+      "bytes": 7343
+    },
+    {
+      "i": -17,
+      "j": -4,
+      "buildings": 135,
+      "roads": 21,
+      "areas": 6,
+      "points": 0,
+      "bytes": 9328
+    },
+    {
+      "i": -17,
+      "j": -3,
+      "buildings": 231,
+      "roads": 33,
+      "areas": 5,
+      "points": 0,
+      "bytes": 15258
+    },
+    {
+      "i": -17,
+      "j": -2,
+      "buildings": 210,
+      "roads": 26,
+      "areas": 1,
+      "points": 0,
+      "bytes": 13779
+    },
+    {
+      "i": -17,
+      "j": -1,
+      "buildings": 164,
+      "roads": 26,
+      "areas": 2,
+      "points": 0,
+      "bytes": 11382
+    },
+    {
+      "i": -17,
+      "j": 0,
+      "buildings": 115,
+      "roads": 21,
+      "areas": 3,
+      "points": 0,
+      "bytes": 8020
+    },
+    {
+      "i": -17,
+      "j": 1,
+      "buildings": 150,
+      "roads": 19,
+      "areas": 1,
+      "points": 0,
+      "bytes": 9963
+    },
+    {
+      "i": -17,
+      "j": 2,
+      "buildings": 155,
+      "roads": 25,
+      "areas": 1,
+      "points": 0,
+      "bytes": 10668
+    },
+    {
+      "i": -17,
+      "j": 3,
+      "buildings": 175,
+      "roads": 27,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11959
+    },
+    {
+      "i": -17,
+      "j": 4,
+      "buildings": 208,
+      "roads": 19,
+      "areas": 0,
+      "points": 0,
+      "bytes": 12825
+    },
+    {
+      "i": -17,
+      "j": 5,
+      "buildings": 202,
+      "roads": 40,
+      "areas": 2,
+      "points": 0,
+      "bytes": 13843
+    },
+    {
+      "i": -17,
+      "j": 6,
+      "buildings": 19,
+      "roads": 26,
+      "areas": 2,
+      "points": 0,
+      "bytes": 2721
+    },
+    {
+      "i": -17,
+      "j": 7,
+      "buildings": 0,
+      "roads": 5,
+      "areas": 1,
+      "points": 0,
+      "bytes": 333
+    },
+    {
+      "i": -16,
+      "j": -10,
+      "buildings": 0,
+      "roads": 12,
+      "areas": 2,
+      "points": 3,
+      "bytes": 704
+    },
+    {
+      "i": -16,
+      "j": -9,
+      "buildings": 56,
+      "roads": 23,
+      "areas": 2,
+      "points": 0,
+      "bytes": 4471
+    },
+    {
+      "i": -16,
+      "j": -8,
+      "buildings": 73,
+      "roads": 23,
+      "areas": 1,
+      "points": 0,
+      "bytes": 5423
+    },
+    {
+      "i": -16,
+      "j": -7,
+      "buildings": 35,
+      "roads": 14,
+      "areas": 2,
+      "points": 4,
+      "bytes": 3126
+    },
+    {
+      "i": -16,
+      "j": -6,
+      "buildings": 78,
+      "roads": 31,
+      "areas": 0,
+      "points": 2,
+      "bytes": 6295
+    },
+    {
+      "i": -16,
+      "j": -5,
+      "buildings": 133,
+      "roads": 23,
+      "areas": 1,
+      "points": 0,
+      "bytes": 9261
+    },
+    {
+      "i": -16,
+      "j": -4,
+      "buildings": 83,
+      "roads": 42,
+      "areas": 9,
+      "points": 7,
+      "bytes": 7626
+    },
+    {
+      "i": -16,
+      "j": -3,
+      "buildings": 221,
+      "roads": 19,
+      "areas": 4,
+      "points": 0,
+      "bytes": 14170
+    },
+    {
+      "i": -16,
+      "j": -2,
+      "buildings": 180,
+      "roads": 31,
+      "areas": 4,
+      "points": 0,
+      "bytes": 12082
+    },
+    {
+      "i": -16,
+      "j": -1,
+      "buildings": 122,
+      "roads": 24,
+      "areas": 7,
+      "points": 1,
+      "bytes": 9131
+    },
+    {
+      "i": -16,
+      "j": 0,
+      "buildings": 151,
+      "roads": 19,
+      "areas": 2,
+      "points": 6,
+      "bytes": 10077
+    },
+    {
+      "i": -16,
+      "j": 1,
+      "buildings": 133,
+      "roads": 24,
+      "areas": 2,
+      "points": 1,
+      "bytes": 9162
+    },
+    {
+      "i": -16,
+      "j": 2,
+      "buildings": 296,
+      "roads": 28,
+      "areas": 0,
+      "points": 0,
+      "bytes": 18373
+    },
+    {
+      "i": -16,
+      "j": 3,
+      "buildings": 269,
+      "roads": 47,
+      "areas": 1,
+      "points": 0,
+      "bytes": 17989
+    },
+    {
+      "i": -16,
+      "j": 4,
+      "buildings": 126,
+      "roads": 56,
+      "areas": 3,
+      "points": 0,
+      "bytes": 10213
+    },
+    {
+      "i": -16,
+      "j": 5,
+      "buildings": 28,
+      "roads": 32,
+      "areas": 2,
+      "points": 0,
+      "bytes": 3410
+    },
+    {
+      "i": -16,
+      "j": 6,
+      "buildings": 0,
+      "roads": 3,
+      "areas": 1,
+      "points": 0,
+      "bytes": 236
+    },
+    {
+      "i": -15,
+      "j": -11,
+      "buildings": 11,
+      "roads": 26,
+      "areas": 3,
+      "points": 14,
+      "bytes": 2295
+    },
+    {
+      "i": -15,
+      "j": -10,
+      "buildings": 44,
+      "roads": 25,
+      "areas": 4,
+      "points": 0,
+      "bytes": 4251
+    },
+    {
+      "i": -15,
+      "j": -9,
+      "buildings": 179,
+      "roads": 28,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11852
+    },
+    {
+      "i": -15,
+      "j": -8,
+      "buildings": 158,
+      "roads": 18,
+      "areas": 2,
+      "points": 0,
+      "bytes": 10177
+    },
+    {
+      "i": -15,
+      "j": -7,
+      "buildings": 136,
+      "roads": 21,
+      "areas": 2,
+      "points": 0,
+      "bytes": 9433
+    },
+    {
+      "i": -15,
+      "j": -6,
+      "buildings": 19,
+      "roads": 26,
+      "areas": 0,
+      "points": 3,
+      "bytes": 2768
+    },
+    {
+      "i": -15,
+      "j": -5,
+      "buildings": 24,
+      "roads": 17,
+      "areas": 0,
+      "points": 5,
+      "bytes": 2882
+    },
+    {
+      "i": -15,
+      "j": -4,
+      "buildings": 14,
+      "roads": 27,
+      "areas": 7,
+      "points": 18,
+      "bytes": 2987
+    },
+    {
+      "i": -15,
+      "j": -3,
+      "buildings": 104,
+      "roads": 32,
+      "areas": 10,
+      "points": 12,
+      "bytes": 8381
+    },
+    {
+      "i": -15,
+      "j": -2,
+      "buildings": 100,
+      "roads": 17,
+      "areas": 14,
+      "points": 0,
+      "bytes": 7289
+    },
+    {
+      "i": -15,
+      "j": -1,
+      "buildings": 120,
+      "roads": 16,
+      "areas": 13,
+      "points": 0,
+      "bytes": 8379
+    },
+    {
+      "i": -15,
+      "j": 0,
+      "buildings": 125,
+      "roads": 18,
+      "areas": 3,
+      "points": 0,
+      "bytes": 8910
+    },
+    {
+      "i": -15,
+      "j": 1,
+      "buildings": 138,
+      "roads": 28,
+      "areas": 2,
+      "points": 3,
+      "bytes": 9924
+    },
+    {
+      "i": -15,
+      "j": 2,
+      "buildings": 165,
+      "roads": 26,
+      "areas": 3,
+      "points": 0,
+      "bytes": 11012
+    },
+    {
+      "i": -15,
+      "j": 3,
+      "buildings": 31,
+      "roads": 28,
+      "areas": 2,
+      "points": 3,
+      "bytes": 3818
+    },
+    {
+      "i": -15,
+      "j": 4,
+      "buildings": 0,
+      "roads": 6,
+      "areas": 1,
+      "points": 1,
+      "bytes": 407
+    },
+    {
+      "i": -14,
+      "j": -14,
+      "buildings": 1,
+      "roads": 0,
+      "areas": 0,
+      "points": 0,
+      "bytes": 95
+    },
+    {
+      "i": -14,
+      "j": -13,
+      "buildings": 27,
+      "roads": 8,
+      "areas": 2,
+      "points": 0,
+      "bytes": 2105
+    },
+    {
+      "i": -14,
+      "j": -12,
+      "buildings": 2,
+      "roads": 9,
+      "areas": 4,
+      "points": 0,
+      "bytes": 848
+    },
+    {
+      "i": -14,
+      "j": -11,
+      "buildings": 161,
+      "roads": 54,
+      "areas": 7,
+      "points": 0,
+      "bytes": 13059
+    },
+    {
+      "i": -14,
+      "j": -10,
+      "buildings": 205,
+      "roads": 39,
+      "areas": 6,
+      "points": 2,
+      "bytes": 15670
+    },
+    {
+      "i": -14,
+      "j": -9,
+      "buildings": 212,
+      "roads": 26,
+      "areas": 1,
+      "points": 5,
+      "bytes": 13539
+    },
+    {
+      "i": -14,
+      "j": -8,
+      "buildings": 263,
+      "roads": 34,
+      "areas": 1,
+      "points": 0,
+      "bytes": 17297
+    },
+    {
+      "i": -14,
+      "j": -7,
+      "buildings": 236,
+      "roads": 39,
+      "areas": 1,
+      "points": 0,
+      "bytes": 16057
+    },
+    {
+      "i": -14,
+      "j": -6,
+      "buildings": 94,
+      "roads": 39,
+      "areas": 0,
+      "points": 0,
+      "bytes": 8064
+    },
+    {
+      "i": -14,
+      "j": -5,
+      "buildings": 4,
+      "roads": 33,
+      "areas": 0,
+      "points": 1,
+      "bytes": 2042
+    },
+    {
+      "i": -14,
+      "j": -4,
+      "buildings": 89,
+      "roads": 23,
+      "areas": 4,
+      "points": 3,
+      "bytes": 7040
+    },
+    {
+      "i": -14,
+      "j": -3,
+      "buildings": 110,
+      "roads": 20,
+      "areas": 4,
+      "points": 26,
+      "bytes": 8243
+    },
+    {
+      "i": -14,
+      "j": -2,
+      "buildings": 154,
+      "roads": 27,
+      "areas": 3,
+      "points": 3,
+      "bytes": 10429
+    },
+    {
+      "i": -14,
+      "j": -1,
+      "buildings": 235,
+      "roads": 16,
+      "areas": 1,
+      "points": 0,
+      "bytes": 14766
+    },
+    {
+      "i": -14,
+      "j": 0,
+      "buildings": 142,
+      "roads": 25,
+      "areas": 2,
+      "points": 0,
+      "bytes": 10359
+    },
+    {
+      "i": -14,
+      "j": 1,
+      "buildings": 23,
+      "roads": 9,
+      "areas": 1,
+      "points": 0,
+      "bytes": 2063
+    },
+    {
+      "i": -14,
+      "j": 2,
+      "buildings": 15,
+      "roads": 66,
+      "areas": 2,
+      "points": 21,
+      "bytes": 4752
+    },
+    {
+      "i": -14,
+      "j": 3,
+      "buildings": 1,
+      "roads": 5,
+      "areas": 3,
+      "points": 0,
+      "bytes": 508
+    },
+    {
+      "i": -14,
+      "j": 4,
+      "buildings": 0,
+      "roads": 1,
+      "areas": 1,
+      "points": 0,
+      "bytes": 139
+    },
+    {
+      "i": -13,
+      "j": -15,
+      "buildings": 6,
+      "roads": 20,
+      "areas": 6,
+      "points": 4,
+      "bytes": 1841
+    },
+    {
+      "i": -13,
+      "j": -14,
+      "buildings": 93,
+      "roads": 23,
+      "areas": 2,
+      "points": 0,
+      "bytes": 7483
+    },
+    {
+      "i": -13,
+      "j": -13,
+      "buildings": 248,
+      "roads": 33,
+      "areas": 0,
+      "points": 0,
+      "bytes": 16704
+    },
+    {
+      "i": -13,
+      "j": -12,
+      "buildings": 189,
+      "roads": 47,
+      "areas": 5,
+      "points": 0,
+      "bytes": 14116
+    },
+    {
+      "i": -13,
+      "j": -11,
+      "buildings": 191,
+      "roads": 37,
+      "areas": 1,
+      "points": 0,
+      "bytes": 13744
+    },
+    {
+      "i": -13,
+      "j": -10,
+      "buildings": 221,
+      "roads": 27,
+      "areas": 3,
+      "points": 0,
+      "bytes": 15332
+    },
+    {
+      "i": -13,
+      "j": -9,
+      "buildings": 233,
+      "roads": 32,
+      "areas": 0,
+      "points": 1,
+      "bytes": 16387
+    },
+    {
+      "i": -13,
+      "j": -8,
+      "buildings": 211,
+      "roads": 53,
+      "areas": 1,
+      "points": 4,
+      "bytes": 15743
+    },
+    {
+      "i": -13,
+      "j": -7,
+      "buildings": 262,
+      "roads": 29,
+      "areas": 0,
+      "points": 0,
+      "bytes": 17246
+    },
+    {
+      "i": -13,
+      "j": -6,
+      "buildings": 212,
+      "roads": 24,
+      "areas": 1,
+      "points": 0,
+      "bytes": 14142
+    },
+    {
+      "i": -13,
+      "j": -5,
+      "buildings": 107,
+      "roads": 15,
+      "areas": 2,
+      "points": 0,
+      "bytes": 7347
+    },
+    {
+      "i": -13,
+      "j": -4,
+      "buildings": 46,
+      "roads": 69,
+      "areas": 1,
+      "points": 13,
+      "bytes": 6092
+    },
+    {
+      "i": -13,
+      "j": -3,
+      "buildings": 94,
+      "roads": 19,
+      "areas": 0,
+      "points": 2,
+      "bytes": 6913
+    },
+    {
+      "i": -13,
+      "j": -2,
+      "buildings": 119,
+      "roads": 23,
+      "areas": 1,
+      "points": 30,
+      "bytes": 8497
+    },
+    {
+      "i": -13,
+      "j": -1,
+      "buildings": 259,
+      "roads": 28,
+      "areas": 0,
+      "points": 0,
+      "bytes": 16747
+    },
+    {
+      "i": -13,
+      "j": 0,
+      "buildings": 153,
+      "roads": 29,
+      "areas": 2,
+      "points": 2,
+      "bytes": 10759
+    },
+    {
+      "i": -13,
+      "j": 1,
+      "buildings": 12,
+      "roads": 6,
+      "areas": 0,
+      "points": 0,
+      "bytes": 1561
+    },
+    {
+      "i": -13,
+      "j": 2,
+      "buildings": 32,
+      "roads": 31,
+      "areas": 6,
+      "points": 2,
+      "bytes": 4037
+    },
+    {
+      "i": -13,
+      "j": 3,
+      "buildings": 3,
+      "roads": 18,
+      "areas": 15,
+      "points": 0,
+      "bytes": 1641
+    },
+    {
+      "i": -13,
+      "j": 4,
+      "buildings": 9,
+      "roads": 8,
+      "areas": 8,
+      "points": 0,
+      "bytes": 1326
+    },
+    {
+      "i": -12,
+      "j": -15,
+      "buildings": 2,
+      "roads": 23,
+      "areas": 2,
+      "points": 0,
+      "bytes": 1459
+    },
+    {
+      "i": -12,
+      "j": -14,
+      "buildings": 154,
+      "roads": 36,
+      "areas": 1,
+      "points": 2,
+      "bytes": 11359
+    },
+    {
+      "i": -12,
+      "j": -13,
+      "buildings": 272,
+      "roads": 45,
+      "areas": 1,
+      "points": 2,
+      "bytes": 18710
+    },
+    {
+      "i": -12,
+      "j": -12,
+      "buildings": 163,
+      "roads": 30,
+      "areas": 1,
+      "points": 0,
+      "bytes": 11873
+    },
+    {
+      "i": -12,
+      "j": -11,
+      "buildings": 372,
+      "roads": 36,
+      "areas": 0,
+      "points": 0,
+      "bytes": 24557
+    },
+    {
+      "i": -12,
+      "j": -10,
+      "buildings": 260,
+      "roads": 34,
+      "areas": 1,
+      "points": 0,
+      "bytes": 18875
+    },
+    {
+      "i": -12,
+      "j": -9,
+      "buildings": 229,
+      "roads": 28,
+      "areas": 0,
+      "points": 1,
+      "bytes": 15564
+    },
+    {
+      "i": -12,
+      "j": -8,
+      "buildings": 146,
+      "roads": 22,
+      "areas": 2,
+      "points": 0,
+      "bytes": 10125
+    },
+    {
+      "i": -12,
+      "j": -7,
+      "buildings": 196,
+      "roads": 36,
+      "areas": 0,
+      "points": 5,
+      "bytes": 13640
+    },
+    {
+      "i": -12,
+      "j": -6,
+      "buildings": 203,
+      "roads": 29,
+      "areas": 1,
+      "points": 3,
+      "bytes": 13508
+    },
+    {
+      "i": -12,
+      "j": -5,
+      "buildings": 168,
+      "roads": 22,
+      "areas": 2,
+      "points": 0,
+      "bytes": 10935
+    },
+    {
+      "i": -12,
+      "j": -4,
+      "buildings": 142,
+      "roads": 22,
+      "areas": 2,
+      "points": 0,
+      "bytes": 9547
+    },
+    {
+      "i": -12,
+      "j": -3,
+      "buildings": 79,
+      "roads": 25,
+      "areas": 0,
+      "points": 5,
+      "bytes": 6148
+    },
+    {
+      "i": -12,
+      "j": -2,
+      "buildings": 108,
+      "roads": 25,
+      "areas": 0,
+      "points": 26,
+      "bytes": 8078
+    },
+    {
+      "i": -12,
+      "j": -1,
+      "buildings": 84,
+      "roads": 27,
+      "areas": 0,
+      "points": 9,
+      "bytes": 6745
+    },
+    {
+      "i": -12,
+      "j": 0,
+      "buildings": 157,
+      "roads": 38,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11670
+    },
+    {
+      "i": -12,
+      "j": 1,
+      "buildings": 113,
+      "roads": 26,
+      "areas": 0,
+      "points": 1,
+      "bytes": 8172
+    },
+    {
+      "i": -12,
+      "j": 2,
+      "buildings": 28,
+      "roads": 14,
+      "areas": 4,
+      "points": 0,
+      "bytes": 2772
+    },
+    {
+      "i": -12,
+      "j": 3,
+      "buildings": 9,
+      "roads": 33,
+      "areas": 15,
+      "points": 0,
+      "bytes": 2909
+    },
+    {
+      "i": -12,
+      "j": 4,
+      "buildings": 1,
+      "roads": 0,
+      "areas": 3,
+      "points": 0,
+      "bytes": 346
+    },
+    {
+      "i": -11,
+      "j": -14,
+      "buildings": 3,
+      "roads": 3,
+      "areas": 1,
+      "points": 0,
+      "bytes": 478
+    },
+    {
+      "i": -11,
+      "j": -13,
+      "buildings": 8,
+      "roads": 24,
+      "areas": 5,
+      "points": 0,
+      "bytes": 2192
+    },
+    {
+      "i": -11,
+      "j": -12,
+      "buildings": 115,
+      "roads": 35,
+      "areas": 6,
+      "points": 0,
+      "bytes": 9579
+    },
+    {
+      "i": -11,
+      "j": -11,
+      "buildings": 401,
+      "roads": 38,
+      "areas": 1,
+      "points": 1,
+      "bytes": 26031
+    },
+    {
+      "i": -11,
+      "j": -10,
+      "buildings": 255,
+      "roads": 37,
+      "areas": 2,
+      "points": 0,
+      "bytes": 18119
+    },
+    {
+      "i": -11,
+      "j": -9,
+      "buildings": 253,
+      "roads": 34,
+      "areas": 0,
+      "points": 0,
+      "bytes": 17220
+    },
+    {
+      "i": -11,
+      "j": -8,
+      "buildings": 174,
+      "roads": 32,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11750
+    },
+    {
+      "i": -11,
+      "j": -7,
+      "buildings": 243,
+      "roads": 23,
+      "areas": 0,
+      "points": 0,
+      "bytes": 15058
+    },
+    {
+      "i": -11,
+      "j": -6,
+      "buildings": 225,
+      "roads": 35,
+      "areas": 1,
+      "points": 9,
+      "bytes": 14501
+    },
+    {
+      "i": -11,
+      "j": -5,
+      "buildings": 177,
+      "roads": 19,
+      "areas": 0,
+      "points": 2,
+      "bytes": 11201
+    },
+    {
+      "i": -11,
+      "j": -4,
+      "buildings": 204,
+      "roads": 16,
+      "areas": 1,
+      "points": 0,
+      "bytes": 12661
+    },
+    {
+      "i": -11,
+      "j": -3,
+      "buildings": 156,
+      "roads": 31,
+      "areas": 1,
+      "points": 1,
+      "bytes": 10224
+    },
+    {
+      "i": -11,
+      "j": -2,
+      "buildings": 82,
+      "roads": 51,
+      "areas": 3,
+      "points": 6,
+      "bytes": 7561
+    },
+    {
+      "i": -11,
+      "j": -1,
+      "buildings": 94,
+      "roads": 31,
+      "areas": 1,
+      "points": 23,
+      "bytes": 7923
+    },
+    {
+      "i": -11,
+      "j": 0,
+      "buildings": 92,
+      "roads": 24,
+      "areas": 0,
+      "points": 0,
+      "bytes": 6757
+    },
+    {
+      "i": -11,
+      "j": 1,
+      "buildings": 32,
+      "roads": 10,
+      "areas": 0,
+      "points": 0,
+      "bytes": 2544
+    },
+    {
+      "i": -11,
+      "j": 2,
+      "buildings": 11,
+      "roads": 24,
+      "areas": 2,
+      "points": 0,
+      "bytes": 2092
+    },
+    {
+      "i": -11,
+      "j": 3,
+      "buildings": 3,
+      "roads": 17,
+      "areas": 13,
+      "points": 0,
+      "bytes": 1445
+    },
+    {
+      "i": -11,
+      "j": 4,
+      "buildings": 0,
+      "roads": 2,
+      "areas": 4,
+      "points": 0,
+      "bytes": 285
+    },
+    {
+      "i": -10,
+      "j": -15,
+      "buildings": 0,
+      "roads": 3,
+      "areas": 0,
+      "points": 0,
+      "bytes": 163
+    },
+    {
+      "i": -10,
+      "j": -14,
+      "buildings": 5,
+      "roads": 15,
+      "areas": 4,
+      "points": 0,
+      "bytes": 1472
+    },
+    {
+      "i": -10,
+      "j": -13,
+      "buildings": 0,
+      "roads": 5,
+      "areas": 1,
+      "points": 0,
+      "bytes": 300
+    },
+    {
+      "i": -10,
+      "j": -12,
+      "buildings": 3,
+      "roads": 10,
+      "areas": 3,
+      "points": 0,
+      "bytes": 855
+    },
+    {
+      "i": -10,
+      "j": -11,
+      "buildings": 66,
+      "roads": 26,
+      "areas": 4,
+      "points": 2,
+      "bytes": 5544
+    },
+    {
+      "i": -10,
+      "j": -10,
+      "buildings": 293,
+      "roads": 43,
+      "areas": 5,
+      "points": 1,
+      "bytes": 20463
+    },
+    {
+      "i": -10,
+      "j": -9,
+      "buildings": 196,
+      "roads": 36,
+      "areas": 7,
+      "points": 0,
+      "bytes": 14114
+    },
+    {
+      "i": -10,
+      "j": -8,
+      "buildings": 130,
+      "roads": 38,
+      "areas": 15,
+      "points": 0,
+      "bytes": 10201
+    },
+    {
+      "i": -10,
+      "j": -7,
+      "buildings": 169,
+      "roads": 26,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11113
+    },
+    {
+      "i": -10,
+      "j": -6,
+      "buildings": 102,
+      "roads": 46,
+      "areas": 4,
+      "points": 0,
+      "bytes": 8324
+    },
+    {
+      "i": -10,
+      "j": -5,
+      "buildings": 78,
+      "roads": 50,
+      "areas": 4,
+      "points": 12,
+      "bytes": 7602
+    },
+    {
+      "i": -10,
+      "j": -4,
+      "buildings": 169,
+      "roads": 37,
+      "areas": 1,
+      "points": 5,
+      "bytes": 11677
+    },
+    {
+      "i": -10,
+      "j": -3,
+      "buildings": 159,
+      "roads": 27,
+      "areas": 1,
+      "points": 0,
+      "bytes": 10689
+    },
+    {
+      "i": -10,
+      "j": -2,
+      "buildings": 154,
+      "roads": 51,
+      "areas": 9,
+      "points": 0,
+      "bytes": 11499
+    },
+    {
+      "i": -10,
+      "j": -1,
+      "buildings": 40,
+      "roads": 40,
+      "areas": 14,
+      "points": 7,
+      "bytes": 5434
+    },
+    {
+      "i": -10,
+      "j": 0,
+      "buildings": 104,
+      "roads": 30,
+      "areas": 0,
+      "points": 1,
+      "bytes": 7605
+    },
+    {
+      "i": -10,
+      "j": 1,
+      "buildings": 36,
+      "roads": 78,
+      "areas": 0,
+      "points": 0,
+      "bytes": 5369
+    },
+    {
+      "i": -10,
+      "j": 2,
+      "buildings": 28,
+      "roads": 32,
+      "areas": 2,
+      "points": 0,
+      "bytes": 3431
+    },
+    {
+      "i": -10,
+      "j": 3,
+      "buildings": 1,
+      "roads": 9,
+      "areas": 8,
+      "points": 0,
+      "bytes": 787
+    },
+    {
+      "i": -10,
+      "j": 4,
+      "buildings": 0,
+      "roads": 4,
+      "areas": 4,
+      "points": 0,
+      "bytes": 366
+    },
+    {
+      "i": -9,
+      "j": -14,
+      "buildings": 6,
+      "roads": 1,
+      "areas": 0,
+      "points": 0,
+      "bytes": 456
+    },
+    {
+      "i": -9,
+      "j": -13,
+      "buildings": 1,
+      "roads": 0,
+      "areas": 0,
+      "points": 0,
+      "bytes": 100
+    },
+    {
+      "i": -9,
+      "j": -12,
+      "buildings": 1,
+      "roads": 0,
+      "areas": 0,
+      "points": 0,
+      "bytes": 101
+    },
+    {
+      "i": -9,
+      "j": -11,
+      "buildings": 1,
+      "roads": 6,
+      "areas": 1,
+      "points": 0,
+      "bytes": 451
+    },
+    {
+      "i": -9,
+      "j": -10,
+      "buildings": 24,
+      "roads": 23,
+      "areas": 2,
+      "points": 3,
+      "bytes": 3223
+    },
+    {
+      "i": -9,
+      "j": -9,
+      "buildings": 273,
+      "roads": 41,
+      "areas": 3,
+      "points": 0,
+      "bytes": 19739
+    },
+    {
+      "i": -9,
+      "j": -8,
+      "buildings": 272,
+      "roads": 24,
+      "areas": 1,
+      "points": 0,
+      "bytes": 17709
+    },
+    {
+      "i": -9,
+      "j": -7,
+      "buildings": 192,
+      "roads": 23,
+      "areas": 1,
+      "points": 0,
+      "bytes": 12712
+    },
+    {
+      "i": -9,
+      "j": -6,
+      "buildings": 233,
+      "roads": 23,
+      "areas": 0,
+      "points": 0,
+      "bytes": 14476
+    },
+    {
+      "i": -9,
+      "j": -5,
+      "buildings": 262,
+      "roads": 38,
+      "areas": 1,
+      "points": 0,
+      "bytes": 16896
+    },
+    {
+      "i": -9,
+      "j": -4,
+      "buildings": 76,
+      "roads": 86,
+      "areas": 8,
+      "points": 7,
+      "bytes": 8727
+    },
+    {
+      "i": -9,
+      "j": -3,
+      "buildings": 20,
+      "roads": 58,
+      "areas": 8,
+      "points": 1,
+      "bytes": 4521
+    },
+    {
+      "i": -9,
+      "j": -2,
+      "buildings": 108,
+      "roads": 56,
+      "areas": 5,
+      "points": 3,
+      "bytes": 9284
+    },
+    {
+      "i": -9,
+      "j": -1,
+      "buildings": 92,
+      "roads": 73,
+      "areas": 6,
+      "points": 11,
+      "bytes": 9320
+    },
+    {
+      "i": -9,
+      "j": 0,
+      "buildings": 126,
+      "roads": 51,
+      "areas": 1,
+      "points": 10,
+      "bytes": 10180
+    },
+    {
+      "i": -9,
+      "j": 1,
+      "buildings": 137,
+      "roads": 91,
+      "areas": 3,
+      "points": 1,
+      "bytes": 12544
+    },
+    {
+      "i": -9,
+      "j": 2,
+      "buildings": 57,
+      "roads": 51,
+      "areas": 4,
+      "points": 2,
+      "bytes": 5856
+    },
+    {
+      "i": -9,
+      "j": 3,
+      "buildings": 6,
+      "roads": 1,
+      "areas": 2,
+      "points": 0,
+      "bytes": 632
+    },
+    {
+      "i": -8,
+      "j": -10,
+      "buildings": 1,
+      "roads": 5,
+      "areas": 1,
+      "points": 0,
+      "bytes": 452
+    },
+    {
+      "i": -8,
+      "j": -9,
+      "buildings": 246,
+      "roads": 41,
+      "areas": 2,
+      "points": 4,
+      "bytes": 17896
+    },
+    {
+      "i": -8,
+      "j": -8,
+      "buildings": 264,
+      "roads": 32,
+      "areas": 0,
+      "points": 0,
+      "bytes": 18243
+    },
+    {
+      "i": -8,
+      "j": -7,
+      "buildings": 176,
+      "roads": 31,
+      "areas": 0,
+      "points": 0,
+      "bytes": 12438
+    },
+    {
+      "i": -8,
+      "j": -6,
+      "buildings": 190,
+      "roads": 39,
+      "areas": 1,
+      "points": 0,
+      "bytes": 13670
+    },
+    {
+      "i": -8,
+      "j": -5,
+      "buildings": 161,
+      "roads": 36,
+      "areas": 4,
+      "points": 10,
+      "bytes": 11599
+    },
+    {
+      "i": -8,
+      "j": -4,
+      "buildings": 51,
+      "roads": 74,
+      "areas": 5,
+      "points": 7,
+      "bytes": 6770
+    },
+    {
+      "i": -8,
+      "j": -3,
+      "buildings": 12,
+      "roads": 76,
+      "areas": 9,
+      "points": 7,
+      "bytes": 4913
+    },
+    {
+      "i": -8,
+      "j": -2,
+      "buildings": 136,
+      "roads": 45,
+      "areas": 1,
+      "points": 1,
+      "bytes": 10769
+    },
+    {
+      "i": -8,
+      "j": -1,
+      "buildings": 129,
+      "roads": 37,
+      "areas": 1,
+      "points": 13,
+      "bytes": 9969
+    },
+    {
+      "i": -8,
+      "j": 0,
+      "buildings": 288,
+      "roads": 30,
+      "areas": 0,
+      "points": 0,
+      "bytes": 19685
+    },
+    {
+      "i": -8,
+      "j": 1,
+      "buildings": 212,
+      "roads": 37,
+      "areas": 6,
+      "points": 0,
+      "bytes": 15138
+    },
+    {
+      "i": -8,
+      "j": 2,
+      "buildings": 17,
+      "roads": 31,
+      "areas": 6,
+      "points": 2,
+      "bytes": 3211
+    },
+    {
+      "i": -7,
+      "j": -9,
+      "buildings": 22,
+      "roads": 13,
+      "areas": 4,
+      "points": 1,
+      "bytes": 2367
+    },
+    {
+      "i": -7,
+      "j": -8,
+      "buildings": 89,
+      "roads": 41,
+      "areas": 2,
+      "points": 2,
+      "bytes": 7730
+    },
+    {
+      "i": -7,
+      "j": -7,
+      "buildings": 208,
+      "roads": 46,
+      "areas": 3,
+      "points": 1,
+      "bytes": 14990
+    },
+    {
+      "i": -7,
+      "j": -6,
+      "buildings": 58,
+      "roads": 30,
+      "areas": 1,
+      "points": 0,
+      "bytes": 5502
+    },
+    {
+      "i": -7,
+      "j": -5,
+      "buildings": 70,
+      "roads": 31,
+      "areas": 0,
+      "points": 0,
+      "bytes": 6026
+    },
+    {
+      "i": -7,
+      "j": -4,
+      "buildings": 96,
+      "roads": 23,
+      "areas": 2,
+      "points": 0,
+      "bytes": 7350
+    },
+    {
+      "i": -7,
+      "j": -3,
+      "buildings": 65,
+      "roads": 36,
+      "areas": 4,
+      "points": 3,
+      "bytes": 6437
+    },
+    {
+      "i": -7,
+      "j": -2,
+      "buildings": 87,
+      "roads": 55,
+      "areas": 5,
+      "points": 6,
+      "bytes": 8887
+    },
+    {
+      "i": -7,
+      "j": -1,
+      "buildings": 117,
+      "roads": 27,
+      "areas": 3,
+      "points": 5,
+      "bytes": 9143
+    },
+    {
+      "i": -7,
+      "j": 0,
+      "buildings": 187,
+      "roads": 53,
+      "areas": 0,
+      "points": 2,
+      "bytes": 13569
+    },
+    {
+      "i": -7,
+      "j": 1,
+      "buildings": 216,
+      "roads": 30,
+      "areas": 3,
+      "points": 1,
+      "bytes": 13908
+    },
+    {
+      "i": -7,
+      "j": 2,
+      "buildings": 17,
+      "roads": 33,
+      "areas": 3,
+      "points": 2,
+      "bytes": 2909
+    },
+    {
+      "i": -6,
+      "j": -8,
+      "buildings": 0,
+      "roads": 5,
+      "areas": 1,
+      "points": 0,
+      "bytes": 279
+    },
+    {
+      "i": -6,
+      "j": -7,
+      "buildings": 14,
+      "roads": 67,
+      "areas": 19,
+      "points": 1,
+      "bytes": 5337
+    },
+    {
+      "i": -6,
+      "j": -6,
+      "buildings": 186,
+      "roads": 47,
+      "areas": 1,
+      "points": 2,
+      "bytes": 13629
+    },
+    {
+      "i": -6,
+      "j": -5,
+      "buildings": 120,
+      "roads": 32,
+      "areas": 2,
+      "points": 0,
+      "bytes": 9390
+    },
+    {
+      "i": -6,
+      "j": -4,
+      "buildings": 49,
+      "roads": 47,
+      "areas": 9,
+      "points": 1,
+      "bytes": 6047
+    },
+    {
+      "i": -6,
+      "j": -3,
+      "buildings": 82,
+      "roads": 29,
+      "areas": 9,
+      "points": 1,
+      "bytes": 7413
+    },
+    {
+      "i": -6,
+      "j": -2,
+      "buildings": 45,
+      "roads": 50,
+      "areas": 6,
+      "points": 5,
+      "bytes": 5962
+    },
+    {
+      "i": -6,
+      "j": -1,
+      "buildings": 39,
+      "roads": 29,
+      "areas": 1,
+      "points": 6,
+      "bytes": 4811
+    },
+    {
+      "i": -6,
+      "j": 0,
+      "buildings": 213,
+      "roads": 41,
+      "areas": 0,
+      "points": 2,
+      "bytes": 15193
+    },
+    {
+      "i": -6,
+      "j": 1,
+      "buildings": 186,
+      "roads": 29,
+      "areas": 0,
+      "points": 0,
+      "bytes": 12718
+    },
+    {
+      "i": -6,
+      "j": 2,
+      "buildings": 8,
+      "roads": 23,
+      "areas": 2,
+      "points": 0,
+      "bytes": 1955
+    },
+    {
+      "i": -5,
+      "j": -8,
+      "buildings": 0,
+      "roads": 4,
+      "areas": 0,
+      "points": 0,
+      "bytes": 225
+    },
+    {
+      "i": -5,
+      "j": -7,
+      "buildings": 1,
+      "roads": 15,
+      "areas": 0,
+      "points": 0,
+      "bytes": 764
+    },
+    {
+      "i": -5,
+      "j": -6,
+      "buildings": 16,
+      "roads": 62,
+      "areas": 5,
+      "points": 4,
+      "bytes": 4044
+    },
+    {
+      "i": -5,
+      "j": -5,
+      "buildings": 93,
+      "roads": 34,
+      "areas": 7,
+      "points": 7,
+      "bytes": 8236
+    },
+    {
+      "i": -5,
+      "j": -4,
+      "buildings": 57,
+      "roads": 66,
+      "areas": 6,
+      "points": 8,
+      "bytes": 7014
+    },
+    {
+      "i": -5,
+      "j": -3,
+      "buildings": 26,
+      "roads": 27,
+      "areas": 13,
+      "points": 0,
+      "bytes": 4260
+    },
+    {
+      "i": -5,
+      "j": -2,
+      "buildings": 31,
+      "roads": 53,
+      "areas": 2,
+      "points": 2,
+      "bytes": 4921
+    },
+    {
+      "i": -5,
+      "j": -1,
+      "buildings": 71,
+      "roads": 58,
+      "areas": 3,
+      "points": 20,
+      "bytes": 8006
+    },
+    {
+      "i": -5,
+      "j": 0,
+      "buildings": 252,
+      "roads": 40,
+      "areas": 0,
+      "points": 0,
+      "bytes": 18714
+    },
+    {
+      "i": -5,
+      "j": 1,
+      "buildings": 320,
+      "roads": 49,
+      "areas": 1,
+      "points": 0,
+      "bytes": 21340
+    },
+    {
+      "i": -5,
+      "j": 2,
+      "buildings": 36,
+      "roads": 57,
+      "areas": 3,
+      "points": 5,
+      "bytes": 5029
+    },
+    {
+      "i": -4,
+      "j": -8,
+      "buildings": 0,
+      "roads": 2,
+      "areas": 0,
+      "points": 0,
+      "bytes": 144
+    },
+    {
+      "i": -4,
+      "j": -7,
+      "buildings": 1,
+      "roads": 18,
+      "areas": 0,
+      "points": 0,
+      "bytes": 898
+    },
+    {
+      "i": -4,
+      "j": -6,
+      "buildings": 0,
+      "roads": 3,
+      "areas": 1,
+      "points": 0,
+      "bytes": 239
+    },
+    {
+      "i": -4,
+      "j": -5,
+      "buildings": 83,
+      "roads": 90,
+      "areas": 13,
+      "points": 13,
+      "bytes": 10347
+    },
+    {
+      "i": -4,
+      "j": -4,
+      "buildings": 145,
+      "roads": 35,
+      "areas": 0,
+      "points": 3,
+      "bytes": 11112
+    },
+    {
+      "i": -4,
+      "j": -3,
+      "buildings": 151,
+      "roads": 32,
+      "areas": 1,
+      "points": 6,
+      "bytes": 11393
+    },
+    {
+      "i": -4,
+      "j": -2,
+      "buildings": 132,
+      "roads": 92,
+      "areas": 0,
+      "points": 0,
+      "bytes": 12825
+    },
+    {
+      "i": -4,
+      "j": -1,
+      "buildings": 116,
+      "roads": 85,
+      "areas": 1,
+      "points": 0,
+      "bytes": 12328
+    },
+    {
+      "i": -4,
+      "j": 0,
+      "buildings": 286,
+      "roads": 40,
+      "areas": 0,
+      "points": 0,
+      "bytes": 19259
+    },
+    {
+      "i": -4,
+      "j": 1,
+      "buildings": 196,
+      "roads": 42,
+      "areas": 3,
+      "points": 0,
+      "bytes": 14382
+    },
+    {
+      "i": -4,
+      "j": 2,
+      "buildings": 61,
+      "roads": 37,
+      "areas": 3,
+      "points": 0,
+      "bytes": 5816
+    },
+    {
+      "i": -3,
+      "j": -5,
+      "buildings": 4,
+      "roads": 94,
+      "areas": 12,
+      "points": 33,
+      "bytes": 5444
+    },
+    {
+      "i": -3,
+      "j": -4,
+      "buildings": 111,
+      "roads": 57,
+      "areas": 3,
+      "points": 1,
+      "bytes": 9728
+    },
+    {
+      "i": -3,
+      "j": -3,
+      "buildings": 134,
+      "roads": 33,
+      "areas": 0,
+      "points": 0,
+      "bytes": 10393
+    },
+    {
+      "i": -3,
+      "j": -2,
+      "buildings": 153,
+      "roads": 34,
+      "areas": 0,
+      "points": 0,
+      "bytes": 11713
+    },
+    {
+      "i": -3,
+      "j": -1,
+      "buildings": 116,
+      "roads": 40,
+      "areas": 6,
+      "points": 4,
+      "bytes": 10080
+    },
+    {
+      "i": -3,
+      "j": 0,
+      "buildings": 217,
+      "roads": 29,
+      "areas": 0,
+      "points": 0,
+      "bytes": 14392
+    },
+    {
+      "i": -3,
+      "j": 1,
+      "buildings": 223,
+      "roads": 43,
+      "areas": 1,
+      "points": 2,
+      "bytes": 16014
+    },
+    {
+      "i": -3,
+      "j": 2,
+      "buildings": 87,
+      "roads": 66,
+      "areas": 7,
+      "points": 2,
+      "bytes": 9320
+    },
+    {
+      "i": -3,
+      "j": 3,
+      "buildings": 0,
+      "roads": 4,
+      "areas": 1,
+      "points": 0,
+      "bytes": 253
+    },
+    {
+      "i": -2,
+      "j": -6,
+      "buildings": 0,
+      "roads": 14,
+      "areas": 0,
+      "points": 0,
+      "bytes": 628
+    },
+    {
+      "i": -2,
+      "j": -5,
+      "buildings": 3,
+      "roads": 44,
+      "areas": 7,
+      "points": 18,
+      "bytes": 2839
+    },
+    {
+      "i": -2,
+      "j": -4,
+      "buildings": 54,
+      "roads": 44,
+      "areas": 3,
+      "points": 6,
+      "bytes": 6325
+    },
+    {
+      "i": -2,
+      "j": -3,
+      "buildings": 91,
+      "roads": 34,
+      "areas": 0,
+      "points": 4,
+      "bytes": 7926
+    },
+    {
+      "i": -2,
+      "j": -2,
+      "buildings": 118,
+      "roads": 28,
+      "areas": 1,
+      "points": 0,
+      "bytes": 9284
+    },
+    {
+      "i": -2,
+      "j": -1,
+      "buildings": 143,
+      "roads": 32,
+      "areas": 3,
+      "points": 1,
+      "bytes": 11055
+    },
+    {
+      "i": -2,
+      "j": 0,
+      "buildings": 80,
+      "roads": 41,
+      "areas": 9,
+      "points": 0,
+      "bytes": 8333
+    },
+    {
+      "i": -2,
+      "j": 1,
+      "buildings": 132,
+      "roads": 51,
+      "areas": 4,
+      "points": 1,
+      "bytes": 11028
+    },
+    {
+      "i": -2,
+      "j": 2,
+      "buildings": 110,
+      "roads": 68,
+      "areas": 7,
+      "points": 8,
+      "bytes": 10292
+    },
+    {
+      "i": -2,
+      "j": 3,
+      "buildings": 0,
+      "roads": 1,
+      "areas": 0,
+      "points": 0,
+      "bytes": 100
+    },
+    {
+      "i": -1,
+      "j": -5,
+      "buildings": 0,
+      "roads": 1,
+      "areas": 0,
+      "points": 0,
+      "bytes": 79
+    },
+    {
+      "i": -1,
+      "j": -4,
+      "buildings": 19,
+      "roads": 60,
+      "areas": 2,
+      "points": 13,
+      "bytes": 4442
+    },
+    {
+      "i": -1,
+      "j": -3,
+      "buildings": 109,
+      "roads": 75,
+      "areas": 2,
+      "points": 5,
+      "bytes": 10685
+    },
+    {
+      "i": -1,
+      "j": -2,
+      "buildings": 38,
+      "roads": 42,
+      "areas": 1,
+      "points": 2,
+      "bytes": 4970
+    },
+    {
+      "i": -1,
+      "j": -1,
+      "buildings": 133,
+      "roads": 33,
+      "areas": 1,
+      "points": 0,
+      "bytes": 10933
+    },
+    {
+      "i": -1,
+      "j": 0,
+      "buildings": 23,
+      "roads": 81,
+      "areas": 15,
+      "points": 20,
+      "bytes": 6394
+    },
+    {
+      "i": -1,
+      "j": 1,
+      "buildings": 60,
+      "roads": 50,
+      "areas": 5,
+      "points": 15,
+      "bytes": 6572
+    },
+    {
+      "i": -1,
+      "j": 2,
+      "buildings": 99,
+      "roads": 41,
+      "areas": 1,
+      "points": 0,
+      "bytes": 7807
+    },
+    {
+      "i": 0,
+      "j": -4,
+      "buildings": 10,
+      "roads": 13,
+      "areas": 0,
+      "points": 1,
+      "bytes": 1253
+    },
+    {
+      "i": 0,
+      "j": -3,
+      "buildings": 45,
+      "roads": 32,
+      "areas": 1,
+      "points": 0,
+      "bytes": 4340
+    },
+    {
+      "i": 0,
+      "j": -2,
+      "buildings": 21,
+      "roads": 49,
+      "areas": 3,
+      "points": 8,
+      "bytes": 3997
+    },
+    {
+      "i": 0,
+      "j": -1,
+      "buildings": 56,
+      "roads": 36,
+      "areas": 8,
+      "points": 3,
+      "bytes": 6270
+    },
+    {
+      "i": 0,
+      "j": 0,
+      "buildings": 58,
+      "roads": 45,
+      "areas": 6,
+      "points": 18,
+      "bytes": 6439
+    },
+    {
+      "i": 0,
+      "j": 1,
+      "buildings": 185,
+      "roads": 44,
+      "areas": 2,
+      "points": 2,
+      "bytes": 13336
+    },
+    {
+      "i": 0,
+      "j": 2,
+      "buildings": 90,
+      "roads": 24,
+      "areas": 1,
+      "points": 3,
+      "bytes": 7169
+    },
+    {
+      "i": 1,
+      "j": -5,
+      "buildings": 0,
+      "roads": 2,
+      "areas": 0,
+      "points": 0,
+      "bytes": 117
+    },
+    {
+      "i": 1,
+      "j": -4,
+      "buildings": 19,
+      "roads": 35,
+      "areas": 3,
+      "points": 3,
+      "bytes": 3109
+    },
+    {
+      "i": 1,
+      "j": -3,
+      "buildings": 12,
+      "roads": 17,
+      "areas": 15,
+      "points": 5,
+      "bytes": 2714
+    },
+    {
+      "i": 1,
+      "j": -2,
+      "buildings": 17,
+      "roads": 34,
+      "areas": 9,
+      "points": 14,
+      "bytes": 3464
+    },
+    {
+      "i": 1,
+      "j": -1,
+      "buildings": 9,
+      "roads": 25,
+      "areas": 9,
+      "points": 0,
+      "bytes": 2165
+    },
+    {
+      "i": 1,
+      "j": 0,
+      "buildings": 28,
+      "roads": 21,
+      "areas": 4,
+      "points": 0,
+      "bytes": 3458
+    },
+    {
+      "i": 1,
+      "j": 1,
+      "buildings": 61,
+      "roads": 66,
+      "areas": 4,
+      "points": 16,
+      "bytes": 7318
+    },
+    {
+      "i": 1,
+      "j": 2,
+      "buildings": 4,
+      "roads": 7,
+      "areas": 0,
+      "points": 9,
+      "bytes": 784
+    },
+    {
+      "i": 2,
+      "j": -5,
+      "buildings": 3,
+      "roads": 6,
+      "areas": 3,
+      "points": 0,
+      "bytes": 676
+    },
+    {
+      "i": 2,
+      "j": -4,
+      "buildings": 4,
+      "roads": 46,
+      "areas": 9,
+      "points": 20,
+      "bytes": 3549
+    },
+    {
+      "i": 2,
+      "j": -3,
+      "buildings": 20,
+      "roads": 48,
+      "areas": 22,
+      "points": 11,
+      "bytes": 5001
+    },
+    {
+      "i": 2,
+      "j": -2,
+      "buildings": 7,
+      "roads": 12,
+      "areas": 8,
+      "points": 0,
+      "bytes": 1601
+    },
+    {
+      "i": 2,
+      "j": -1,
+      "buildings": 5,
+      "roads": 4,
+      "areas": 4,
+      "points": 6,
+      "bytes": 949
+    },
+    {
+      "i": 2,
+      "j": 0,
+      "buildings": 6,
+      "roads": 8,
+      "areas": 1,
+      "points": 12,
+      "bytes": 1224
+    },
+    {
+      "i": 2,
+      "j": 1,
+      "buildings": 0,
+      "roads": 7,
+      "areas": 0,
+      "points": 3,
+      "bytes": 445
+    },
+    {
+      "i": 3,
+      "j": -3,
+      "buildings": 2,
+      "roads": 5,
+      "areas": 0,
+      "points": 4,
+      "bytes": 571
+    },
+    {
+      "i": 3,
+      "j": -2,
+      "buildings": 1,
+      "roads": 3,
+      "areas": 0,
+      "points": 2,
+      "bytes": 321
+    },
+    {
+      "i": 3,
+      "j": -1,
+      "buildings": 0,
+      "roads": 3,
+      "areas": 0,
+      "points": 3,
+      "bytes": 250
+    }
+  ],
+  "source": {
+    "osm_base": "2026-12-14T10:07:51Z",
+    "snapshot": "historical_peninsula.osm.json.gz"
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "stats": {
+    "buildings": 30911,
+    "roads": 6496,
+    "chunks": 319,
+    "areas": {
+      "park": 504,
+      "square": 29,
+      "cemetery": 21,
+      "water": 14
+    },
+    "points": {
+      "tree": 436,
+      "lamp": 5,
+      "bench": 140,
+      "crossing": 290
+    },
+    "forms": {
+      "mosque": 344,
+      "church": 47,
+      "canopy": 29,
+      "synagogue": 2,
+      "ruins": 5
+    },
+    "dropped": {
+      "unresolved": 1,
+      "outside_bbox": 159,
+      "outside_mask": 13618,
+      "too_small": 15,
+      "degenerate": 0,
+      "oversize": 1
+    },
+    "self_intersecting": 0,
+    "height_source": {
+      "height": 53,
+      "levels": 188,
+      "default": 30670
+    },
+    "categories": {
+      "residential": 579,
+      "commercial": 77,
+      "office": 24,
+      "retail": 71,
+      "hotel": 109,
+      "religious": 391,
+      "historic": 189,
+      "public": 182,
+      "industrial": 7,
+      "other": 29282
+    },
+    "vertices_in": 237412,
+    "vertices_out": 154937,
+    "max_buildings_per_chunk": 401,
+    "max_footprint_vertices_per_chunk": 2035
+  },
+  "lod": {
+    "tile_chunks": 4,
+    "tiles": [
+      {
+        "i": -1,
+        "j": -1,
+        "buildings": 1684,
+        "dropped": 79,
+        "triangles": 18663,
+        "bytes": 46675
+      },
+      {
+        "i": -1,
+        "j": -2,
+        "buildings": 85,
+        "dropped": 6,
+        "triangles": 1019,
+        "bytes": 3085
+      },
+      {
+        "i": -1,
+        "j": 0,
+        "buildings": 1544,
+        "dropped": 30,
+        "triangles": 16097,
+        "bytes": 42122
+      },
+      {
+        "i": -2,
+        "j": -1,
+        "buildings": 1073,
+        "dropped": 20,
+        "triangles": 12118,
+        "bytes": 31392
+      },
+      {
+        "i": -2,
+        "j": -2,
+        "buildings": 1551,
+        "dropped": 95,
+        "triangles": 16096,
+        "bytes": 42074
+      },
+      {
+        "i": -2,
+        "j": -3,
+        "buildings": 219,
+        "dropped": 50,
+        "triangles": 2265,
+        "bytes": 6011
+      },
+      {
+        "i": -2,
+        "j": 0,
+        "buildings": 1778,
+        "dropped": 174,
+        "triangles": 18202,
+        "bytes": 47321
+      },
+      {
+        "i": -3,
+        "j": -1,
+        "buildings": 1752,
+        "dropped": 15,
+        "triangles": 18221,
+        "bytes": 47662
+      },
+      {
+        "i": -3,
+        "j": -2,
+        "buildings": 1942,
+        "dropped": 1028,
+        "triangles": 20070,
+        "bytes": 52006
+      },
+      {
+        "i": -3,
+        "j": -3,
+        "buildings": 1942,
+        "dropped": 963,
+        "triangles": 20116,
+        "bytes": 52280
+      },
+      {
+        "i": -3,
+        "j": -4,
+        "buildings": 374,
+        "dropped": 77,
+        "triangles": 3851,
+        "bytes": 10315
+      },
+      {
+        "i": -3,
+        "j": 0,
+        "buildings": 915,
+        "dropped": 25,
+        "triangles": 9689,
+        "bytes": 25580
+      },
+      {
+        "i": -3,
+        "j": 1,
+        "buildings": 1,
+        "dropped": 0,
+        "triangles": 51,
+        "bytes": 324
+      },
+      {
+        "i": -4,
+        "j": -1,
+        "buildings": 1917,
+        "dropped": 133,
+        "triangles": 20195,
+        "bytes": 52716
+      },
+      {
+        "i": -4,
+        "j": -2,
+        "buildings": 1931,
+        "dropped": 114,
+        "triangles": 20032,
+        "bytes": 51498
+      },
+      {
+        "i": -4,
+        "j": -3,
+        "buildings": 1597,
+        "dropped": 107,
+        "triangles": 16449,
+        "bytes": 43019
+      },
+      {
+        "i": -4,
+        "j": -4,
+        "buildings": 318,
+        "dropped": 57,
+        "triangles": 3317,
+        "bytes": 8756
+      },
+      {
+        "i": -4,
+        "j": 0,
+        "buildings": 1668,
+        "dropped": 21,
+        "triangles": 17440,
+        "bytes": 45423
+      },
+      {
+        "i": -4,
+        "j": 1,
+        "buildings": 162,
+        "dropped": 1,
+        "triangles": 1692,
+        "bytes": 4707
+      },
+      {
+        "i": -5,
+        "j": -1,
+        "buildings": 1701,
+        "dropped": 18,
+        "triangles": 17626,
+        "bytes": 46166
+      },
+      {
+        "i": -5,
+        "j": -2,
+        "buildings": 376,
+        "dropped": 3,
+        "triangles": 4088,
+        "bytes": 10889
+      },
+      {
+        "i": -5,
+        "j": -3,
+        "buildings": 0,
+        "dropped": 0,
+        "triangles": 8,
+        "bytes": 108
+      },
+      {
+        "i": -5,
+        "j": 0,
+        "buildings": 1520,
+        "dropped": 5,
+        "triangles": 15790,
+        "bytes": 41311
+      },
+      {
+        "i": -5,
+        "j": 1,
+        "buildings": 1170,
+        "dropped": 7,
+        "triangles": 11987,
+        "bytes": 31433
+      },
+      {
+        "i": -6,
+        "j": -1,
+        "buildings": 0,
+        "dropped": 0,
+        "triangles": 0,
+        "bytes": 23
+      },
+      {
+        "i": 0,
+        "j": -1,
+        "buildings": 220,
+        "dropped": 8,
+        "triangles": 2797,
+        "bytes": 8409
+      },
+      {
+        "i": 0,
+        "j": -2,
+        "buildings": 3,
+        "dropped": 0,
+        "triangles": 44,
+        "bytes": 204
+      },
+      {
+        "i": 0,
+        "j": 0,
+        "buildings": 430,
+        "dropped": 2,
+        "triangles": 4544,
+        "bytes": 11836
+      }
+    ]
+  }
+}

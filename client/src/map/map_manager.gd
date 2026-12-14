@@ -10,7 +10,7 @@ extends Node3D
 
 signal region_loaded(manifest: Dictionary)
 
-@export var region_id: String = "historical_peninsula_poc"
+@export var region_id: String = "historical_peninsula"
 ## Node whose global position is the streaming focus (usually the camera rig).
 @export var focus_node: Node3D
 @export var load_radius_m: float = 900.0
