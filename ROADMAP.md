@@ -244,6 +244,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Workflows: `Backend deploy` (on push to main touching `server/`: migrations with the Supabase CLI, deploy the `api` function, smoke test `/v1/health`) and `Backend import` (manual: export + import + curation for a region).
 - **Needs Kaan:** the Supabase project and the secrets/variables in §14.10.
 - **Checkpoint:** Kaan runs `Backend import` once; I check the live numbers and the health endpoint.
+- **Pulled forward (14 Dec, with 3.3/3.4)** to test Kaan's secrets early: `.github/workflows/backend-deploy.yml` (push to main touching `server/` or manual: `supabase db push --db-url` over the IPv4 session pooler, `supabase functions deploy api --use-api`, smoke test of `/v1/health`) and `backend-import.yml` (manual, region input: build export → `node import.ts`). `connect()` turns TLS on for Supabase hosts. Curation (3.5) and the endpoints (3.6) deploy through the same workflow when they land.
 
 ### 3.8 Client sign-in
 - `AuthService` (anonymous sign-in, token refresh, saved session), `ApiClient`, "Hesap" sheet with email + code linking; CI writes `SUPABASE_URL` + publishable key into the build.

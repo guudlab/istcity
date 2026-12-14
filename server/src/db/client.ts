@@ -15,7 +15,17 @@ export type Tx = postgres.TransactionSql;
  * (the URL Edge Functions get) does not support prepared statements.
  */
 export function connect(url: string, opts: { max?: number } = {}): Sql {
-  return postgres(url, { prepare: false, max: opts.max ?? 3, idle_timeout: 20, connect_timeout: 10, onnotice: () => {} });
+  return postgres(url, { prepare: false, max: opts.max ?? 3, idle_timeout: 20, connect_timeout: 10, onnotice: () => {}, ssl: sslFor(url) });
+}
+
+/**
+ * TLS mode for a connection URL: an explicit `sslmode` wins; Supabase hosts
+ * always get TLS; anything else (local or CI PostGIS) connects without it.
+ */
+export function sslFor(url: string): "require" | false | undefined {
+  const u = new URL(url);
+  if (u.searchParams.has("sslmode")) return undefined;
+  return /\.supabase\.(co|com)$/.test(u.hostname) ? "require" : false;
 }
 
 /** Runs `fn` in a transaction as `icitylive_api`; commits on success. */

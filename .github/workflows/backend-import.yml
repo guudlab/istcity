@@ -1,0 +1,53 @@
+name: Backend import
+
+# Builds the building export for a region from the committed OSM snapshot and
+# imports it into the Supabase database: snapshot, buildings, mahalleler and
+# property identity (architecture §14.4–14.5). Run it by hand after a new
+# snapshot or a pipeline change: Actions → Backend import → Run workflow.
+# Importing the same data twice changes nothing. Needs the SUPABASE_DB_URL secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Region id (tools/osm-pipeline/regions/<id>.json)
+        required: true
+        default: historical_peninsula
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check region and configuration
+        env:
+          INPUT_REGION: ${{ inputs.region }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          case "$INPUT_REGION" in *[!a-z0-9_]*|"") echo "::error::invalid region id"; exit 1;; esac
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::missing secret SUPABASE_DB_URL (§14.10)"; exit 1; }
+      - name: Build the export
+        working-directory: tools/osm-pipeline
+        env:
+          INPUT_REGION: ${{ inputs.region }}
+        run: node build.ts --region "$INPUT_REGION" --export-buildings --out /tmp/map
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci --ignore-scripts
+      - name: Import
+        working-directory: server
+        env:
+          INPUT_REGION: ${{ inputs.region }}
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node import.ts "../tools/osm-pipeline/out/$INPUT_REGION.buildings.ndjson.gz"
