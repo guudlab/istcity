@@ -65,8 +65,8 @@ Explore → select a building → see its info → buy (server-validated) → op
 
 ## 8. Open questions (for Kaan)
 1. ~~Which categories are purchasable?~~ Decided (§3). Still open: could landmarks be "sponsorable"?
-2. Exact pricing formula (inputs decided in §3: frontage, landmark proximity, footprint area) and whether the market is dynamic.
-3. Currency design: single soft currency, or soft + premium? Any real-money purchases? (Needs legal review, see architecture R12.)
+2. Exact pricing formula (inputs decided in §3: frontage, landmark proximity, footprint area) and whether the market is dynamic. **Proposed for Phase 4 (architecture §15.2):** 100 Akçe per m² of footprint (40–1 500 m²) × up to 1.5 for main-street frontage × up to 1.5 for landmark proximity × zone factor; static prices, no dynamic market yet.
+3. Currency design: single soft currency, or soft + premium? Any real-money purchases? (Needs legal review, see architecture R12.) **Proposed for Phase 4 (§15.1):** one soft currency, Akçe, 50 000 starting grant; no premium currency and no real money yet ("Lale" reserved).
 4. ~~Split buildings into flats?~~ Decided (§3): one building is one property; units are upgrades.
-5. Offline income cap (e.g. 8 h) and how active play boosts it.
+5. Offline income cap (e.g. 8 h) and how active play boosts it. **Proposed for Phase 4 (§15.3):** 0.5 % of the price per hour (by category), 8 h cap, collected with "Topla"; active boosts come with businesses (Phase 5).
 6. Language: Turkish + English from day one?

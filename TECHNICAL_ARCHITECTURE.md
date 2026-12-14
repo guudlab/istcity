@@ -1,6 +1,6 @@
 # iCityLive — Technical Architecture
 
-Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026; §15 Phase 4 proposed 14 Dec 2026** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -234,7 +234,7 @@ camera_focus_requested(world_aabb: AABB)
 - CI (as built): GitHub Actions runs pipeline tests (plus a check that committed map data matches a rebuild) and headless GUT on every push and PR, and builds an unsigned iOS `.ipa`. Phase 1 ends with 79 GUT tests and 35 pipeline tests.
 - Off-screen render checks: `xvfb-run` + `--rendering-driver opengl3` in the cloud container (`docs/RENDERING_NOTES.md`).
 
-## 9. Future backend interfaces (documented only; not implemented in Phase 1)
+## 9. Future backend interfaces (Phase 1 sketch; superseded by §14 and §15)
 
 Authentication: Supabase Auth issues a JWT; the client sends `Authorization: Bearer <jwt>`; the **TypeScript backend verifies it** and is the only writer to the game database. The client never talks to PostGIS directly.
 
@@ -512,3 +512,95 @@ Everything up to step 3.6 is built and tested against a local/CI PostGIS without
 - **Anonymous accounts** are lost on reinstall unless linked by email: the Hesap sheet says so.
 - **Edge Function limits** (CPU time per request, cold starts): endpoints are single indexed queries; if limits bite, the same code moves to a Node host (§14.1).
 - **Abuse:** no writes in Phase 3; rate limits and request signing come with purchases in Phase 4.
+
+## 15. Phase 4 architecture: ownership and economy core (proposed 14 Dec 2026, awaiting Kaan's approval)
+
+Goal (ROADMAP Phase 4): a player can **buy** a for-sale building with the soft currency **Akçe**, owns it alone, earns **income** that keeps accruing while the app is closed (up to a cap) and brings it in with **"Topla"**. The server is the only writer of money and ownership; every change is atomic, idempotent and recorded in a double-entry ledger. Builds on §14 (same Supabase project, same `api` Edge Function, same `icitylive_api` role). Replaces the sketch in §9.
+
+**Out of scope for Phase 4:** businesses, upgrades and active income (Phase 5); player-to-player sales, trading, visits (Phase 6); selling back to the game; real-money purchases and a premium currency (needs legal review, R12); dynamic market prices.
+
+### 15.1 Currency (GDD §8.3, proposal)
+- **One soft currency, Akçe**, stored as a whole number (`bigint`, no fractions, no floats anywhere in money code). Shown with thousands separators ("12.500 Akçe").
+- **No premium currency and no real money in Phase 4.** "Lale" stays a reserved name; adding it later is a second wallet row and a second account type, nothing in this design blocks it.
+- **Starting grant:** every player gets **50 000 Akçe** once, on the first `/v1/me`, as a ledger transaction with a fixed idempotency key (`starting_grant`). Enough for two or three ordinary buildings, so the first purchase happens in the first minute.
+
+### 15.2 Price formula (GDD §8.2, proposal; inputs decided by Kaan in GDD §3)
+List price of a for-sale property, computed by the server from the facts already in `map.buildings`:
+```
+size      = clamp(area_m2, 40, 1500)
+frontage  = 1 + 0.5 × min(frontage_m or 0, 30) / 30                 → 1.00 … 1.50 (main-street frontage)
+landmark  = 1 + 0.5 × clamp((300 − landmark_dist_m) / 270, 0, 1)   → 1.00 … 1.50 (closer = dearer, full bonus from 30 m)
+zone      = zone.price_factor (zones.json, default 1.0)
+price     = round_3_significant(100 × size × frontage × landmark × zone)    [Akçe]
+```
+- Examples: a 120 m² back-street house ≈ 12 000; a 150 m² house with 30 m of main-street frontage 100 m from Ayasofya ≈ 15 000 × 1.5 × 1.37 ≈ 30 800; a 1 500 m² hotel on Divanyolu next to a mosque ≈ 338 000.
+- **Static in Phase 4:** prices are recomputed only when curation runs (import or config change), stored with the curation run, and quoted to the client. A purchase must send the price it showed (`expected_price`); if the server's price differs, it answers `409 price_changed` with the new price.
+- Height is not an input (GDD §3 names frontage, landmark proximity and footprint); floors arrive as upgrades in Phase 5.
+- All constants live in **`server/economy/config.json`** (versioned, reviewed in PRs, `economy_version` stored on every price and ledger row), so Kaan tunes numbers without code changes.
+
+### 15.3 Income and "Topla" (GDD §8.5, proposal)
+- Each owned property earns **`income_per_hour = round(price × 0.005 × category_factor)`** Akçe (0.5 % of its price per hour → it pays for itself in about 8 days of accrual). `category_factor`: hotel 1.2, commercial/retail 1.1, office 1.0, residential 0.9, other 0.8 (config).
+- Income **accrues by server time** from `last_collected_at`, capped at **8 hours** per property ("depo doldu"). The client never sends a time or an amount.
+- **"Topla"** collects all owned properties in one call: for each, `earned = floor(rate × min(now − last_collected_at, cap) / 1 h)`, one ledger transaction for the total, `last_collected_at = now` for every property collected. A collect with nothing earned is a no-op.
+- The client shows the pending amount ticking up locally from the rates the server sent (display only) and replaces it with the server's numbers after every call.
+- Active boosts, upkeep and other sinks come with businesses in Phase 5; until then purchases are the only sink (noted in §15.9).
+
+### 15.4 Data model (new migration, schema `game`)
+| Table | Purpose / main columns |
+|---|---|
+| `game.property_prices` | `property_id`, `curation_run`, `price`, `income_per_hour`, `economy_version`; written by curation for `for_sale` properties (and kept for owned ones) |
+| `game.ownership` | `property_id` **PK** (one owner, enforced by the database), `owner_id` → `game.players`, `acquired_at`, `price_paid`, `purchase_tx`, `income_per_hour`, `last_collected_at` |
+| `game.wallets` | `user_id` PK, `balance bigint check (balance >= 0)`, `updated_at`; a cache of the ledger, updated in the same transaction |
+| `game.ledger_tx` | `tx_id uuid`, `user_id`, `kind` (`grant` / `purchase` / `income` / `admin`), `idempotency_key`, `request jsonb`, `result jsonb`, `created_at`, `economy_version`; **unique (`user_id`, `idempotency_key`)** |
+| `game.ledger_postings` | `tx_id`, `account` (`player:<uuid>`, `system:grants`, `system:sales`, `system:income`), `amount bigint`; the postings of a transaction always sum to 0 (checked by a deferred constraint trigger) |
+| `game.ownership_events` | append-only audit: `property_id`, `owner_id`, `event` (`acquired`, `retired_review`), `tx_id`, `at` |
+
+- Ownership references **`property_id` only** (§14.5). A re-import that retires an owned property puts it on a manual-review list (`ownership_events.retired_review`) instead of removing it; curation never changes the listing of an owned property (it shows as `owned`).
+- **Write path through database functions only:** `game.grant_starting(user)`, `game.purchase(user, property, expected_price, key)`, `game.collect(user, key)` are `security definer` PL/pgSQL functions owned by a dedicated role. `icitylive_api` gets `execute` on them and **no** insert/update/delete on wallets, ledger or ownership. So even a bug in the TypeScript layer cannot write a balance directly, and each operation is one round trip through the transaction pooler. RLS stays on with no policies; `anon`/`authenticated` still reach nothing.
+
+### 15.5 Purchase (atomic and idempotent)
+`game.purchase` in one transaction:
+1. If a `ledger_tx` with this (`user_id`, `idempotency_key`) exists, return its stored `result` (a retried request never charges twice; same key with a different property → `409 idempotency_conflict`).
+2. Lock the buyer's wallet row (`select … for update`), so one player's requests run one after another.
+3. The property must be `for_sale` in the current curation run, in an `open` zone and not retired → else `409 not_for_sale`.
+4. Current price ≠ `expected_price` → `409 price_changed` (with the price).
+5. Balance < price → `402 insufficient_funds`.
+6. `insert into game.ownership … on conflict (property_id) do nothing`; no row inserted → `409 already_owned` (two buyers at once: exactly one wins, the other pays nothing).
+7. Postings `player:<uid> −price`, `system:sales +price`; wallet update; ownership event; store and return `result` = `{property, wallet}`.
+- Failures that happen before step 6 are not recorded as transactions, so the player can retry the same key after topping up.
+- Limits: at most **20 owned properties per player** in Phase 4 (config; keeps early players from buying a whole mahalle) → `409 limit_reached`.
+
+### 15.6 API additions (`/v1`, all need the bearer token)
+```
+GET  /v1/me                                 + {wallet: {balance}} ; first call creates the player and the starting grant
+GET  /v1/me/wallet                          → {balance, pending, cap_hours, income_per_hour, full_at, properties: n}
+GET  /v1/me/properties                      → [{property_id, building_id, region, chunk, price_paid, income_per_hour, pending, full_at}]
+POST /v1/properties/{property_id}/purchase  body {expected_price, idempotency_key}
+     → 200 {property, wallet} | 402 insufficient_funds | 409 price_changed | already_owned | not_for_sale | limit_reached | idempotency_conflict
+POST /v1/me/collect                         body {idempotency_key} → 200 {collected, wallet}
+```
+- `PropertyInfo` gains `price` (number when for sale, else null), `income_per_hour`, and `owner` = `{is_me: bool}` or null (no names: `display_name` stays null until Phase 6).
+- Chunk overlays add `listing: "owned"` with `mine: true|false`; the overlay ETag adds the chunk's latest ownership change, so a purchase shows up on the next tap/refresh.
+- **Idempotency keys** are UUIDs made by the client per user action and reused on retry.
+- **Rate limit:** at most 30 write calls per player per minute, counted in the write functions (`game.rate_counters`) → `429 rate_limited`. Request signing is not needed: every write is tied to the verified JWT and checked by the server.
+
+### 15.7 Client
+- **`WalletService`** (`RefCounted` + `ApiClient`): balance, pending, rates; refreshes on launch, on resume from background and after each write; ticks the pending number locally for display only.
+- **HUD top bar** (portrait, final-mockup style): Akçe balance and a **"Topla"** button with the pending amount (disabled when 0; a full store shows "Dolu").
+- **Panel:** price and hourly income for `for_sale` buildings; **"Satın al"** enabled only when signed in, online and for sale; a confirm sheet ("12.500 Akçe ile satın al?"); results mapped to Turkish messages (yetersiz bakiye, fiyat değişti → show new price, başkası aldı). Owned: "Sahibi: Sen", hourly income, pending; someone else's: "Sahibi: bir oyuncu".
+- **"Mülklerim"** sheet: list of owned buildings with income and "Odakla".
+- **Map:** owned buildings get their own marker colour next to the for-sale tint (§14, PR 45): mine and others' differ.
+- Offline or not configured: everything economic is hidden or disabled with "sunucuya bağlı değil"; no cached balance is ever presented as current.
+
+### 15.8 Testing
+- **Pure (node:test):** price and income formulas (examples above, clamps, rounding), collect maths at the cap, config validation.
+- **PostGIS integration:** purchase happy path; `price_changed`, `insufficient_funds`, `not_for_sale`, `limit_reached`; **two concurrent buyers → one owner, one charge**; **same key twice (also concurrently) → one charge, same result**; concurrent collects → paid once; every transaction's postings sum to 0; wallet = sum of postings for every player; `icitylive_api` cannot update wallets/ownership directly; `anon`/`authenticated` reach nothing; re-import keeps owners and flags retired owned properties.
+- **Client (GUT):** wallet parsing and local tick, panel states for each listing/owner/error, idempotency key reused on retry (with `MockHttpTransport`).
+- **Live check:** after deploy, a scripted purchase + collect on a test account against the real project, then the ledger check query.
+
+### 15.9 Risks
+- **Inflation:** income is the only faucet besides the grant, purchases the only sink; with a fixed building supply, money piles up. Fine for a test group; Phase 5 adds upkeep and upgrades as sinks. Numbers are config so they can be tuned after the first players.
+- **Grant farming** with new anonymous accounts: harmless while nothing can be transferred between players; Phase 6 trading needs linked accounts.
+- **Clock:** only database time (`now()`) is used; the client clock never matters.
+- **Changing config** changes prices of unsold buildings only; owned buildings keep their `price_paid`; `income_per_hour` is fixed at purchase in Phase 4 (simple and predictable for players).
+- **Free plan:** writes are tiny; the 7-day pause risk stays as in §14.11.

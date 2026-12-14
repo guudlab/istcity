@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan proposed 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -282,3 +282,64 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Approval of this plan, the hosting choice (§14.1) and the `postgres` dependency.
 - From step 3.7: the Supabase project, secrets and variables (architecture §14.10).
 - Decisions that can wait until Phase 4 but shape it: price formula and currency (GDD §8).
+
+---
+
+## Phase 4 — Detailed implementation plan (proposed 14 Dec 2026, awaiting Kaan's approval)
+
+**Goal:** buy a building with Akçe, own it alone, earn income while the app is closed (8 h cap) and collect it with "Topla". Server-authoritative, atomic, idempotent, double-entry ledger. Architecture: `TECHNICAL_ARCHITECTURE.md` §15. No businesses, trading, selling back, premium currency or real money (Phases 5–7).
+
+One step per PR, each with code + tests + doc update. I stop and report after steps 4.1 (price distribution), 4.4 (live purchase on the real project) and 4.8. Steps 4.1–4.4 need nothing from Kaan except this approval; deploys run through the existing `Backend deploy` workflow.
+
+### 4.0 Phase 4 plan
+- This section, architecture §15, GDD §8 proposals.
+- **Done when:** Kaan approves (or changes) the plan and the economy numbers: one currency Akçe, 50 000 starting grant, 100 Akçe/m² with frontage and landmark factors, 0.5 %/h income, 8 h cap, 20 properties per player.
+
+### 4.1 Economy config and formulas
+- `server/economy/config.json` (versioned), `server/src/economy/price.ts`, `income.ts` (pure, integer maths); `zones.json` gains `price_factor`.
+- **Tests:** formula examples from §15.2/§15.3, clamps, rounding, config validation.
+- **Checkpoint:** price and income distribution for the 1 172 for-sale Sultanahmet buildings (min/median/max, per mahalle), so Kaan can adjust numbers before anything is stored.
+
+### 4.2 Wallet, ledger and ownership schema
+- Migration with the tables and write functions of §15.4/§15.5 (`grant_starting`, `purchase`, `collect`), the zero-sum constraint trigger, grants (API role: execute only), rate counters.
+- **Tests (PostGIS):** every case in §15.8, including concurrent buyers, concurrent identical keys and concurrent collects; ledger and wallet invariants; RLS and grant lock-down.
+
+### 4.3 Prices in curation
+- Curation run writes `game.property_prices`; owned properties keep `owned`; re-import flags retired owned properties for review.
+- **Tests:** prices written per run, owned listing survives a re-run and a re-import, review list.
+
+### 4.4 Economy API
+- `/v1/me` (+ grant), `/v1/me/wallet`, `/v1/me/properties`, `POST …/purchase`, `POST /v1/me/collect`; `PropertyInfo.price/income/owner`; overlay `owned` + ETag; error mapping.
+- **Tests:** each endpoint through the Node entry against PostGIS, including retries with the same key.
+- **Checkpoint:** deployed; a scripted purchase + collect on a test account against the live project, ledger check clean.
+
+### 4.5 Wallet in the client
+- `WalletService`, HUD top bar with Akçe balance and "Topla" (pending, "Dolu"), refresh on launch/resume/after writes.
+- **Tests:** parsing, local tick, refresh triggers, offline state.
+
+### 4.6 Buying in the panel
+- Price and income lines, enabled "Satın al", confirm sheet, error messages, owner lines; idempotency key kept across retries.
+- **Tests:** panel state per listing/owner, each error, retry reuses the key.
+
+### 4.7 "Mülklerim" and owned markers
+- Owned-properties sheet with income and "Odakla"; map markers for mine vs others' next to the for-sale tint.
+- **Tests:** list mapping, marker sets update after a purchase.
+
+### 4.8 Wrap-up
+- Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 4, ledger check script for admins, iPhone test from `ios-latest` (buy, close the app, come back, Topla).
+- **Checkpoint: Phase 4 go/no-go review.**
+
+### Phase 4 Definition of Done
+| # | Item |
+|---|---|
+| 1 | A player buys a for-sale building on the iPhone; it is theirs alone and shows as theirs on the map |
+| 2 | Purchases are atomic and idempotent: concurrent buyers and retried requests tested, never a double charge or two owners |
+| 3 | Every Akçe movement is a zero-sum ledger transaction; wallets equal their ledger sums |
+| 4 | Offline income accrues by server time up to the cap and "Topla" collects it once |
+| 5 | No client write path except the documented endpoints; the API role cannot write money tables directly; RLS lock-down tested |
+| 6 | Economy numbers live in config, not code |
+| 7 | All tests green in CI; docs updated to as-built |
+
+### What Kaan needs to provide for Phase 4
+- Approval of this plan and the economy numbers in 4.0 (or the numbers you want instead).
+- An iPhone test at the end (4.8). Nothing new on Supabase: the existing project, secrets and workflows are enough.
