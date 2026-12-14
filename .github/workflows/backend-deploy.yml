@@ -1,0 +1,58 @@
+name: Backend deploy
+
+# Applies database migrations and deploys the `api` Edge Function to the
+# Supabase project (architecture §14.1, ROADMAP 3.7). Runs on every push to main
+# that touches server/ or this file, or by hand (Actions → Backend deploy → Run workflow).
+# Needs repo secrets SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_URL
+# and the repo variable SUPABASE_URL (§14.10). Nothing secret is printed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/backend-deploy.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configuration
+        run: |
+          missing=""
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_URL SUPABASE_URL; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::missing secrets/variables:$missing (TECHNICAL_ARCHITECTURE.md §14.10)"; exit 1; fi
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply migrations
+        working-directory: server
+        # Session pooler URL: IPv4, works from GitHub runners.
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+      - name: Deploy the api function
+        working-directory: server
+        run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --use-api
+      - name: Smoke test /v1/health
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$SUPABASE_URL/functions/v1/api/v1/health" || true)
+            if [ "$code" = "200" ]; then cat /tmp/health.json; echo; exit 0; fi
+            echo "health returned $code, retrying"; sleep 10
+          done
+          cat /tmp/health.json || true
+          exit 1

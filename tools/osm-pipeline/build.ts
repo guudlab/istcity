@@ -1,11 +1,12 @@
 /**
  * Builds Godot map chunks for a region from its committed raw snapshot.
  *
- * Usage: node build.ts --region historical_peninsula_poc [--out ../../client/data/map]
+ * Usage: node build.ts --region historical_peninsula_poc [--out ../../client/data/map] [--export-buildings]
+ * --export-buildings also writes out/<region>.buildings.ndjson.gz for the server import (src/export.ts, architecture §14.4).
  * Output: <out>/<region>/manifest.json and <out>/<region>/chunks/<i>_<j>.bin (format: src/binary.ts)
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildRegion, type RegionConfig } from "./src/pipeline.ts";
@@ -15,6 +16,7 @@ import { parseLandmarks } from "./src/landmarks.ts";
 import { parseFloorCsv } from "./src/districts.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
 import { buildContext, regionRect, CONTEXT_TILE_CHUNKS } from "./src/context.ts";
+import { exportBuildings, extractMahalleler } from "./src/export.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -103,6 +105,15 @@ console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length}
 // Landmarks inside the bbox whose id is not in the data: an OSM edit changed the id.
 const missing = Object.keys(landmarks).filter((id) => !manifest.stats.landmarks.includes(id));
 if (missing.length) console.warn(`  landmarks not found (fine if outside this region): ${missing.join(", ")}`);
+if (args.includes("--export-buildings")) {
+  const lines = exportBuildings(chunks, cfg, extractMahalleler(raw), { snapshot, osm_timestamp: manifest.source.osm_base });
+  mkdirSync(join(here, "out"), { recursive: true });
+  const outFile = join(here, "out", `${region}.buildings.ndjson.gz`);
+  const gz = gzipSync(lines.join("\n") + "\n", { level: 9 });
+  writeFileSync(outFile, gz);
+  const head = JSON.parse(lines[0]) as { buildings: number; mahalleler: number };
+  console.log(`  export: ${outFile} (${head.buildings} buildings, ${head.mahalleler} mahalleler, ${(gz.length / 1024).toFixed(0)} KiB)`);
+}
 const problems = checkBudgets(manifest, bytes);
 for (const p of problems) console.warn(`  BUDGET: ${p}`);
 process.exit(problems.length ? 1 : 0);

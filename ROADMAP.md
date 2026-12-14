@@ -221,13 +221,15 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Tests:** migrations apply cleanly; `anon`/`authenticated` cannot read or write any table.
 - **As built:** `server/supabase/migrations/20261214120000_phase3_schema.sql`: PostGIS in `extensions`, `map.snapshots` (one current per region, content hash), `map.mahalleler`, `map.buildings` (GiST on geometry, index per chunk and mahalle), `game.properties`, `game.property_buildings`, `game.zones` (share check < 0.5), `game.curation_runs`, `game.property_curation`, `game.curation_overrides`, `game.players` (FK to `auth.users`). RLS on every table; all privileges revoked from `public`/`anon`/`authenticated` (schemas, tables, sequences, defaults). Role `icitylive_api` (no login): select on both schemas through `api_read` policies, insert + update of `last_seen_at` on `game.players` only; the API runs each request in a transaction with `set local role icitylive_api` (`src/db/client.ts`, `asApi`). Driver `postgres` 4.3.0 (zero dependencies, pinned; Deno via `npm:` in the function's `deno.json`). Tests run against a real PostGIS (`test/db/pg.ts` makes a fresh database per file; `test/db/supabase_base.sql` is a test-only stand-in for Supabase's built-in roles and `auth.users`); CI has a `postgis/postgis:17-3.5` service. 5 integration tests (20 in total).
 
-### 3.3 Building export and import
+### 3.3 Building export and import: ✅ done
 - Pipeline `--export-buildings` (WGS84 ndjson, same ids and facts as chunks); `server/import.ts` loads snapshot, buildings and mahalleler; idempotent.
 - **Tests:** export format and id parity with chunks (pipeline); import of a fixture into PostGIS, re-import is a no-op (server).
+- **As built:** pipeline `src/export.ts` (pure) + `node build.ts --region <id> --export-buildings` → `out/<id>.buildings.ndjson.gz` (gitignored): header, 118 mahalle outlines (OSM admin_level 8, key = `normName`), one line per building with WGS84 polygon (7 decimals), centroid, area, category, use, frontage, landmark distance, height, eligibility, mahalle and chunk. Peninsula: 30 911 buildings, only 3 outside every mahalle, 1.7 MB. Server `src/import/parse.ts` (strict validation with line numbers, SHA-256 content hash) and `src/import/load.ts` (one transaction, batches of 1000 through `jsonb_to_recordset` + `ST_GeomFromGeoJSON`, new snapshot becomes current, same content → no-op), CLI `server/import.ts`. Whole peninsula into a local PostGIS: 0.9 s, 12 MB, 0 invalid geometries; re-import 58 ms. 3 pipeline + 4 server tests (the server integration test builds its fixture with the real pipeline code, so ids match the chunks).
 
-### 3.4 Stable property ids
+### 3.4 Stable property ids: ✅ done
 - `property_id` creation and the re-import matching rules (§14.5); retired properties kept; import report.
 - **Tests:** synthetic unchanged / redrawn-with-new-id / split / merge / demolished / new cases, pure and against PostGIS.
+- **As built:** `server/src/identity/match.ts` (pure rules of §14.5; a same-spot replacement with low IoU retires as `demolished`) and `apply.ts` (runs in the import transaction: previous links + PostGIS overlaps → links, new properties with server-made UUIDs, retirements; identical footprints skip the geometry maths; idempotent). **Every building gets a property** (not only eligible ones), so the API can answer for any tapped building; curation decides the listing. Import statistics are refreshed (`analyze`) before matching. Whole peninsula locally: first import 2.2 s (30 911 new properties), re-import of a new snapshot 3.4 s (30 911 kept by id). 11 pure + 1 PostGIS test.
 
 ### 3.5 Curation
 - Zones (first zone "Sultanahmet", the rest closed), exclusion rules, per-mahalle scoring and `target_share` (35 % proposed), `overrides.csv`, per-mahalle report.
@@ -242,6 +244,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Workflows: `Backend deploy` (on push to main touching `server/`: migrations with the Supabase CLI, deploy the `api` function, smoke test `/v1/health`) and `Backend import` (manual: export + import + curation for a region).
 - **Needs Kaan:** the Supabase project and the secrets/variables in §14.10.
 - **Checkpoint:** Kaan runs `Backend import` once; I check the live numbers and the health endpoint.
+- **Pulled forward (14 Dec, with 3.3/3.4)** to test Kaan's secrets early: `.github/workflows/backend-deploy.yml` (push to main touching `server/` or manual: `supabase db push --db-url` over the IPv4 session pooler, `supabase functions deploy api --use-api`, smoke test of `/v1/health`) and `backend-import.yml` (manual, region input: build export → `node import.ts`). `connect()` turns TLS on for Supabase hosts. Curation (3.5) and the endpoints (3.6) deploy through the same workflow when they land.
 
 ### 3.8 Client sign-in
 - `AuthService` (anonymous sign-in, token refresh, saved session), `ApiClient`, "Hesap" sheet with email + code linking; CI writes `SUPABASE_URL` + publishable key into the build.

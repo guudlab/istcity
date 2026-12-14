@@ -443,11 +443,12 @@ Two kinds of tables, kept apart for ODbL (§10 R7): **map data** (derived from O
 ### 14.4 Import (OSM snapshot → PostGIS)
 - **Pipeline export (zero deps):** `node build.ts --region <id> --export-buildings` also writes `tools/osm-pipeline/out/<id>.buildings.ndjson.gz` (gitignored): one line per building with WGS84 rings, the same `building_id`, category, use, frontage, landmark distance, height, eligible flag, mahalle name and chunk index, plus a header line (region, snapshot timestamp, pipeline version). Lat/lon, not chunk-local metres, so PostGIS gets real geometry. Same code path as the chunks, so the ids and facts match the client exactly.
 - **Import (`server/import.ts`):** reads that file, writes `map.snapshots` + `map.buildings` + `map.mahalleler` in one transaction (COPY in batches), then runs identity matching (§14.5) and curation (§14.6) and prints a report (counts per mahalle, matched/new/retired). Idempotent: importing the same snapshot twice changes nothing.
+- **As built (3.3):** see ROADMAP 3.3. Building ids keep the pipeline's multipolygon part suffix (`r123_1`); `frontage_m` is stored as null when the building has no main-road frontage. Mahalle polygons go through `ST_MakeValid` (OSM boundaries are sometimes slightly invalid); building footprints are stored as exported.
 - **Where it runs:** a manual GitHub Actions workflow `Backend import` (inputs: region) that builds the export from the committed raw snapshot and imports it, using the database secret (§14.10). Kaan does not need to run anything locally.
 
 ### 14.5 Stable `property_id` (identity across OSM edits)
 OSM ids change when mappers split, merge or redraw buildings (§10 R6), so ownership (Phase 4) hangs on `property_id`, never on `building_id`.
-- **First import:** every eligible-or-landmark building gets a new `property_id`; the footprint is stored on the property.
+- **First import:** every building gets a new `property_id` (as built: all buildings, so any tap has an answer; curation decides what is for sale); the footprint is stored on the property.
 - **Re-import of a newer snapshot**, per building, in order:
   1. same `building_id` and footprint **IoU ≥ 0.5** with the property's footprint → same property (`same_id`);
   2. otherwise the unmatched property with the largest overlap if **IoU ≥ 0.6** → same property (`geometry`; covers re-drawn buildings with a new id);
