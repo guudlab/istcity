@@ -79,14 +79,14 @@ export function assembleRings(segments: number[][]): { rings: number[][]; unclos
   return { rings, unclosed };
 }
 
-/** Extracts building polygons (closed ways + multipolygon relations). */
-export function extractBuildings(idx: OsmIndex): { polygons: OsmPolygon[]; dropped: number } {
+/** Extracts polygons (closed ways + multipolygon relations) whose tags pass `accept`. */
+export function extractPolygons(idx: OsmIndex, accept: (t: Tags) => boolean): { polygons: OsmPolygon[]; dropped: number } {
   const polygons: OsmPolygon[] = [];
   let dropped = 0;
-  const isBuilding = (t?: Tags) => !!t && !!t.building && t.building !== "no";
+  const ok = (t?: Tags) => !!t && accept(t);
 
   for (const w of idx.ways.values()) {
-    if (!isBuilding(w.tags)) continue;
+    if (!ok(w.tags)) continue;
     if (w.nodes.length < 4 || w.nodes[0] !== w.nodes[w.nodes.length - 1]) { dropped++; continue; }
     const ring = idx.coords(w.nodes);
     if (!ring) { dropped++; continue; }
@@ -94,7 +94,7 @@ export function extractBuildings(idx: OsmIndex): { polygons: OsmPolygon[]; dropp
   }
 
   for (const r of idx.relations.values()) {
-    if (!isBuilding(r.tags) || r.tags!.type !== "multipolygon") continue;
+    if (!ok(r.tags) || r.tags!.type !== "multipolygon") continue;
     const outerSegs: number[][] = [], innerSegs: number[][] = [];
     let missing = false;
     for (const m of r.members) {
@@ -110,6 +110,56 @@ export function extractBuildings(idx: OsmIndex): { polygons: OsmPolygon[]; dropp
     polygons.push({ id: `r${r.id}`, tags: r.tags!, outers, inners: toCoords(inner.rings) });
   }
   return { polygons, dropped };
+}
+
+/** Extracts building polygons (closed ways + multipolygon relations). */
+export function extractBuildings(idx: OsmIndex): { polygons: OsmPolygon[]; dropped: number } {
+  return extractPolygons(idx, (t) => !!t.building && t.building !== "no");
+}
+
+/** Ground area kinds drawn under buildings (TECHNICAL_ARCHITECTURE.md §13.6.2). */
+export type AreaKind = "park" | "square" | "cemetery" | "water";
+
+/** Maps tags to a ground area kind, or null. Buildings are never areas. */
+export function areaKind(t: Tags): AreaKind | null {
+  if (t.building) return null;
+  if (t.natural === "water" || t.water || t.waterway === "riverbank") return "water";
+  if (t.landuse === "cemetery" || t.amenity === "grave_yard") return "cemetery";
+  if (["park", "garden", "playground", "pitch"].includes(t.leisure ?? "")) return "park";
+  if (["grass", "recreation_ground", "village_green", "forest", "meadow"].includes(t.landuse ?? "")) return "park";
+  if (t.natural === "wood" || t.natural === "scrub" || t.natural === "grassland") return "park";
+  if (t.place === "square" || (t.highway === "pedestrian" && t.area === "yes") || t["area:highway"] === "pedestrian") return "square";
+  return null;
+}
+
+/** Extracts ground areas (parks, squares, cemeteries, water). */
+export function extractAreas(idx: OsmIndex): { polygons: Array<OsmPolygon & { kind: AreaKind }>; dropped: number } {
+  const { polygons, dropped } = extractPolygons(idx, (t) => areaKind(t) !== null);
+  return { polygons: polygons.map((p) => ({ ...p, kind: areaKind(p.tags)! })), dropped };
+}
+
+/** Point feature kinds (TECHNICAL_ARCHITECTURE.md §13.6.2). */
+export type PointKind = "tree" | "lamp" | "bench" | "crossing";
+
+export interface OsmPoint { id: string; kind: PointKind; lat: number; lon: number; tags: Tags }
+
+/** Maps node tags to a point kind, or null. */
+export function pointKind(t: Tags): PointKind | null {
+  if (t.natural === "tree") return "tree";
+  if (t.highway === "street_lamp") return "lamp";
+  if (t.amenity === "bench" || t.leisure === "picnic_table") return "bench";
+  if (t.highway === "crossing" || t.railway === "crossing") return "crossing";
+  return null;
+}
+
+/** Extracts tagged point features from nodes. */
+export function extractPoints(idx: OsmIndex): OsmPoint[] {
+  const out: OsmPoint[] = [];
+  for (const n of idx.nodes.values()) {
+    const k = n.tags ? pointKind(n.tags) : null;
+    if (k) out.push({ id: `n${n.id}`, kind: k, lat: n.lat, lon: n.lon, tags: n.tags! });
+  }
+  return out;
 }
 
 /** Road classes kept for rendering (TECHNICAL_ARCHITECTURE.md §4.3). */

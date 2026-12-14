@@ -10,6 +10,8 @@ class ChunkContent:
 	var coord := Vector2i.ZERO
 	var buildings: Array[BuildingRecord] = []
 	var roads: Array[RoadRecord] = []
+	var areas: Array[AreaRecord] = []
+	var points: Array[MapPoint] = []
 
 
 ## Returns the region manifest dictionary, or an empty one on failure.

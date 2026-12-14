@@ -33,7 +33,7 @@ test("chunk centre and quantisation", () => {
 });
 
 test("quantisation error stays within 5 mm", () => {
-  const doc: ChunkDoc = { schema: 2, chunk: [0, 0], buildings: [], roads: [] };
+  const doc: ChunkDoc = { schema: 3, chunk: [0, 0], buildings: [], roads: [], areas: [], points: [] };
   const pts: [number, number][] = [];
   for (let k = 0; k < 200; k++) pts.push([k * 1.23457 - 100, 200 - k * 1.51828]);
   doc.roads.push({ id: "w1", cls: "service", w: 3, pts });
@@ -45,10 +45,10 @@ test("quantisation error stays within 5 mm", () => {
 });
 
 test("strings are deduplicated; empty string is index 0", () => {
-  const doc: ChunkDoc = { schema: 2, chunk: [0, 0], buildings: [
+  const doc: ChunkDoc = { schema: 3, chunk: [0, 0], buildings: [
     { id: "w1", cat: "residential", h: 9, lv: 3, outer: [[0, 0], [10, 0], [10, 10]] },
     { id: "w2", cat: "residential", h: 9, lv: 3, outer: [[0, 0], [10, 0], [10, 10]] },
-  ], roads: [] };
+  ], roads: [], areas: [], points: [] };
   const buf = encodeChunk(doc, 250);
   assert.equal(buf.readUInt32LE(12), 4); // "", w1, residential, w2
   assert.equal(buf.readUInt16LE(16), 0);
@@ -65,4 +65,15 @@ test("every chunk of the mini region round-trips", () => {
     chunk_size_m: 250, simplify_tolerance_m: 0.3, min_footprint_area_m2: 4 };
   const { chunks } = buildRegion(mini, cfg, "mini");
   for (const doc of chunks.values()) assert.deepEqual(decodeChunk(encodeChunk(doc, 250)), doc);
+});
+
+test("schema 3: areas and points round-trip; crossing angle and width survive", () => {
+  const back = decodeChunk(fixtureBin);
+  assert.equal(back.areas.length, 2);
+  assert.equal(back.areas[0].kind, "park");
+  const crossing = back.points.find((p) => p.kind === "crossing")!;
+  assert.equal(crossing.a, 0.12);
+  assert.equal(crossing.w, 10);
+  assert.equal(back.points.filter((p) => p.kind === "tree").length, 2);
+  assert.equal(back.points.find((p) => p.kind === "tree")!.a, undefined);
 });

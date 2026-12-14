@@ -149,3 +149,37 @@ export function roundRing(ring: Ring, decimals = 2): Ring {
   const f = 10 ** decimals;
   return ring.map(([x, z]) => [Math.round(x * f) / f, Math.round(z * f) / f] as Pt);
 }
+
+/**
+ * Clips a ring to an axis-aligned rectangle (Sutherland–Hodgman). Concave rings may
+ * produce zero-width bridges along the rectangle edges, which is harmless for flat
+ * ground fills. Returns an empty ring when nothing is inside.
+ */
+export function clipRingToRect(ring: Ring, minX: number, minZ: number, maxX: number, maxZ: number): Ring {
+  type Edge = { inside: (p: Pt) => boolean; cut: (a: Pt, b: Pt) => Pt };
+  const lerpAt = (a: Pt, b: Pt, axis: 0 | 1, v: number): Pt => {
+    const t = (v - a[axis]) / (b[axis] - a[axis]);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const edges: Edge[] = [
+    { inside: (p) => p[0] >= minX, cut: (a, b) => lerpAt(a, b, 0, minX) },
+    { inside: (p) => p[0] <= maxX, cut: (a, b) => lerpAt(a, b, 0, maxX) },
+    { inside: (p) => p[1] >= minZ, cut: (a, b) => lerpAt(a, b, 1, minZ) },
+    { inside: (p) => p[1] <= maxZ, cut: (a, b) => lerpAt(a, b, 1, maxZ) },
+  ];
+  let out: Ring = ring;
+  for (const e of edges) {
+    const input = out;
+    out = [];
+    for (let i = 0; i < input.length; i++) {
+      const cur = input[i], prev = input[(i + input.length - 1) % input.length];
+      const ci = e.inside(cur), pi = e.inside(prev);
+      if (ci) {
+        if (!pi) out.push(e.cut(prev, cur));
+        out.push(cur);
+      } else if (pi) out.push(e.cut(prev, cur));
+    }
+    if (out.length === 0) break;
+  }
+  return openAndDedupe(out);
+}

@@ -25,6 +25,8 @@ var _pending: Dictionary = {}  # Vector2i -> task id
 var _ready_queue: Array = []  # [ChunkContent, MeshData, build_ms], guarded by _mutex
 var _mutex := Mutex.new()
 var _roof_failures: int = 0
+## Street props, loaded once on the main thread and read-only afterwards (§13.6.2).
+var props: PropLibrary
 ## Slowest worker-side chunk load+build and main-thread attach since the last
 ## [method reset_timing_stats], in milliseconds (budgets: §11).
 var max_build_ms: float = 0.0
@@ -34,6 +36,8 @@ var max_attach_ms: float = 0.0
 func _ready() -> void:
 	if source == null:
 		source = FileChunkSource.new(region_id)
+	if props == null:
+		props = PropLibrary.load_default()
 	manifest = source.load_manifest()
 	if manifest.is_empty():
 		push_error("MapManager: no manifest for region '%s'" % region_id)
@@ -162,7 +166,7 @@ func _load_job(c: Vector2i) -> void:
 	if content == null:
 		content = ChunkSource.ChunkContent.new()
 		content.coord = c
-	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads)
+	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads, content.areas, content.points, props)
 	BuildingMeshBuilder.prepare_arrays(md)
 	var index := BuildingSpatialIndex.new()
 	index.build(content.buildings)

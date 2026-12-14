@@ -4,15 +4,24 @@
  */
 import { project, unproject, WORLD_ORIGIN } from "./geo.ts";
 import {
-  centroid, isSelfIntersecting, openAndDedupe, pointInRing, roundRing, signedArea,
+  centroid, clipRingToRect, isSelfIntersecting, openAndDedupe, pointInRing, roundRing, signedArea,
   simplifyLine, simplifyRing, withWinding, type Pt, type Ring,
 } from "./geometry.ts";
-import { OsmIndex, extractBuildings, extractRoads, ROAD_WIDTHS_M, type OverpassResponse, type LatLonRing } from "./osm.ts";
-import { classify, formatAddress, resolveHeight, CATEGORIES, type Category, type HeightSource } from "./classify.ts";
+import {
+  OsmIndex, extractBuildings, extractRoads, extractAreas, extractPoints, ROAD_WIDTHS_M,
+  type OverpassResponse, type LatLonRing, type AreaKind, type PointKind,
+} from "./osm.ts";
+import { classify, formatAddress, formOf, resolveHeight, CATEGORIES, type Category, type Form, type HeightSource } from "./classify.ts";
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 
-/** Chunk + manifest schema. 2 = binary chunks (`chunks/<i>_<j>.bin`, src/binary.ts). */
-export const SCHEMA_VERSION = 2;
+/** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
+export const SCHEMA_VERSION = 3;
+/** Simplification tolerance for ground areas (metres); they are flat fills. */
+export const AREA_TOLERANCE_M = 0.5;
+/** Ground area pieces smaller than this (after clipping to a chunk) are dropped. */
+export const MIN_AREA_M2 = 4;
+/** Road classes that carry traffic: they get sidewalks and crossings (§13.6.2). */
+export const VEHICLE_ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
 export const ATTRIBUTION = "© OpenStreetMap contributors";
 
 export interface RegionConfig {
@@ -27,12 +36,23 @@ export interface RegionConfig {
 export interface BuildingDoc {
   id: string; cat: Category; h: number; lv: number | null;
   outer: Pt[]; holes?: Pt[][]; name?: string; addr?: string;
+  /** Architectural form for special shapes (mosque, church, …); omitted for ordinary buildings. */
+  form?: Form;
 }
 export interface RoadDoc { id: string; cls: string; w: number; name?: string; pts: Pt[] }
-export interface ChunkDoc { schema: number; chunk: [number, number]; buildings: BuildingDoc[]; roads: RoadDoc[] }
+/** Flat ground fill, already clipped to its chunk. */
+export interface AreaDoc { id: string; kind: AreaKind; ring: Pt[] }
+/** Point feature. Crossings carry the road direction `a` (radians, 0..π) and road width `w`. */
+export interface PointDoc { kind: PointKind; p: Pt; a?: number; w?: number }
+export interface ChunkDoc {
+  schema: number; chunk: [number, number]; buildings: BuildingDoc[]; roads: RoadDoc[];
+  areas: AreaDoc[]; points: PointDoc[];
+}
 
 export interface BuildStats {
   buildings: number; roads: number; chunks: number;
+  areas: Record<AreaKind, number>; points: Record<PointKind, number>;
+  forms: Partial<Record<Form, number>>;
   dropped: { unresolved: number; outside_bbox: number; too_small: number; degenerate: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -49,7 +69,7 @@ export interface Manifest {
   chunk_size_m: number;
   /** Chunk file format: "bin" (src/binary.ts). */
   format: "bin";
-  chunks: Array<{ i: number; j: number; buildings: number; roads: number; bytes?: number }>;
+  chunks: Array<{ i: number; j: number; buildings: number; roads: number; areas: number; points: number; bytes?: number }>;
   source: { osm_base: string | null; snapshot: string };
   attribution: string;
   stats: BuildStats;
@@ -71,6 +91,9 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
 
   const stats: BuildStats = {
     buildings: 0, roads: 0, chunks: 0,
+    areas: { park: 0, square: 0, cemetery: 0, water: 0 },
+    points: { tree: 0, lamp: 0, bench: 0, crossing: 0 },
+    forms: {},
     dropped: { unresolved, outside_bbox: 0, too_small: 0, degenerate: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
@@ -82,7 +105,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
   const getChunk = (c: [number, number]) => {
     const k = chunkKey(c);
     let doc = chunks.get(k);
-    if (!doc) { doc = { schema: SCHEMA_VERSION, chunk: c, buildings: [], roads: [] }; chunks.set(k, doc); }
+    if (!doc) { doc = { schema: SCHEMA_VERSION, chunk: c, buildings: [], roads: [], areas: [], points: [] }; chunks.set(k, doc); }
     return doc;
   };
 
@@ -114,6 +137,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       if (holes.length) doc.holes = holes;
       const name = poly.tags["name"]; if (name) doc.name = name;
       const addr = formatAddress(poly.tags); if (addr) doc.addr = addr;
+      const form = formOf(poly.tags); if (form) { doc.form = form; stats.forms[form] = (stats.forms[form] ?? 0) + 1; }
 
       stats.vertices_out += outer.length + holes.reduce((s, r) => s + r.length, 0);
       stats.categories[cat]++;
@@ -139,11 +163,58 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     if (kept) stats.roads++;
   }
 
+  // Ground areas: outer rings only, clipped to every chunk they touch.
+  for (const area of extractAreas(idx).polygons) {
+    let kept = false;
+    area.outers.forEach((outerLL, oi) => {
+      const id = area.outers.length > 1 ? `${area.id}_${oi}` : area.id;
+      let ring = projectRing(outerLL);
+      if (ring.length < 3) return;
+      ring = withWinding(simplifyRing(ring, AREA_TOLERANCE_M), true);
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      x0 = Math.max(x0, minX); z0 = Math.max(z0, minZ); x1 = Math.min(x1, maxX); z1 = Math.min(z1, maxZ);
+      for (let i = Math.floor(x0 / size); i * size < x1; i++) {
+        for (let j = Math.floor(z0 / size); j * size < z1; j++) {
+          const cx0 = Math.max(i * size, minX), cz0 = Math.max(j * size, minZ);
+          const cx1 = Math.min((i + 1) * size, maxX), cz1 = Math.min((j + 1) * size, maxZ);
+          const piece = roundRing(clipRingToRect(ring, cx0, cz0, cx1, cz1));
+          if (piece.length < 3 || Math.abs(signedArea(piece)) < MIN_AREA_M2) continue;
+          getChunk([i, j]).areas.push({ id, kind: area.kind, ring: withWinding(piece, true) });
+          kept = true;
+        }
+      }
+    });
+    if (kept) stats.areas[area.kind]++;
+  }
+
+  // Point features; crossings take the direction and width of the road through them.
+  const roadAt = roadsByNode(idx);
+  for (const pt of extractPoints(idx)) {
+    const p = project(pt.lat, pt.lon);
+    if (!pointInRing(p, bboxRing)) continue;
+    const doc: PointDoc = { kind: pt.kind, p: [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100] };
+    if (pt.kind === "crossing") {
+      const road = roadAt.get(Number(pt.id.slice(1)));
+      if (!road) continue; // a crossing on no drawn vehicle road has nothing to mark
+      const a = project(road.prev[0], road.prev[1]), b = project(road.next[0], road.next[1]);
+      let ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      if (ang < 0) ang += Math.PI;
+      if (ang >= Math.PI) ang -= Math.PI;
+      doc.a = Math.round(ang * 1000) / 1000;
+      doc.w = road.width;
+    }
+    getChunk(chunkOf(p, size)).points.push(doc);
+    stats.points[pt.kind]++;
+  }
+
   const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const sorted = new Map([...chunks.entries()].sort(([, a], [, b]) => a.chunk[0] - b.chunk[0] || a.chunk[1] - b.chunk[1]));
   for (const doc of sorted.values()) {
     doc.buildings.sort(byId);
     doc.roads.sort((a, b) => byId(a, b) || a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1]);
+    doc.areas.sort((a, b) => byId(a, b) || a.ring[0][0] - b.ring[0][0] || a.ring[0][1] - b.ring[0][1]);
+    doc.points.sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) || a.p[0] - b.p[0] || a.p[1] - b.p[1]);
     stats.max_buildings_per_chunk = Math.max(stats.max_buildings_per_chunk, doc.buildings.length);
     const v = doc.buildings.reduce((s, b) => s + b.outer.length + (b.holes ?? []).reduce((t, r) => t + r.length, 0), 0);
     stats.max_footprint_vertices_per_chunk = Math.max(stats.max_footprint_vertices_per_chunk, v);
@@ -158,7 +229,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     bounds_m: { min_x: r2(minX), min_z: r2(minZ), max_x: r2(maxX), max_z: r2(maxZ) },
     chunk_size_m: size,
     format: "bin",
-    chunks: [...sorted.values()].map((d) => ({ i: d.chunk[0], j: d.chunk[1], buildings: d.buildings.length, roads: d.roads.length })),
+    chunks: [...sorted.values()].map((d) => ({ i: d.chunk[0], j: d.chunk[1], buildings: d.buildings.length, roads: d.roads.length, areas: d.areas.length, points: d.points.length })),
     source: { osm_base: raw.osm3s?.timestamp_osm_base ?? null, snapshot: snapshotName },
     attribution: ATTRIBUTION,
     stats,
@@ -166,11 +237,37 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
   return { manifest, chunks: sorted };
 }
 
-/** Overpass QL for a region's buildings and roads. */
+/** Overpass QL for a region's buildings, roads, ground areas and point features. */
 export function overpassQuery(cfg: RegionConfig): string {
   const { south, west, north, east } = cfg.bbox;
   const bb = `(${south},${west},${north},${east})`;
-  return `[out:json][timeout:120];(way["building"]${bb};relation["building"]["type"="multipolygon"]${bb};way["highway"]${bb};);out body;>;out skel qt;`;
+  return `[out:json][timeout:180];(` +
+    `way["building"]${bb};relation["building"]["type"="multipolygon"]${bb};way["highway"]${bb};` +
+    `way["leisure"~"^(park|garden|playground|pitch)$"]${bb};relation["leisure"~"^(park|garden)$"]${bb};` +
+    `way["landuse"~"^(grass|recreation_ground|village_green|forest|meadow|cemetery)$"]${bb};` +
+    `relation["landuse"~"^(grass|cemetery|forest)$"]${bb};` +
+    `way["natural"~"^(water|wood|scrub|grassland)$"]${bb};relation["natural"="water"]${bb};` +
+    `way["amenity"="grave_yard"]${bb};way["place"="square"]${bb};way["area:highway"="pedestrian"]${bb};` +
+    `node["natural"="tree"]${bb};node["highway"~"^(street_lamp|crossing)$"]${bb};node["amenity"="bench"]${bb};` +
+    `);out body;>;out skel qt;`;
+}
+
+/** Vehicle road through each node: the neighbouring points (lat, lon) and width. Widest road wins. */
+export function roadsByNode(idx: OsmIndex): Map<number, { prev: [number, number]; next: [number, number]; width: number }> {
+  const out = new Map<number, { prev: [number, number]; next: [number, number]; width: number }>();
+  for (const w of idx.ways.values()) {
+    const cls = w.tags?.highway;
+    if (!cls || !VEHICLE_ROADS.has(cls) || w.tags!.area === "yes") continue;
+    const width = ROAD_WIDTHS_M[cls];
+    for (let k = 0; k < w.nodes.length; k++) {
+      const prevN = idx.nodes.get(w.nodes[Math.max(k - 1, 0)]), nextN = idx.nodes.get(w.nodes[Math.min(k + 1, w.nodes.length - 1)]);
+      if (!prevN || !nextN || prevN === nextN) continue;
+      const cur = out.get(w.nodes[k]);
+      if (cur && cur.width >= width) continue;
+      out.set(w.nodes[k], { prev: [prevN.lat, prevN.lon], next: [nextN.lat, nextN.lon], width });
+    }
+  }
+  return out;
 }
 
 export { unproject };
