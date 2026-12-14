@@ -71,11 +71,11 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Tests:** `PropertyInfo` built correctly from a `BuildingRecord`; panel shows/hides on signals.
 - **As built:** Turkish bottom sheet in the final-mockup style: title (name, else address, else category + map id), subtitle, three tiles (Yükseklik, Kat, Taban alanı), an ownership line saying the game server is not connected, a disabled "Satın al" button, "Odakla" (camera focus) and "✕" (clears selection). The OSM credit moves above the sheet and is repeated in the sheet footer. `MapInputBlockers` stops touches that start on the sheet from panning the map or selecting through it; mouse emulation from touch is back on so buttons work on phones, and the desktop camera ignores those emulated events. 71/71 tests pass.
 
-### 1.8 Android build and on-device profiling
+### 1.8 Android build and on-device profiling: ✅ done on iPhone (Android not built)
 - **Pulled forward (Kaan's request):** unsigned iOS `.ipa` built by GitHub Actions on every PR and on `main` (rolling `ios-latest` pre-release), installed via sideloading. See `docs/IOS_BUILDS.md`.
 - Android export preset, debug keystore, install on Kaan's phone(s).
 - Measure FPS, draw calls, memory, chunk-load hitches; tune touch thresholds; decide Mobile vs Compatibility renderer.
-- **In progress:** a "Perf testi" button (top right) flies a fixed 30 s camera tour and shows FPS, 1% low, slowest frame, draw calls, on-screen triangles, resident chunks, chunk build/attach times and peak memory against §11, with "Kopyala" to paste the result into chat. Buildings and roads now share one mesh surface per chunk (draw calls 162 → 86 at full zoom-out). Waiting for Kaan's iPhone numbers. Container baseline in `docs/RENDERING_NOTES.md`.
+- **In progress:** a "Perf testi" button (top right) flies a fixed 30 s camera tour and shows FPS, 1% low, slowest frame, draw calls, on-screen triangles, resident chunks, chunk build/attach times and peak memory against §11, with "Kopyala" to paste the result into chat. Buildings and roads now share one mesh surface per chunk (draw calls 162 → 86 at full zoom-out). Measured on Kaan's iPhone (iPhone18,2, A19 Pro, Mobile renderer, build 2b85322) on 14 Dec 2026: every budget met, 120 FPS average, 109 FPS 1% low. Results in `docs/RENDERING_NOTES.md`. Renderer decision: stay on **Mobile**.
 - **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS builds come from the macOS GitHub runner; signed TestFlight builds need a paid Apple Developer account.
 
 ### 1.9 Wrap-up: ✅ done (demo video pending, needs a phone recording)
@@ -89,7 +89,7 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 | 2 | Real OSM building footprints for the PoC area extruded into 3D, streamed by chunk | ✅ 3,133 buildings, 42 chunks |
 | 3 | Isometric default camera with free pan/zoom/rotate/tilt, smooth, bounded, on touch and mouse/keyboard | ✅ portrait, orthographic; touch feel to confirm on device |
 | 4 | Tap/click selects a building, highlights it, opens the info panel; Focus works | ✅ |
-| 5 | Runs on at least one real device within the §11 budgets (or a documented gap with a plan) | ⏳ runs on Kaan's iPhone (sideloaded); Perf testi numbers pending. Android not built yet (Kaan tests on iPhone). |
+| 5 | Runs on at least one real device within the §11 budgets (or a documented gap with a plan) | ✅ iPhone18,2: all budgets met (120 FPS avg). Gap: only a high-end phone tested; no Android or low-end device yet. |
 | 6 | No fake backend: ownership/economy fields clearly marked unavailable; backend API documented only | ✅ |
 | 7 | Docs updated to as-built | ✅ |
 

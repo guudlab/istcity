@@ -30,4 +30,20 @@ meaningful, counts are):
 | Resident chunks (max) | 42 = the whole PoC region at full zoom-out | ≤ 45 for the PoC (Kaan, 14 Dec 2026); 25 after Phase 2 LOD |
 | Peak memory | 133 MB | ≤ 150 MB |
 
-iPhone numbers: pending.
+### iPhone result (14 Dec 2026)
+Kaan's iPhone: `iPhone18,2 | mobile | Apple A19 Pro GPU (Apple9) | 1320x2868`, build 2b85322 (includes Phase 2 steps 2.1–2.2).
+
+| Metric | Result | Budget |
+|---|---|---|
+| Frames / hitches | 3,598 / 0 | no frame > 50 ms |
+| Average FPS | 120 (ProMotion cap) | ≥ 60 |
+| 1% low FPS | 109 | ≥ 30 |
+| Slowest frame | 32 ms | < 50 ms |
+| Draw calls (max) | 86 | ≤ 100 |
+| Triangles on screen (max) | 94k | ≤ 300k |
+| Resident chunks (max) | 42 | ≤ 45 (PoC) |
+| Chunk build (worker, max) | 5.9 ms | ≤ 8 ms |
+| Chunk attach (main, max) | 0.9 ms | ≤ 2 ms |
+| Peak memory | not reported (release builds return 0) | ≤ 150 MB |
+
+This is a top-end phone, so it proves correctness more than headroom. A low/mid-range device run is still needed before Phase 2 scales the map. Colours on device: no complaints reported.
