@@ -32,6 +32,11 @@ func top() -> String:
 	return _ids.back() if not _ids.is_empty() else ""
 
 
+## The page under the top one ("" when the top page is the only one).
+func below() -> String:
+	return _ids[_ids.size() - 2] if _ids.size() >= 2 else ""
+
+
 func is_empty() -> bool:
 	return _ids.is_empty()
 

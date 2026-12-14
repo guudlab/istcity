@@ -11,6 +11,24 @@ extends Control
 signal back_requested
 ## Emitted when the page asks the app to go somewhere: a page id or "map".
 signal navigate(target: String)
+## Emitted when an edge swipe starts on a page with a back button: the app shows
+## the page below and hands it over in [member under].
+signal swipe_back_started
+
+## How pages enter and leave (iOS-style navigation):
+## PUSH slides in from the right over the current page, which drifts left;
+## POP slides the top page out to the right and the one below drifts back;
+## FADE crossfades between tabs and from the map; NONE is instant.
+enum Transition { NONE, FADE, PUSH, POP }
+
+## Duration of a push or pop slide, in seconds.
+const SLIDE_S: float = 0.36
+## Duration of a tab crossfade, in seconds.
+const FADE_S: float = 0.2
+## How far the page below drifts left while another page covers it (fraction of width).
+const PARALLAX: float = 0.3
+## Width of the left edge strip that starts a swipe back, in canvas pixels.
+const EDGE_PX: float = 36.0
 
 ## Page id ("properties", "market", …), set by the subclass.
 var page_id: String = ""
@@ -30,9 +48,19 @@ var body: VBoxContainer
 ## Right side of the header row (icon buttons, balance pill).
 var header_right: HBoxContainer
 
+## The page shown below this one during an edge swipe (set by the app).
+var under: UiPage = null
+## True while the page plays its closing animation (it is still visible).
+var closing: bool = false
+
 var _margin: MarginContainer
 var _title_label: Label
 var _built: bool = false
+var _tween: Tween
+var _swiping: bool = false
+var _swipe_x0: float = -1.0
+var _swipe_t0: int = 0
+var _swipe_dx: float = 0.0
 
 
 func _ready() -> void:
@@ -45,21 +73,69 @@ func _ready() -> void:
 	_apply_insets()
 
 
-## Shows the page (builds it on first use) and reloads its data.
-func open() -> void:
+## Shows the page (builds it on first use) and reloads its data. [param how]
+## is one of [enum Transition].
+func open(how: Transition = Transition.FADE) -> void:
 	if not _built:
 		_built = true
 		build()
+	var was_shown: bool = visible and not closing
+	_stop()
 	visible = true
-	refresh()
-	if not UiFx.reduce_motion:
-		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.16)
+	if not was_shown:
+		refresh()
+	var w: float = _width()
+	if UiFx.reduce_motion or not is_inside_tree() or how == Transition.NONE or was_shown:
+		_rest()
+		return
+	match how:
+		Transition.PUSH:
+			_set_x(w)
+			modulate = Color.WHITE
+			_tween = _slide_tween()
+			_tween.tween_method(_set_x, w, 0.0, SLIDE_S)
+		Transition.POP:
+			_set_x(-w * PARALLAX)
+			modulate = Color(0.86, 0.87, 0.9)
+			_tween = _slide_tween()
+			_tween.tween_method(_set_x, -w * PARALLAX, 0.0, SLIDE_S)
+			_tween.tween_property(self, "modulate", Color.WHITE, SLIDE_S)
+		_:
+			_set_x(0.0)
+			modulate = Color(1, 1, 1, 0)
+			_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_tween.tween_property(self, "modulate:a", 1.0, FADE_S)
 
 
-## Hides the page.
-func close() -> void:
-	visible = false
+## Hides the page. [param how] PUSH drifts it left under the incoming page, POP
+## slides it out to the right, FADE waits for the incoming page's fade (tab
+## switch) or fades it out (back to the map), NONE hides at once.
+func close(how: Transition = Transition.NONE, fade_out: bool = false) -> void:
+	if not visible or closing:
+		if not visible:
+			_rest()
+		return
+	_stop()
+	var w: float = _width()
+	if UiFx.reduce_motion or not is_inside_tree() or how == Transition.NONE or position.x >= w - 1.0:
+		_hide_now()
+		return
+	closing = true
+	match how:
+		Transition.PUSH:
+			_tween = _slide_tween()
+			_tween.tween_method(_set_x, position.x, -w * PARALLAX, SLIDE_S)
+			_tween.tween_property(self, "modulate", Color(0.86, 0.87, 0.9), SLIDE_S)
+		Transition.POP:
+			_tween = _slide_tween()
+			_tween.tween_method(_set_x, position.x, w, SLIDE_S * 0.9)
+		_:
+			_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			if fade_out:
+				_tween.tween_property(self, "modulate:a", 0.0, FADE_S)
+			else:
+				_tween.tween_interval(FADE_S)
+	_tween.finished.connect(_hide_now)
 
 
 ## Override: add the page's widgets to [member body] (called once).
@@ -98,6 +174,113 @@ func header_button(icon_name: String, tooltip: String, on_press: Callable) -> Bu
 	b.pressed.connect(on_press)
 	UiFx.attach_press(b)
 	return b
+
+
+func _input(event: InputEvent) -> void:
+	if not has_back or not visible or closing:
+		return
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.index != 0:
+			return
+		if t.pressed:
+			_swiping = false
+			_swipe_x0 = t.position.x if _is_top() and t.position.x <= EDGE_PX else -1.0
+			_swipe_t0 = Time.get_ticks_msec()
+			_swipe_dx = 0.0
+		elif _swiping:
+			_end_swipe(t.position.x - _swipe_x0)
+	elif event is InputEventScreenDrag and _swipe_x0 >= 0.0:
+		var d := event as InputEventScreenDrag
+		if d.index != 0:
+			return
+		var dx: float = d.position.x - _swipe_x0
+		if not _swiping and dx > 12.0 and absf(d.relative.x) >= absf(d.relative.y):
+			_swiping = true
+			_stop()
+			swipe_back_started.emit()
+		if _swiping:
+			_swipe_dx = maxf(0.0, dx)
+			_place_swipe(_swipe_dx)
+			get_viewport().set_input_as_handled()
+
+
+## Fraction of the width a swipe back must cover to complete, given its speed
+## in px/s (pure, for tests): a quick flick completes from a short distance.
+static func swipe_completes(dx: float, width: float, speed: float) -> bool:
+	return dx > width * 0.4 or (speed > 700.0 and dx > 24.0)
+
+
+func _place_swipe(dx: float) -> void:
+	var w: float = _width()
+	_set_x(dx)
+	if under != null:
+		under._set_x(-w * PARALLAX * (1.0 - dx / w))
+		under.modulate = Color(0.86, 0.87, 0.9).lerp(Color.WHITE, dx / w)
+
+
+func _end_swipe(dx: float) -> void:
+	_swiping = false
+	_swipe_x0 = -1.0
+	var w: float = _width()
+	var secs: float = maxf(0.016, float(Time.get_ticks_msec() - _swipe_t0) / 1000.0)
+	var done: bool = swipe_completes(dx, w, dx / secs)
+	_tween = _slide_tween()
+	_tween.tween_method(_place_swipe, maxf(0.0, dx), w if done else 0.0, SLIDE_S * 0.7)
+	if done:
+		UiFx.tick()
+		_tween.finished.connect(func() -> void:
+			under = null
+			back_requested.emit())
+	else:
+		var below: UiPage = under
+		_tween.finished.connect(func() -> void:
+			under = null
+			if below != null:
+				below._hide_now())
+
+
+func _is_top() -> bool:
+	# The frontmost visible page among its siblings.
+	var p: Node = get_parent()
+	if p == null:
+		return true
+	for i in range(p.get_child_count() - 1, get_index(), -1):
+		var c := p.get_child(i) as UiPage
+		if c != null and c.visible and not c.closing:
+			return false
+	return true
+
+
+func _slide_tween() -> Tween:
+	return create_tween().set_parallel().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+
+
+func _set_x(x: float) -> void:
+	offset_left = x
+	offset_right = x
+
+
+func _width() -> float:
+	return size.x if size.x > 0.0 else get_viewport_rect().size.x
+
+
+func _stop() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
+	closing = false
+
+
+func _rest() -> void:
+	_set_x(0.0)
+	modulate = Color.WHITE
+
+
+func _hide_now() -> void:
+	_stop()
+	visible = false
+	_rest()
 
 
 func _apply_insets() -> void:

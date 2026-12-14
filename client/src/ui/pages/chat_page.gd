@@ -13,7 +13,7 @@ var channel: String = "genel"
 var last_id: int = 0
 
 var _list: VBoxContainer
-var _input: LineEdit
+var _entry: LineEdit
 var _send: Button
 var _note: Label
 var _poll: float = 0.0
@@ -44,14 +44,14 @@ func build() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UiTheme.SPACE_S)
 	body.add_child(h)
-	_input = LineEdit.new()
-	_input.name = "Input"
-	_input.placeholder_text = "Mesaj yaz…"
-	_input.max_length = 200
-	_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_input.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
-	_input.text_submitted.connect(func(_t: String) -> void: _on_send())
-	h.add_child(_input)
+	_entry = LineEdit.new()
+	_entry.name = "Input"
+	_entry.placeholder_text = "Mesaj yaz…"
+	_entry.max_length = 200
+	_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_entry.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
+	_entry.text_submitted.connect(func(_t: String) -> void: _on_send())
+	h.add_child(_entry)
 	_send = Button.new()
 	_send.name = "Send"
 	_send.text = "Gönder"
@@ -64,10 +64,10 @@ func refresh() -> void:
 	if social == null:
 		UiPage.clear(_list)
 		_list.add_child(UiKit.empty_state("message_01", "Sohbet için bağlantı gerekli", "Sunucuya bağlanınca mahalle sohbeti burada."))
-		_input.editable = false
+		_entry.editable = false
 		_send.disabled = true
 		return
-	_input.editable = true
+	_entry.editable = true
 	_send.disabled = false
 	_load()
 
@@ -145,14 +145,14 @@ func _message_row(m: Dictionary) -> Control:
 
 
 func _on_send() -> void:
-	var text: String = _input.text.strip_edges()
+	var text: String = _entry.text.strip_edges()
 	if text.is_empty() or social == null:
 		return
 	_send.disabled = true
 	var r: Dictionary = await social.post_chat(channel, text)
 	_send.disabled = false
 	if str(r["result"]) == "ok":
-		_input.text = ""
+		_entry.text = ""
 		_load()
 	else:
 		_note.text = SocialService.message_for(r)

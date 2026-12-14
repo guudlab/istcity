@@ -141,6 +141,10 @@ func _place_logo() -> void:
 	var s: Vector2 = logo_size(Vector2(SPLASH.get_size()), vp, win)
 	if s.x > vp.x * 0.9 or s.x <= 0.0:  # odd windows (editor, tests): keep it sensible
 		s = Vector2(SPLASH.get_size()) * (vp.x * 0.5 / float(SPLASH.get_width()))
+	# Tablets and short screens: never let the logo crowd out the progress block.
+	var cap: float = minf(vp.x * 0.6, vp.y * 0.34)
+	if s.x > cap:
+		s *= cap / s.x
 	_logo.custom_minimum_size = s
 	_logo.size = s
 	_logo.position = (vp - s) * 0.5

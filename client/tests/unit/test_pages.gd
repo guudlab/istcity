@@ -174,3 +174,52 @@ func test_welcome_offers_email_and_guest_only() -> void:
 	assert_not_null(w.find_child("Guest", true, false))
 	assert_null(w.find_child("Apple", true, false), "no sign-in that does not exist")
 	w.free()
+
+
+func test_page_stack_below() -> void:
+	var st := PageStack.new()
+	assert_eq(st.below(), "")
+	st.reset("profile")
+	assert_eq(st.below(), "")
+	st.push("settings")
+	assert_eq(st.below(), "profile")
+
+
+func test_swipe_completes() -> void:
+	assert_false(UiPage.swipe_completes(50.0, 720.0, 100.0))
+	assert_true(UiPage.swipe_completes(400.0, 720.0, 100.0))
+	assert_true(UiPage.swipe_completes(60.0, 720.0, 1500.0), "quick flick")
+	assert_false(UiPage.swipe_completes(10.0, 720.0, 1500.0), "too short even when fast")
+
+
+func test_push_slides_in_and_pop_slides_out() -> void:
+	UiFx.reduce_motion = false
+	var host := Control.new()
+	host.size = Vector2(720, 1280)
+	add_child_autofree(host)
+	var a := UiPage.new()
+	a.page_id = "a"
+	var b := UiPage.new()
+	b.page_id = "b"
+	b.has_back = true
+	host.add_child(a)
+	host.add_child(b)
+	a.open(UiPage.Transition.NONE)
+	b.open(UiPage.Transition.PUSH)
+	a.close(UiPage.Transition.PUSH)
+	await wait_process_frames(2)
+	assert_gt(b.offset_left, 0.0, "pushed page comes from the right")
+	assert_lt(a.offset_left, 0.0, "the page below drifts left")
+	await wait_seconds(UiPage.SLIDE_S + 0.1)
+	assert_almost_eq(b.offset_left, 0.0, 0.5)
+	assert_false(a.visible)
+	assert_almost_eq(a.offset_left, 0.0, 0.5, "hidden page is reset")
+	a.open(UiPage.Transition.POP)
+	b.close(UiPage.Transition.POP)
+	await wait_process_frames(2)
+	assert_true(b.closing)
+	assert_gt(b.offset_left, 0.0, "popped page leaves to the right")
+	await wait_seconds(UiPage.SLIDE_S + 0.1)
+	assert_false(b.visible)
+	assert_almost_eq(a.offset_left, 0.0, 0.5)
+	UiFx.reduce_motion = true

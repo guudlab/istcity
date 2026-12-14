@@ -12,6 +12,7 @@ static var haptics: bool = true
 const PRESS_SCALE: float = 0.96
 const POP_S: float = 0.22
 const SLIDE_S: float = 0.28
+const POP_OUT_S: float = 0.16
 
 
 ## Light haptic tick on phones (no-op elsewhere).
@@ -41,6 +42,29 @@ static func pop_in(c: Control) -> void:
 	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "modulate:a", 1.0, POP_S)
 	tw.tween_property(c, "scale", Vector2.ONE, POP_S)
+
+
+## Marks a card that is playing its exit animation (see [method pop_out]).
+const CLOSING_META: StringName = &"_ui_fx_closing"
+
+
+## Exit animation for a card that was just hidden: shows it again, shrinks and
+## fades it with its [param scrim], then hides both. The card stays drawn for
+## [constant POP_OUT_S] seconds; the scrim stops taking taps at once.
+static func pop_out(c: Control, scrim: CanvasItem = null) -> void:
+	c.set_meta(CLOSING_META, true)
+	c.visible = true
+	c.pivot_offset = Vector2(c.size.x * 0.5, 0.0)
+	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "modulate:a", 0.0, POP_OUT_S)
+	tw.tween_property(c, "scale", Vector2(0.96, 0.96), POP_OUT_S)
+	if scrim != null:
+		if scrim is Control:
+			(scrim as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tw.tween_property(scrim, "modulate:a", 0.0, POP_OUT_S)
+	tw.chain().tween_callback(func() -> void:
+		if c.has_meta(CLOSING_META):
+			c.visible = false)
 
 
 ## Slides a bottom sheet [param c] (bottom-anchored, growing upwards) up from below
