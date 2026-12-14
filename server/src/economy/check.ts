@@ -5,7 +5,8 @@
  * Phase 5 (§17, ROADMAP 5.9): stored income and cap equal the catalog formula for every
  * ownership (rate_drift), every business belongs to its building's owner (business_owner),
  * no player has more paid events on one Istanbul day than the daily limit (event_over_limit),
- * and every paid event has its ledger transaction (event_unbooked).
+ * and every paid event has its ledger transaction (event_unbooked). Phase 6 (§18): money in
+ * escrow equals the open offers (escrow_drift).
  */
 import type { Sql } from "../db/client.ts";
 
@@ -13,7 +14,7 @@ import type { Sql } from "../db/client.ts";
 export interface LedgerReport {
   transactions: number; unbalanced: number; wallet_drift: number; orphan_ownership: number;
   over_limit: number; retired_owned: number;
-  rate_drift: number; business_owner: number; event_over_limit: number; event_unbooked: number; total_balance: number; system: Record<string, number>;
+  rate_drift: number; business_owner: number; event_over_limit: number; event_unbooked: number; escrow_drift: number; total_balance: number; system: Record<string, number>;
 }
 
 /** Runs the checks as the connecting role. */
@@ -53,12 +54,14 @@ export async function ledgerCheck(sql: Sql, maxProperties: number): Promise<Ledg
          from game.business_events e where e.status = 'done' group by 1, 2
          having count(*) > coalesce(((select c from cat) #>> '{events,daily_limit}')::int, 8)) x)::int as event_over_limit,
       (select count(*) from game.business_events e left join game.ledger_tx t on t.tx_id = e.tx_id
-         where e.status = 'done' and t.tx_id is null)::int as event_unbooked`;
+         where e.status = 'done' and t.tx_id is null)::int as event_unbooked,
+      (select abs(coalesce((select sum(amount) from game.ledger_postings where account like 'escrow:%'), 0)
+         - coalesce((select sum(amount) from game.offers where status = 'open'), 0)))::bigint as escrow_drift`;
   const sys = await sql`select account, sum(amount)::bigint as s from game.ledger_postings where account like 'system:%' group by account order by account`;
   return {
     transactions: r.transactions, unbalanced: r.unbalanced, wallet_drift: r.wallet_drift, orphan_ownership: r.orphan_ownership,
     over_limit: r.over_limit, retired_owned: r.retired_owned,
-    rate_drift: b.rate_drift, business_owner: b.business_owner, event_over_limit: b.event_over_limit, event_unbooked: b.event_unbooked, total_balance: Number(r.total_balance),
+    rate_drift: b.rate_drift, business_owner: b.business_owner, event_over_limit: b.event_over_limit, event_unbooked: b.event_unbooked, escrow_drift: Number(b.escrow_drift), total_balance: Number(r.total_balance),
     system: Object.fromEntries(sys.map((s) => [s.account as string, Number(s.s)])),
   };
 }
@@ -66,5 +69,5 @@ export async function ledgerCheck(sql: Sql, maxProperties: number): Promise<Ledg
 /** True when nothing is wrong (retired owned properties are a review item, not an error). */
 export function healthy(r: LedgerReport): boolean {
   return r.unbalanced === 0 && r.wallet_drift === 0 && r.orphan_ownership === 0 && r.over_limit === 0
-    && (r.rate_drift ?? 0) === 0 && (r.business_owner ?? 0) === 0 && (r.event_over_limit ?? 0) === 0 && (r.event_unbooked ?? 0) === 0;
+    && (r.rate_drift ?? 0) === 0 && (r.business_owner ?? 0) === 0 && (r.event_over_limit ?? 0) === 0 && (r.event_unbooked ?? 0) === 0 && (r.escrow_drift ?? 0) === 0;
 }

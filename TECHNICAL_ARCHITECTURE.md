@@ -857,3 +857,160 @@ New error codes: 409 `business_exists`, `type_not_allowed`, `already_bought`, `m
   on the next rate change of that property (stored `income_per_hour`), never retroactively.
 - **Tourist income bonus** (Kaan's open UI question, building sheet "Turistik bölge"): if decided, it
   becomes one more factor in §17.1 (`tourist` from landmark distance), stored like the others.
+
+## 18. Phase 6 architecture: social multiplayer (decided 14 Dec 2026 while Kaan was away)
+
+Goal (ROADMAP Phase 6): **two players can see each other, visit and trade safely.** Kaan's
+instruction of 14 Dec 17:12 ("finish all phases, apply your recommended options, report at the
+end") stands in for the usual plan review: every choice below is my recommendation and is listed
+in the final report so Kaan can change it. Builds on §15 and §17: same ledger, writes only through
+security-definer functions, idempotency keys, numbers in `server/economy/config.json`.
+
+**Out of scope for Phase 6:** partnerships (shared ownership of a building; needs a split-income
+model and its own UI, proposed for Phase 7), private messages, push notifications, Supabase
+Realtime (chat polls), real money, dynamic prices beyond player listings, moderation tools for
+staff (Phase 7 live ops; Phase 6 stores reports only).
+
+### 18.1 Identity: display names and linked accounts
+- `game.players.display_name` becomes the public name: 3–20 characters, letters, digits, space,
+  `_`, `.`; the business-name blocked-word list applies; unique ignoring case
+  (`players_name_lower` unique index). Set with `POST /v1/me/profile {display_name}`; changing it
+  is free once, then every 7 days.
+- Until a name is set the player is "Misafir" with a 4-digit suffix from the user id and cannot
+  chat, list, offer or accept.
+- **Trading needs a linked (email) account** (§15.9 grant farming): offers, listings and accepting
+  offers check `game.players.linked`, which the API sets from the verified token's `is_anonymous`
+  claim on every social call.
+  Anonymous players can still visit, like and read chat.
+
+### 18.2 Player level (XP) and net worth
+- **XP** is earned server-side: 1 XP per 100 Akçe spent on buildings, businesses, levels and
+  upgrades (purchases, opens, upgrades), plus 10 XP per completed event. Stored in
+  `game.players.xp`, written only inside the same functions that book the spend.
+- **Level** = floor(sqrt(xp / 50)) + 1 (level 2 at 50 XP, 5 at 800, 10 at 4 050, 20 at 18 050):
+  pure function in TS and SQL; shown in the avatar badge and the leaderboard.
+- **Net worth** = wallet balance + Σ price_paid of owned buildings + Σ Akçe spent on their
+  business (open, levels, upgrades, from the ledger). Computed by `game.net_worth` view.
+
+### 18.3 Visiting
+- Tapping another player's building shows its owner's name and level, the business name, type and
+  level (public), and "Ziyaret et": a read-only business screen (no store amount, no costs).
+- **Beğen (like):** one like per player per building per Istanbul day; the owner gets a tip of
+  1 % of the building's hourly income (min 1 Akçe) from `system:visits`, max 20 tips a day per
+  owner. Visitors get nothing, so there is nothing to farm with alt accounts beyond the owner's
+  small, capped tip (and likes need a display name).
+- The likes count shows on the business screen ("124 beğeni").
+
+### 18.4 Offers ("Teklif ver")
+- A linked player offers Akçe for another player's building: `POST /v1/properties/{id}/offers
+  {amount, idempotency_key}`. The amount moves from the buyer's wallet to an **escrow account**
+  (`escrow:<offer_id>` in the ledger) at once, so an accepted offer can always settle.
+- Minimum offer: 50 % of what the owner paid (`price_paid`), maximum 10×; one open offer per buyer per building;
+  at most 5 open offers per buyer; offers expire after 48 h (refunded lazily on the next read and by
+  the accept/reject functions).
+- The owner sees offers in "Teklifler" (Profil) and on the business screen: **accept** moves the
+  building (with its business, level, upgrades and pending income settled to the seller first) to
+  the buyer, pays the seller amount − 5 % fee (fee to `system:fees`, an Akçe sink), refunds every
+  other open offer on that building; **reject** refunds the buyer. The buyer can withdraw.
+- The buyer's 20-building limit is checked at offer time and again at accept.
+- Every step is one transaction in a security-definer function with `for update` locks on the
+  ownership row and the offer, so concurrent accepts, withdrawals and purchases resolve to one
+  outcome.
+
+### 18.5 Market ("Pazar")
+- An owner lists a building for a fixed price (same bounds as offers):
+  `POST /v1/me/properties/{id}/listing {price}`; `{price: null}` removes it. A listed building can still
+  receive offers.
+- `GET /v1/market?sort=price|new|income&page=` lists player listings (building, district, business,
+  level, price, income/h, seller name), plus a "Şehirden" section with buildings still for sale
+  from the game (§15).
+- Buying a listing (`POST /v1/market/{listing_id}/buy {expected_price, idempotency_key}`) settles
+  like an accepted offer: seller paid minus 5 %, building and business transfer, open offers on it
+  refunded. Only linked accounts buy or list.
+
+### 18.6 Chat ("Sohbet")
+- One public channel per district (`sultanahmet` first) plus a "Genel" channel. Messages: 1–200
+  characters, blocked-word filter (replaced with `***`), 1 message per 3 s and 20 per 10 min per
+  player, display name required. Polling: `GET /v1/chat/{channel}?after=<id>` every 5 s while the
+  page is open (no Realtime dependency). Last 200 messages kept per channel (older ones deleted by
+  the insert function).
+- **Report:** `POST /v1/reports {kind: chat|name|business, target}` stores a report; 3 distinct
+  reporters hide a chat message automatically. Staff review is Phase 7.
+
+### 18.7 Leaderboard ("Sıralama")
+- `GET /v1/leaderboard?kind=worth|level` → top 50 by net worth or XP, plus the caller's own rank.
+  Computed by a query over `game.net_worth`, cached 60 s in the Edge Function memory.
+
+### 18.8 Data model (migration `phase6_social`)
+| Table / change | Purpose |
+|---|---|
+| `game.players` + `xp bigint`, `linked boolean`, `name_changed_at` | §18.1–18.2 |
+| `game.likes` | (`property_id`, `user_id`, `day`) PK, `tip_tx` |
+| `game.offers` | `offer_id`, `property_id`, `buyer_id`, `seller_id`, `amount`, `status` (open/accepted/rejected/withdrawn/expired/superseded), `created_at`, `expires_at`, `escrow_tx`, `settle_tx` |
+| `game.listings` | `listing_id`, `property_id` unique where active, `seller_id`, `price`, `status` (active/sold/cancelled), `created_at`, `sold_tx` |
+| `game.chat_messages` | `id bigserial`, `channel`, `user_id`, `body`, `created_at`, `hidden` |
+| `game.reports` | `report_id`, `reporter_id`, `kind`, `target`, `reason`, `created_at`; unique (reporter, kind, target) |
+| `game.ledger_tx.kind` | adds `offer`, `refund`, `trade`, `like_tip` |
+| accounts | `escrow:<offer_id>`, `system:fees`, `system:visits` |
+
+Ownership transfer keeps `property_id`, writes `game.ownership_events` (`traded`), settles the
+seller's pending income first (§17.2), and resets `last_collected_at` for the buyer.
+
+### 18.9 API additions (`/v1`)
+```
+POST /v1/me/profile                         {display_name}
+GET  /v1/players/{user_id}                  → name, level, buildings, worth rank
+GET  /v1/properties/{id}/public             → owner {name, level}, business {name, type, level}, likes, liked_today
+POST /v1/properties/{id}/like               {idempotency_key}
+POST /v1/properties/{id}/offers             {amount, idempotency_key}
+GET  /v1/me/offers                          → {incoming[], outgoing[]}
+POST /v1/offers/{id}/accept|reject|withdraw {idempotency_key}
+POST /v1/me/properties/{id}/listing         {price}   ({price: null} unlists)
+GET  /v1/market                             ?sort&page
+POST /v1/market/{listing_id}/buy            {expected_price, idempotency_key}
+GET  /v1/chat/{channel}                     ?after
+POST /v1/chat/{channel}                     {body}
+POST /v1/reports                            {kind, target, reason}
+GET  /v1/leaderboard                        ?kind=worth|level
+```
+New errors: 403 `needs_name`, `needs_link`; 409 `own_building`, `offer_exists`, `offer_closed`,
+`listing_closed`, `name_taken`, `name_cooldown`; 422 `bad_amount`; 429 `chat_slow`, `too_many_offers`.
+
+### 18.10 Client
+- **Profil:** display-name editor, level badge from XP, "Teklifler" (incoming/outgoing with
+  accept/reject/withdraw), link-account prompt where trading needs it.
+- **Building sheet:** for another player's building shows owner name + level, business, likes;
+  "Teklif ver" opens an amount sheet; "Ziyaret et" opens the read-only business screen with "Beğen".
+- **Pazar:** listings with sort chips, "Şehirden" section, buy with two-tap confirm; owners list or
+  unlist from the business screen ("Pazara koy").
+- **Sohbet:** channel chips, message list, input with send; long-press a message → "Bildir".
+- **Sıralama:** worth/level tabs, top 50, own rank pinned.
+- Avatar badge shows the level.
+
+### 18.11 Testing
+- **PostGIS:** offer escrow/accept/reject/withdraw/expiry; concurrent accept vs purchase vs
+  withdraw; listing buy; fee sink; transfer settles pending; like once a day and tip cap; chat
+  rate limits and trimming; names unique and filtered; ledger zero-sum and the ledger check
+  extended with escrow balance = open offers.
+- **Pure:** level formula, name rules, offer bounds. **GUT:** services, page states.
+
+### 18.12 Risks
+- **Alt-account transfers** (selling a building cheaply to oneself): bounded by the 50 % minimum,
+  the 5 % fee and linked accounts; a real fix needs device/phone checks (Phase 7).
+- **Chat abuse:** word filter + reports + auto-hide only; needs staff tools before a public launch.
+- **Polling cost:** 5 s polls × players online; fine for a test group on the free plan, move to
+  Supabase Realtime when the user count grows.
+
+### 18.13 As built (14 Dec 2026)
+- Migration `20261214200000_phase6_social.sql`; numbers in `economy/config.json` `social`
+  (economy_version 3, both files), with the same defaults in SQL (`game.social`) so the functions
+  work before the next `Backend import`. XP is booked by a trigger on ledger postings (purchase,
+  business, upgrade spend; +10 per event), so no write function had to change.
+- `src/economy/social.ts` (config validation, `levelOf`, `cleanDisplayName`, `guestName`,
+  `cleanChat`, `priceBounds`, `tradeFee`, `likeTip`), `src/db/social.ts`, routes in `src/app.ts`.
+  `GET /v1/me/profile` is added for the caller's own card (name, XP, level, worth, rank, linked).
+  Offer actions: `POST /v1/offers/{id}/accept` needs an idempotency key; reject/withdraw are
+  idempotent by state.
+- Ledger check adds `escrow_drift` (escrow postings = open offers).
+- Tests: `test/social.test.ts` (5), `test/db/social.test.ts` (8, PostGIS),
+  `test/db/social_api.test.ts` (6, API against PostGIS); server suite 140/140.

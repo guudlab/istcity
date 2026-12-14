@@ -11,6 +11,7 @@ import type { Sql } from "./db/client.ts";
 import * as q from "./db/queries.ts";
 import * as eco from "./db/economy.ts";
 import * as biz from "./db/business.ts";
+import * as soc from "./db/social.ts";
 
 /** Dependencies injected into the app (tests pass stubs). */
 export interface AppDeps {
@@ -219,6 +220,98 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const info = await withDb(deps, (db) => q.property(db, params.id.toLowerCase(), p.userId));
       if (info === null) throw new HttpError("not_found", "no such property");
       return json(info, 200, { "cache-control": "private, max-age=60" });
+    })
+    // Phase 6 (§18.9): names, visits, offers, market, chat, reports, leaderboard.
+    .on("GET", "/v1/me/profile", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => soc.profile(db, p)));
+    })
+    .on("POST", "/v1/me/profile", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const body = await readBody(req);
+      return json(await withDb(deps, (db) => soc.setProfile(db, p, body.display_name)));
+    })
+    .on("GET", "/v1/players/:id", async (req, params) => {
+      await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "player");
+      return json(await withDb(deps, (db) => soc.publicPlayer(db, id)));
+    })
+    .on("GET", "/v1/properties/:id/public", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      return json(await withDb(deps, (db) => soc.publicProperty(db, p, id)));
+    })
+    .on("POST", "/v1/properties/:id/like", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      return json(await withDb(deps, (db) => soc.like(db, p, id)));
+    })
+    .on("POST", "/v1/properties/:id/offers", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => soc.makeOffer(db, p, id, positiveInt(body, "amount"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("GET", "/v1/me/offers", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => soc.myOffers(db, p)));
+    })
+    .on("POST", "/v1/offers/:id/:action", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "offer");
+      if (!["accept", "reject", "withdraw"].includes(params.action)) throw new HttpError("not_found", "no such action");
+      const body = await readBody(req);
+      const key = params.action === "accept" ? idempotencyKey(body) : null;
+      const r = await withDb(deps, (db) => soc.offerAction(db, p, id, params.action, key));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/properties/:id/listing", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      const price = body.price === null ? null : positiveInt(body, "price");
+      return json(await withDb(deps, (db) => soc.setListing(db, p, id, price)));
+    })
+    .on("GET", "/v1/market", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const u = new URL(req.url);
+      const sort = (u.searchParams.get("sort") ?? "new") as soc.MarketSort;
+      if (!["new", "price", "income"].includes(sort)) throw new HttpError("bad_request", "sort must be new, price or income");
+      const page = Math.min(Math.max(Number.parseInt(u.searchParams.get("page") ?? "0", 10) || 0, 0), 100);
+      return json(await withDb(deps, (db) => soc.market(db, p, sort, page)));
+    })
+    .on("POST", "/v1/market/:id/buy", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "listing");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => soc.buyListing(db, p, id, positiveInt(body, "expected_price"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("GET", "/v1/chat/:channel", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      if (!ID_RE.test(params.channel)) throw new HttpError("not_found", "no such channel");
+      const after = Math.max(Number.parseInt(new URL(req.url).searchParams.get("after") ?? "0", 10) || 0, 0);
+      return json(await withDb(deps, (db) => soc.chat(db, p, params.channel, after)));
+    })
+    .on("POST", "/v1/chat/:channel", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      if (!ID_RE.test(params.channel)) throw new HttpError("not_found", "no such channel");
+      const body = await readBody(req);
+      return json(await withDb(deps, (db) => soc.postChat(db, p, params.channel, body.body)));
+    })
+    .on("POST", "/v1/reports", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const body = await readBody(req);
+      if (typeof body.kind !== "string" || typeof body.target !== "string") throw new HttpError("bad_request", "kind and target are required");
+      await withDb(deps, (db) => soc.report(db, p, body.kind as string, body.target as string, typeof body.reason === "string" ? body.reason : ""));
+      return json({ ok: true });
+    })
+    .on("GET", "/v1/leaderboard", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const kind = new URL(req.url).searchParams.get("kind") ?? "worth";
+      if (kind !== "worth" && kind !== "level") throw new HttpError("bad_request", "kind must be worth or level");
+      return json(await withDb(deps, (db) => soc.leaderboard(db, p, kind)));
     });
   return (req: Request) => router.handle(req);
 }
