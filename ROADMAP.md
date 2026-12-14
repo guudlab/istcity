@@ -11,7 +11,7 @@ Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4
 | 3. Backend foundation | TS API, PostGIS import, Supabase Auth, read-only property API, `property_id` mapping | Client shows real server data for properties; auth flow works; no client writes |
 | 4. Ownership & economy core | Server-authoritative purchase, wallet + double-entry ledger, offline income | Purchases are atomic, idempotent and audited; tests for race conditions |
 | 5. Businesses & upgrades | Business types, active income loop, upgrades | Playable core loop end to end |
-| 6. Social multiplayer | Visits, chat, trading, partnerships | Two players can visit and trade safely |
+| 6. Social multiplayer | Names and levels, visits, chat, offers and market (partnerships → Phase 7) | Two players can visit and trade safely |
 | 7. Production & live ops | Analytics, moderation, store builds (Android + iOS), more districts | Store-ready build |
 
 ---
@@ -431,3 +431,50 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 - Approval of this plan and the numbers in 5.0 (or the ones you want instead), and the tourist income decision if you want it in the formula.
 - Screenshot feedback at 5.6 and an iPhone test at 5.9.
 - **All screens (14 Dec, Kaan's request):** page framework and every screen of the all-screens mockup that has a system behind it (Mülklerim, Profil, İstanbul, Ayarlar, Şehre katıl, Satın almayı onayla), plus empty-state shells for Pazar, Sohbet and Sıralama. Architecture §16.
+
+## Phase 6 — Detailed implementation plan (decided 14 Dec 2026 while Kaan was away)
+
+**Goal:** two players can see each other, visit and trade safely (architecture §18): public names and levels, visits with likes, offers with escrow, a player market, district chat, a leaderboard. Partnerships move to Phase 7. Kaan was away and asked me to apply my recommendations; every decision is in the final report.
+
+### 6.0 Phase 6 plan
+- This section and architecture §18.
+
+### 6.1 Names, levels, net worth
+- Migration `phase6_social` part 1: `players.xp/linked/name_changed_at`, unique names, `game.level_of`, XP booking in purchase/open/upgrade/event, `game.net_worth`; `POST /v1/me/profile`, `GET /v1/players/{id}`; `linked` from the JWT. **Tests:** name rules, level formula, XP per action.
+
+### 6.2 Visits and likes
+- `GET /v1/properties/{id}/public`, `POST …/like` with the owner tip (capped). **Tests:** once a day, tip cap, ledger.
+
+### 6.3 Offers with escrow
+- `game.offers`, make/accept/reject/withdraw/expire, ownership transfer with the business. **Tests:** escrow, concurrency, fee, refunds, limits.
+
+### 6.4 Market
+- `game.listings`, list/unlist/buy, `GET /v1/market`. **Tests:** buy settles like an accepted offer; listing closes on any transfer.
+
+### 6.5 Chat and reports
+- `game.chat_messages`, `game.reports`, rate limits, filter, trimming, auto-hide. **Tests:** limits, filter, hide after 3 reports.
+
+### 6.6 Leaderboard
+- `GET /v1/leaderboard`. **Tests:** order, own rank.
+
+- **As built (6.1–6.6, one PR):** server side complete, see architecture §18.13. 140/140 server tests.
+
+### 6.7 Client
+- Profil name + level + Teklifler, building sheet for others' buildings (owner, Teklif ver, Ziyaret et), read-only business screen with Beğen, Pazar, Sohbet, Sıralama. **Tests:** GUT per service and page state.
+
+- **As built:** `SocialService` (`client/src/social/`, keys kept for offers/accept/buy) and pure `SocialView`; Pazar (Oyuncular with sort and two-tap buy, Şehirden → map), Sohbet (Genel/Sultanahmet, 5 s polling, Bildir), Sıralama (worth/level, own rank), new Teklifler page (Gelen: Kabul et/Reddet, Giden: Geri çek), Profil (server name, level badge, XP bar, name editor, Teklifler link), building sheet for other players' buildings (owner line, Beğen, Teklif ver with amount box, buy from listing), business screen "Pazara koy"/"İlanı kaldır". GUT: `test_social` (5), `test_pages` updated. Screenshots in the final report.
+
+### 6.8 Wrap-up
+- Docs as built, KNOWN_ISSUES Phase 6, ledger check (escrow = open offers), two-player test on iPhones.
+
+### Phase 6 Definition of Done
+| # | Item |
+|---|---|
+| 1 | Two players see each other's names, levels and businesses on the map |
+| 2 | A visit and a like work; the owner's tip is capped |
+| 3 | An offer can be made, accepted, rejected, withdrawn and expires; escrow always settles |
+| 4 | A market listing can be bought; the building and business move; the fee is booked |
+| 5 | District chat works with rate limits, filter and reports |
+| 6 | Leaderboard shows top 50 and the own rank |
+| 7 | Ledger zero-sum, escrow = open offers; all tests green in CI |
+

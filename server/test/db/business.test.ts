@@ -42,7 +42,7 @@ const balance = async (u: string) => Number((await sql`select balance from game.
 const own = async (p: number) => (await sql`select income_per_hour, cap_hours, base_income_per_hour, last_collected_at from game.ownership where property_id = ${P(p)}`)[0];
 const ago = (p: number, hours: number) => sql`update game.ownership set last_collected_at = now() - make_interval(secs => ${hours * 3600}) where property_id = ${P(p)}`;
 const give = async (u: string, amount: number) => {
-  const [t] = await sql`insert into game.ledger_tx (user_id, kind, idempotency_key, economy_version) values (${u}, 'admin', ${key()}, 2) returning tx_id`;
+  const [t] = await sql`insert into game.ledger_tx (user_id, kind, idempotency_key, economy_version) values (${u}, 'admin', ${key()}, (select max(economy_version) from game.economy_versions)) returning tx_id`;
   await sql.begin(async (tx) => {
     await tx`insert into game.ledger_postings (tx_id, account, amount) values (${t.tx_id}, ${"player:" + u}, ${amount}), (${t.tx_id}, 'system:admin', ${-amount})`;
     await tx`update game.wallets set balance = balance + ${amount} where user_id = ${u}`;

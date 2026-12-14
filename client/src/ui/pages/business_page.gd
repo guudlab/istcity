@@ -57,6 +57,14 @@ var _picked_type: String = ""
 ## Name typed (or proposed) in the open flow.
 var _name_value: String = ""
 var _tick: float = 0.0
+## Phase 6 (§18.5): "Pazara koy" / "İlanı kaldır"; null offline.
+var social: SocialService
+## Active listing of this building ({listing_id, price}) or {}.
+var listing: Dictionary = {}
+var _market_box: VBoxContainer
+var _market_edit: LineEdit
+var _market_button: Button
+var _market_note: Label
 
 
 func _init() -> void:
@@ -160,6 +168,29 @@ func build() -> void:
 	_rows.name = "Rows"
 	_rows.add_theme_constant_override("separation", 0)
 	_sheet.add_child(_rows)
+	_market_box = VBoxContainer.new()
+	_market_box.name = "MarketBox"
+	_market_box.visible = false
+	_market_box.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	_sheet.add_child(_market_box)
+	_market_box.add_child(UiKit.text("Pazar", UiTheme.FONT_CALLOUT, UiTheme.NAVY, true))
+	var mh := HBoxContainer.new()
+	mh.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	_market_box.add_child(mh)
+	_market_edit = LineEdit.new()
+	_market_edit.name = "ListPrice"
+	_market_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_market_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_market_edit.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
+	mh.add_child(_market_edit)
+	_market_button = Button.new()
+	_market_button.name = "ListButton"
+	UiTheme.style_button(_market_button, "primary", UiTheme.FONT_BODY)
+	_market_button.pressed.connect(_on_list)
+	mh.add_child(_market_button)
+	_market_note = UiKit.text("", UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
+	_market_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_market_box.add_child(_market_note)
 	if wallet != null:
 		wallet.changed.connect(func(_w: WalletState) -> void: _refresh_balance())
 
@@ -183,6 +214,7 @@ func refresh() -> void:
 	detail = d
 	_render()
 	_focus_building()
+	_load_listing()
 
 
 ## Re-reads the detail after a write (keeps the current one on failure).
@@ -605,3 +637,45 @@ func _focus_building() -> void:
 		var size: float = map_manager.streamer.chunk_size
 		var c: Vector2 = ChunkCoord.center(detail.chunk, size)
 		focus_requested.emit(AABB(Vector3(c.x - size * 0.25, 0.0, c.y - size * 0.25), Vector3(size * 0.5, 20.0, size * 0.5)))
+
+
+func _load_listing() -> void:
+	if social == null or property_id.is_empty():
+		_market_box.visible = false
+		return
+	var pid: String = property_id
+	var r: Dictionary = await social.public_property(pid)
+	if pid != property_id or str(r.get("result", "")) != "ok":
+		return
+	show_listing(r.get("listing") if r.get("listing") is Dictionary else {})
+
+
+## Shows the market row for [param l] (the active listing or {}); also used by tests.
+func show_listing(l: Dictionary) -> void:
+	listing = l
+	_market_box.visible = social != null and detail != null
+	if listing.is_empty():
+		var suggest: int = int(round(float(detail.price_paid if detail != null else 0) * 1.2))
+		if _market_edit.text.is_empty() or not _market_edit.editable:
+			_market_edit.text = str(suggest)
+		_market_edit.editable = true
+		_market_button.text = "Pazara koy"
+		_market_note.text = "Fiyat ödediğinin %50'si ile 10 katı arası. Satışta %5 kesinti; işletme binayla birlikte gider."
+	else:
+		_market_edit.text = PropertyInfo.group_thousands(int(listing.get("price", 0)))
+		_market_edit.editable = false
+		_market_button.text = "İlanı kaldır"
+		_market_note.text = "Pazarda: %s Akçe. Teklifler Profil → Teklifler'de." % PropertyInfo.group_thousands(int(listing.get("price", 0)))
+
+
+func _on_list() -> void:
+	if social == null or property_id.is_empty():
+		return
+	var price: int = 0 if not listing.is_empty() else int(_market_edit.text.replace(".", "").strip_edges())
+	_market_button.disabled = true
+	var r: Dictionary = await social.set_listing(property_id, price)
+	_market_button.disabled = false
+	if str(r["result"]) == "ok":
+		show_listing(r.get("listing") if r.get("listing") is Dictionary else {})
+	else:
+		_market_note.text = SocialService.message_for(r)

@@ -182,7 +182,7 @@ export function eventTiming(cat: BusinessCatalog, tasks: number, elapsed_s: numb
 }
 
 /** Lower-case with Turkish dotted/dotless i, for the blocked-word check. */
-function fold(s: string): string {
+export function fold(s: string): string {
   return s.replace(/İ/g, "i").replace(/I/g, "ı").toLocaleLowerCase("tr-TR");
 }
 

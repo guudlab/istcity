@@ -13,6 +13,7 @@ var _auth: AuthService
 var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
+var _social: SocialService
 var _hud: TopHud
 var _nav: BottomNav
 var _pages: Dictionary = {}  # page id -> UiPage
@@ -80,6 +81,8 @@ func _connect_backend() -> void:
 	panel.wallet = wallet
 	panel.lookup = lookup
 	_business = BusinessService.new(_api)
+	_social = SocialService.new(_api)
+	panel.social = _social
 	var bubbles := IncomeBubbles.new()
 	bubbles.name = "IncomeBubbles"
 	bubbles.map_manager = map_manager
@@ -135,6 +138,7 @@ func _build_bottom_nav() -> void:
 	business.service = _business
 	business.wallet = _wallet
 	business.map_manager = map_manager
+	business.social = _social
 	business.focus_requested.connect(func(box: AABB) -> void: EventBus.camera_focus_requested.emit(box))
 	var play := EventPlay.new()
 	play.name = "EventPlay"
@@ -147,6 +151,19 @@ func _build_bottom_nav() -> void:
 	profile.map_manager = map_manager
 	profile.locator = locator
 	profile.account_requested.connect(_open_account)
+	profile.social = _social
+	# Phase 6 (§18.10): Pazar, Sohbet, Sıralama and Teklifler talk to the social endpoints.
+	var market := MarketPage.new()
+	market.social = _social
+	market.wallet = _wallet
+	market.show_on_map.connect(_show_building)
+	var chat := ChatPage.new()
+	chat.social = _social
+	var board := LeaderboardPage.new()
+	board.social = _social
+	var offers := OffersPage.new()
+	offers.social = _social
+	offers.wallet = _wallet
 	var districts := DistrictsPage.new()
 	districts.wallet = _wallet
 	var settings := SettingsPage.new()
@@ -157,7 +174,7 @@ func _build_bottom_nav() -> void:
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
 		perf_test.start())
-	for page: UiPage in [props, MarketPage.new(), ChatPage.new(), profile, LeaderboardPage.new(), districts, settings, business]:
+	for page: UiPage in [props, market, chat, profile, board, offers, districts, settings, business]:
 		page.name = page.page_id.capitalize().replace(" ", "") + "Page"
 		$UI.add_child(page)
 		_pages[page.page_id] = page
@@ -185,6 +202,22 @@ func _build_bottom_nav() -> void:
 		var l: Control = get_node("UI/" + path)
 		l.offset_top -= lift
 		l.offset_bottom -= lift
+
+
+## Shows a building from the market on the map: its box when the chunk is resident,
+## else the middle of its chunk (streaming loads it).
+func _show_building(_region: String, chunk: Vector2i, building_id: String) -> void:
+	_show_map()
+	var recs: Variant = map_manager.chunk_records(chunk)
+	if recs != null:
+		for rec: BuildingRecord in recs:
+			if rec.id == building_id:
+				var r: Rect2 = PolygonUtils.bounds(rec.outer)
+				EventBus.camera_focus_requested.emit(AABB(Vector3(r.position.x, 0.0, r.position.y), Vector3(r.size.x, rec.height, r.size.y)))
+				return
+	var size: float = map_manager.streamer.chunk_size
+	var c: Vector2 = ChunkCoord.center(chunk, size)
+	EventBus.camera_focus_requested.emit(AABB(Vector3(c.x - size * 0.25, 0.0, c.y - size * 0.25), Vector3(size * 0.5, 20.0, size * 0.5)))
 
 
 ## Goes to a tab ("map", "properties", "market", "chat", "profile") or a sub-page

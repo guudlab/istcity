@@ -60,7 +60,7 @@ before(async () => {
   pid = rows[0].property_id;
   // The fixture's for-sale building is residential; make it a shop so the kafe tests apply.
   await sql`update map.buildings set category = 'commercial' where building_id = ${rows[0].building_id}`;
-  const [t] = await sql`insert into game.ledger_tx (user_id, kind, idempotency_key, economy_version) values (${A}, 'admin', 'topup', 2) returning tx_id`;
+  const [t] = await sql`insert into game.ledger_tx (user_id, kind, idempotency_key, economy_version) values (${A}, 'admin', 'topup', (select max(economy_version) from game.economy_versions)) returning tx_id`;
   await sql.begin(async (tx) => {
     await tx`insert into game.ledger_postings (tx_id, account, amount) values (${t.tx_id}, ${"player:" + A}, 5000000), (${t.tx_id}, 'system:admin', -5000000)`;
     await tx`update game.wallets set balance = balance + 5000000 where user_id = ${A}`;
@@ -74,7 +74,7 @@ test("catalog: public, ETag by economy version, no blocked-word list", { skip },
   const r = await get("/v1/catalog/businesses");
   assert.equal(r.status, 200);
   const c = await r.json() as J;
-  assert.equal(c.economy_version, 2);
+  assert.equal(c.economy_version, 3);
   assert.equal(c.types.length, 6);
   assert.deepEqual(c.name, { min: 2, max: 24 });
   const again = await get("/v1/catalog/businesses", "A", { "if-none-match": r.headers.get("etag")! });

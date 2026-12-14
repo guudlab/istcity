@@ -1,3 +1,4 @@
+import { validateSocial, type SocialConfig } from "./social.ts";
 /**
  * Economy configuration (architecture §15): the numbers behind prices, income and limits.
  * The committed file is `server/economy/config.json`; `validateEconomy` refuses bad values
@@ -22,6 +23,7 @@ export interface EconomyConfig {
   economy_version: number; currency: string; starting_grant: number; max_properties_per_player: number;
   price: PriceConfig; income: IncomeConfig; rate_limit: { writes_per_minute: number };
   businesses?: BusinessCatalog;
+  social?: SocialConfig;
 }
 
 const posInt = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) > 0;
@@ -50,6 +52,7 @@ export function validateEconomy(raw: unknown): EconomyConfig {
   for (const [k, v] of Object.entries(i.category_factor)) if (!posNum(v) || v > 5) fail(`income.category_factor.${k}`);
   if (!posNum(i.default_category_factor) || i.default_category_factor > 5) fail("income.default_category_factor");
   if (!posInt(c.rate_limit?.writes_per_minute)) fail("rate_limit.writes_per_minute");
+  if (c.social !== undefined) validateSocial(c.social);
   return c;
 }
 
