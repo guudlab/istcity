@@ -41,6 +41,7 @@ func test_decodes_shared_fixture() -> void:
 		assert_eq(b.levels, int(eb["lv"]) if eb["lv"] != null else -1)
 		assert_eq(b.display_name, str(eb.get("name", "")))
 		assert_eq(b.address, str(eb.get("addr", "")))
+		assert_eq(b.form, str(eb.get("form", "")))
 		_assert_ring(b.outer, eb["outer"], b.id + " outer")
 		var holes: Array = eb.get("holes", [])
 		assert_eq(b.holes.size(), holes.size(), b.id + " holes")
@@ -56,6 +57,25 @@ func test_decodes_shared_fixture() -> void:
 		_assert_ring(r.points, er["pts"], r.id)
 
 
+func test_decodes_areas_and_points() -> void:
+	var c: ChunkSource.ChunkContent = BinaryChunkReader.decode(_bytes())
+	var e: Dictionary = _expected()
+	assert_eq(c.areas.size(), (e["areas"] as Array).size())
+	for k in c.areas.size():
+		assert_eq(c.areas[k].id, str(e["areas"][k]["id"]))
+		assert_eq(c.areas[k].kind, str(e["areas"][k]["kind"]))
+		_assert_ring(c.areas[k].ring, e["areas"][k]["ring"], c.areas[k].id)
+	assert_eq(c.points.size(), (e["points"] as Array).size())
+	for k in c.points.size():
+		var ep: Dictionary = e["points"][k]
+		assert_eq(c.points[k].kind, str(ep["kind"]))
+		assert_almost_eq(c.points[k].pos.x, float(ep["p"][0]), 0.006)
+		assert_almost_eq(c.points[k].pos.y, float(ep["p"][1]), 0.006)
+		if ep.has("a"):
+			assert_almost_eq(c.points[k].angle, float(ep["a"]), 0.001)
+			assert_almost_eq(c.points[k].width, float(ep["w"]), 0.05)
+
+
 func test_winding_survives_quantisation() -> void:
 	var c: ChunkSource.ChunkContent = BinaryChunkReader.decode(_bytes())
 	for b in c.buildings:
@@ -68,7 +88,7 @@ func test_rejects_foreign_data() -> void:
 	assert_null(BinaryChunkReader.decode("{\"schema\":1}".to_utf8_buffer()))
 	assert_null(BinaryChunkReader.decode(PackedByteArray()))
 	var bad_schema: PackedByteArray = _bytes()
-	bad_schema.encode_u16(4, 1)
+	bad_schema.encode_u16(4, 2)
 	assert_null(BinaryChunkReader.decode(bad_schema))
 
 

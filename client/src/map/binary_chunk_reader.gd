@@ -1,10 +1,10 @@
 class_name BinaryChunkReader
 extends RefCounted
-## Decodes binary chunk format v2 ("ICK2", TECHNICAL_ARCHITECTURE.md §13.2) into records.
+## Decodes the binary chunk format ("ICK2", schema 3, TECHNICAL_ARCHITECTURE.md §13.2) into records.
 ## Pure and thread-safe: no file or scene access. Writer: tools/osm-pipeline/src/binary.ts.
 
 const MAGIC: String = "ICK2"
-const SCHEMA: int = 2
+const SCHEMA: int = 3
 
 var _buf: PackedByteArray
 var _o: int = 0
@@ -55,6 +55,7 @@ func _decode(bytes: PackedByteArray) -> ChunkSource.ChunkContent:
 		b.levels = lv if lv > 0 else -1
 		b.display_name = _str(strings)
 		b.address = _str(strings)
+		b.form = _str(strings)
 		var rings: int = _u8()
 		for ring_index in rings:
 			var ring: PackedVector2Array = _points(centre)
@@ -79,6 +80,30 @@ func _decode(bytes: PackedByteArray) -> ChunkSource.ChunkContent:
 			return null
 		if r.points.size() >= 2:
 			c.roads.append(r)
+
+	var n_areas: int = _u32()
+	for k in n_areas:
+		var a := AreaRecord.new()
+		a.id = _str(strings)
+		a.kind = _str(strings)
+		a.ring = _points(centre)
+		if not _ok:
+			return null
+		if a.ring.size() >= 3:
+			c.areas.append(a)
+
+	var n_points: int = _u32()
+	for k in n_points:
+		var p := MapPoint.new()
+		p.kind = _str(strings)
+		var x: int = _i16()
+		var z: int = _i16()
+		p.pos = Vector2(centre.x + x / 100.0, centre.y + z / 100.0)
+		p.angle = _u16() / 1000.0
+		p.width = _u8() / 10.0
+		if not _ok:
+			return null
+		c.points.append(p)
 
 	if not _ok or _o != _buf.size():
 		push_warning("BinaryChunkReader: truncated or trailing data in chunk %s" % c.coord)

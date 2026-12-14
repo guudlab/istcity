@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   signedArea, centroid, openAndDedupe, withWinding, simplifyLine, simplifyRing,
-  removeCollinear, isSelfIntersecting, pointInRing, roundRing, type Ring,
+  removeCollinear, isSelfIntersecting, pointInRing, roundRing, clipRingToRect, type Ring,
 } from "../src/geometry.ts";
 
 const square: Ring = [[0, 0], [10, 0], [10, 10], [0, 10]];
@@ -53,4 +53,12 @@ test("point in ring", () => {
 
 test("roundRing rounds to centimetres", () => {
   assert.deepEqual(roundRing([[1.23456, -2.34567]]), [[1.23, -2.35]]);
+});
+
+test("clipRingToRect keeps the inside part", () => {
+  const sq: [number, number][] = [[-10, -10], [10, -10], [10, 10], [-10, 10]];
+  const c = clipRingToRect(sq, 0, 0, 100, 100);
+  assert.equal(Math.round(signedArea(c)), 100);
+  assert.deepEqual(clipRingToRect(sq, 50, 50, 60, 60), []);
+  assert.equal(Math.round(signedArea(clipRingToRect(sq, -100, -100, 100, 100))), 400);
 });

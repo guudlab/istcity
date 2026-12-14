@@ -39,6 +39,26 @@ export function classify(t: Tags): Category {
   return "other";
 }
 
+/** Architectural form that drives a special shape in the client (§13.5); "" = ordinary building. */
+export type Form = "" | "mosque" | "church" | "synagogue" | "ruins" | "canopy";
+
+/**
+ * What the building is, as far as its silhouette goes (Kaan, 14 Dec 2026: mosques need
+ * domes and minarets, churches must read as churches). Religion beats the building tag,
+ * because converted buildings (e.g. Küçük Ayasofya) are tagged building=church, religion=muslim.
+ */
+export function formOf(t: Tags): Form {
+  const b = t.building ?? "yes";
+  const name = (t.name ?? "").toLocaleLowerCase("tr");
+  const worship = t.amenity === "place_of_worship" || B_RELIGIOUS.has(b);
+  if (t.religion === "muslim" || b === "mosque" || (worship && /\b(cami|camii|camisi|mescidi?)\b/u.test(name))) return "mosque";
+  if (t.religion === "christian" || ["church", "chapel", "cathedral", "basilica"].includes(b) || (worship && name.includes("kilise"))) return "church";
+  if (t.religion === "jewish" || b === "synagogue") return "synagogue";
+  if (b === "ruins" || t.ruins === "yes") return "ruins";
+  if (b === "roof" || b === "canopy") return "canopy";
+  return "";
+}
+
 /** Storey height used to convert building:levels to metres. */
 export const LEVEL_HEIGHT_M = 3.2;
 /** Extra height for roof structure/parapet when derived from levels. */

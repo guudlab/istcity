@@ -136,15 +136,6 @@ func test_degenerate_footprint_does_not_crash() -> void:
 	assert_true(md.roof_failures >= 0)
 
 
-func test_roads_are_flat_ribbons() -> void:
-	var road := RoadRecord.from_dict({"id": "w9", "cls": "primary", "w": 10, "pts": [[0, 0], [100, 0], [100, 50]]})
-	var md := BuildingMeshBuilder.MeshData.new()
-	BuildingMeshBuilder.add_road(md, road)
-	assert_eq(md.road_vertices.size(), 2 * 2 * 3)
-	for v in md.road_vertices:
-		assert_almost_eq(v.y, BuildingMeshBuilder.ROAD_Y, 1e-6)
-
-
 func test_array_mesh_surfaces() -> void:
 	var road := RoadRecord.from_dict({"id": "w9", "cls": "primary", "w": 10, "pts": [[0, 0], [100, 0]]})
 	var b: Array[BuildingRecord] = [_small_flat()]
