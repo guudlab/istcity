@@ -29,11 +29,12 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Done when:** project opens in the editor; `godot --headless` runs a trivial GUT test; CI green.
 - **As built:** Godot 4.8.0 stable, GUT 9.7.1 (officially for 4.7.x, verified working on 4.8.0: 6/6 tests pass and a failing test exits non-zero), Mobile renderer, Jolt physics, sensor-landscape orientation, camera input actions (WASD/arrows pan, Q/E rotate, R/F tilt, +/- zoom, Home recentre). Android export preset moves to step 1.8.
 
-### 1.1 OSM data pipeline: code done, waiting for the first data snapshot
+### 1.1 OSM data pipeline: ✅ done
 - `fetch` (Overpass, saves raw snapshot), `build` (normalise, project, simplify, heights, chunk, manifest, stats).
 - Shared projection fixture `geo_fixtures.json`.
 - **Tests:** projection, winding, Douglas–Peucker, height resolution, chunk assignment, output schema.
-- **As built:** `tools/osm-pipeline` (fetch.ts, build.ts, src/*), 35 `node:test` tests incl. an end-to-end build of a hand-made fixture with a multipolygon mosque, a collinear vertex, a tiny shed and an out-of-bbox building. Roads are included (cut at chunk lines). CI runs the tests and fails if committed map data is stale. The cloud dev environment cannot reach the Overpass API, so the first snapshot is fetched from a machine that can.
+- **As built:** `tools/osm-pipeline` (fetch.ts, build.ts, src/*), 35 `node:test` tests incl. an end-to-end build of a hand-made fixture with a multipolygon mosque, a collinear vertex, a tiny shed and an out-of-bbox building. Roads are included (cut at chunk lines). CI runs the tests and fails if committed map data is stale. Snapshots are fetched by the `OSM snapshot` GitHub Actions workflow (the cloud dev environment cannot reach Overpass).
+- **Checkpoint result (OSM base 2026-12-14):** 3,133 buildings, 948 roads, 42 chunks, 622 KiB chunk data, 304 KiB raw snapshot; densest chunk 286 buildings / 1,437 footprint vertices (well within budget); 0 self-intersecting; 59 dropped outside bbox, 7 too small. **Heights: 96 % default** (31 tagged height, 83 levels). **Categories: 91 % `other`** (plain `building=yes`). Both confirm risk R2: the skyline and categories need curation later.
 - **Done when:** `node tools/osm-pipeline/build.ts` deterministically produces the region's chunk files from the committed raw snapshot; stats within budget. **Checkpoint: report building count, vertex totals, data size.**
 
 ### 1.2 Geo core in Godot
