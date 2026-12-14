@@ -53,6 +53,8 @@ Explore → select a building → see its info → buy (server-validated) → op
 - "© OpenStreetMap contributors" attribution is always visible.
 
 ## 7. Visual direction (initial)
+- **Portrait phone game** (Kaan, 14 Dec 2026). Reference: final game mockup (map with bottom sheet, business screen, visit/trade/chat), file `previews/final_game_mockup.png` in the project files. Currency names in the mockup (Akçe, Lale) are placeholders until §8 is decided.
+- **2D-isometric map look**: orthographic, 45° rotated, ~30° tilt.
 - Warm, readable, slightly saturated palette; category tints subtle, not cartoonish.
 - Clean extruded massing in the PoC; facade textures, roof types and landmark models come later.
 - UI: bottom-sheet panels on mobile, large touch targets, legible over a busy map.

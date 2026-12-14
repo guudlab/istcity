@@ -198,7 +198,9 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 
 ### 6.5 Camera design
 - **Default view (decided by Kaan, 14 Dec 2026): 2D-isometric map look**, like an illustrated isometric city map: **orthographic** camera, `yaw` **45°** (streets run diagonally), `pitch` **30°** below the horizon (between 2:1 dimetric 26.6° and true isometric 35.3°). Constants in `AppConfig.CAMERA_*`.
-- Orbit rig `CameraRig/Yaw/Pitch/Camera3D`: focus point on the ground; zoom changes the orthographic `size` (≈ 80–1200 m view height), not distance; `pitch` adjustable within a small range (≈ 25°–45°) so the map stays isometric; `yaw` free in 90° snaps or smooth.
+- **Portrait phone layout** (decided by Kaan, 14 Dec 2026; see the final game mockup `previews/final_game_mockup.png` in the project files): 720×1280 reference viewport, portrait orientation, bottom-sheet panels over the map.
+- Orbit rig `CameraRig/Yaw/Pitch/Camera3D` (`CameraController` + pure `CameraState`): focus point on the ground; zoom = orthographic **visible width** (`keep_aspect = KEEP_WIDTH`, 90–1400 m, default 320 m); `pitch` 25°–50°; `yaw` free.
+- Input: `TouchCameraInput` (1 finger drag = pan, pinch = zoom at midpoint, twist = rotate, 2-finger vertical drag = tilt; math in `TouchGesture`) and `DesktopCameraInput` (left/middle drag pan, right drag rotate/tilt, wheel zoom at cursor, WASD/QE/RF/+-/Home). Both only emit intents; `CameraController` smooths and clamps to the region bounds.
 - A perspective mode stays possible as an option, but is not the default.
 - Smoothing: `current = lerp(current, target, 1 − exp(−k · dt))`, k per channel; frame-rate independent and unit-testable.
 - Zoom to cursor / pinch midpoint: the world point under the cursor stays fixed while zooming.

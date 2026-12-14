@@ -18,12 +18,18 @@ const PHYSICS_LAYER_MAP_BUILDINGS: int = 1 << 1
 ## Required data attribution, shown in every build.
 const OSM_ATTRIBUTION: String = "© OpenStreetMap contributors"
 
-## Default isometric view (TECHNICAL_ARCHITECTURE.md §6.5): orthographic camera,
+## Default isometric view (TECHNICAL_ARCHITECTURE.md §6.5), portrait phone: orthographic camera,
 ## rotated 45° so streets run diagonally, tilted 30° below the horizon
 ## (a "2D isometric map" look, between 2:1 dimetric 26.6° and true isometric 35.3°).
 const CAMERA_DEFAULT_YAW_DEG: float = 45.0
 const CAMERA_DEFAULT_PITCH_DEG: float = 30.0
-## Orthographic view height in metres at the default zoom.
-const CAMERA_DEFAULT_ORTHO_SIZE_M: float = 450.0
+## Visible ground width in metres at the default zoom (portrait phone, keep-width ortho).
+const CAMERA_DEFAULT_WIDTH_M: float = 320.0
+const CAMERA_MIN_WIDTH_M: float = 90.0
+const CAMERA_MAX_WIDTH_M: float = 1400.0
+const CAMERA_MIN_PITCH_DEG: float = 25.0
+const CAMERA_MAX_PITCH_DEG: float = 50.0
+## Camera smoothing responsiveness (1/s); higher = snappier.
+const CAMERA_SMOOTHING: float = 14.0
 ## Distance from the focus point along the view axis (only affects clipping in ortho).
 const CAMERA_DISTANCE_M: float = 1500.0
