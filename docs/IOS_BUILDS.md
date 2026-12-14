@@ -4,7 +4,7 @@ GitHub Actions builds an **unsigned** `.ipa` on a macOS runner (`.github/workflo
 No Mac or paid Apple Developer account is needed to *build*; installing needs re-signing on your side.
 
 ## Where to download
-- **Latest from `main`:** GitHub → Releases → **ios-latest** (pre-release) → `kentora-<sha>-unsigned.ipa`.
+- **Latest from `main`:** GitHub → Releases → **ios-latest** (pre-release) → `icitylive-<sha>-unsigned.ipa`.
 - **For a pull request:** the PR's *Checks* → **iOS build** → *Summary* → Artifacts (zip containing the .ipa). Kept 14 days.
 
 ## Installing on an iPhone (free Apple ID)
@@ -21,6 +21,6 @@ as GitHub secrets, set the real Team ID in `client/export_presets.cfg`, and swit
 `xcodebuild archive` + `-exportArchive`, then upload to TestFlight. No game code changes are needed.
 
 ## Notes
-- Bundle id: `com.guudlab.kentora` (was `com.guudlab.istcity` before the rename to Kentora; a new bundle id installs as a separate app, so delete the old IstCity app from the phone). Team id `UNSIGNED00` in the preset is a placeholder; signing is disabled in the build.
+- Bundle id: `com.guudlab.icitylive` (earlier builds used `com.guudlab.istcity` and `com.guudlab.kentora`; a new bundle id installs as a separate app, so delete the old IstCity/Kentora app from the phone). Team id `UNSIGNED00` in the preset is a placeholder; signing is disabled in the build.
 - `icon.png` is a placeholder icon.
 - The export excludes `tests/` and `addons/gut/`.

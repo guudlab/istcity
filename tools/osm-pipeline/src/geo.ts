@@ -1,5 +1,5 @@
 /**
- * Local tangent-plane projection for the Kentora world.
+ * Local tangent-plane projection for the iCityLive world.
  *
  * Must stay numerically identical to client/src/geo/geo_projection.gd.
  * Both sides are tested against test/fixtures/geo_projection.json.

@@ -1,9 +1,9 @@
-# Kentora — Game Design Document
+# iCityLive — Game Design Document
 
 Status: **v1.0** (Phase 1 done; property scope decided 14 Dec 2026) · This captures the approved vision and the decisions so far. Economy numbers and monetisation are intentionally open.
 
 ## 1. Pitch
-Kentora is a mobile-first, online city simulation built on the real geography of Istanbul. Players explore a stylised-realistic 3D Istanbul, buy virtual properties at real locations, run businesses in them, earn active and offline income, and meet, visit and trade with other players in one persistent shared world.
+iCityLive is a mobile-first, online city simulation built on the real geography of Istanbul. Players explore a stylised-realistic 3D Istanbul, buy virtual properties at real locations, run businesses in them, earn active and offline income, and meet, visit and trade with other players in one persistent shared world.
 
 ## 2. Pillars
 1. **Real place, recognisable.** You can find your street, your neighbourhood, the landmarks you know.
