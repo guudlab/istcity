@@ -198,7 +198,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ---
 
-## Phase 3 — Detailed implementation plan (proposed 14 Dec 2026, waiting for Kaan's approval)
+## Phase 3 — Detailed implementation plan (approved by Kaan 14 Dec 2026, PR 36; hosting: Supabase only)
 
 **Goal:** the client shows **real server data** for properties, players can sign in, and the server (not the client, not the map files) decides which buildings are purchasable. Architecture: `TECHNICAL_ARCHITECTURE.md` §14. **Read-only:** no purchases, prices, wallets or client writes (Phase 4).
 
@@ -206,12 +206,13 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ### 3.0 Phase 3 plan
 - This section and architecture §14.
-- **Done when:** Kaan approves (or changes) the plan, the hosting choice and the `postgres` dependency.
+- **Done when:** Kaan approves (or changes) the plan, the hosting choice and the `postgres` dependency. ✅ approved 14 Dec 2026 (PR 36 merged; Kaan chose "Supabase only").
 
-### 3.1 Server skeleton
+### 3.1 Server skeleton: ✅ done
 - `server/` layout (§14.2), web-standard router, `/v1/health`, Node entry, Deno entry, JWT verification with JWKS + WebCrypto.
 - CI job `server-tests` (Node 24, node:test).
 - **Tests:** router, JSON errors, JWT verify cases with a generated key pair.
+- **As built:** `server/src/http/router.ts` (literal + `:param` segments, strips the `/api` and `/functions/v1/api` prefixes Supabase leaves, 404/405, HEAD, `HttpError` → JSON error, unexpected errors → 500 without details), `src/auth/jwt.ts` (ES256/RS256 only, `none`/HMAC refused; exp/nbf with 30 s leeway, issuer, audience, subject; `JwksKeyResolver` caches 10 min and refetches on an unknown `kid` at most once a minute), `src/app.ts` (`createApp`, `requirePlayer`; `GET /v1/health` → `{ok, version, snapshot: null}`), `src/config.ts`, Node entry `dev.ts`, Deno entry `supabase/functions/api/index.ts` + its `deno.json`, `supabase/config.toml` (gateway JWT check off; we verify). No npm dependencies yet (`postgres` arrives with the database in 3.2). CI job `server-tests`: node:test on Node 24, then `deno check` of the Edge entry and the same tests on Deno. 15 tests, green on Node 22/24 and Deno 2.
 
 ### 3.2 Database schema
 - Migrations for `map.*` and `game.*` (§14.3), PostGIS, indexes, RLS enabled with no policies, Data API exposure off for both schemas, API role grants.

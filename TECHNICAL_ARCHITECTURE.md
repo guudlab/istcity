@@ -388,7 +388,7 @@ Kaan: the map must not end at the region edge; the other districts are shown, sl
 - Chunk read + build ≤ 8 ms on a worker; attach ≤ 2 ms on the main thread.
 - Map data in the app package ≤ 15 MB for the whole peninsula.
 
-## 14. Phase 3 architecture: backend foundation (proposed 14 Dec 2026, waiting for Kaan's approval)
+## 14. Phase 3 architecture: backend foundation (approved by Kaan 14 Dec 2026, PR 36)
 
 Goal (ROADMAP Phase 3): the client shows **real server data** for properties, a player can sign in, and the server decides which buildings are purchasable. **Read-only:** no purchases, wallets, prices or any other client write path; those are Phase 4. Nothing in this section is "connected" until Kaan's Supabase project exists (§14.10); until then the client keeps showing "sunucu bağlı değil".
 
@@ -402,7 +402,6 @@ Goal (ROADMAP Phase 3): the client shows **real server data** for properties, a 
 ```
 server/
   package.json            dependency: postgres (only); scripts: test, dev, import
-  deno.json               import map for the Edge Function (postgres → npm:postgres@3)
   src/
     http/router.ts        tiny path router, JSON errors, CORS off (mobile client only)
     http/handlers/*.ts    one file per endpoint, pure: (req, ctx) → Response
@@ -414,11 +413,13 @@ server/
     config.toml
     migrations/*.sql      schema, RLS lock-down, grants (§14.3)
     functions/api/index.ts   Deno entry: Deno.serve(handle)
+    functions/api/deno.json  the function's import map (postgres → npm:postgres@3), per Supabase's one-deno.json-per-function rule
   dev.ts                  Node entry for local runs and tests
   import.ts               CLI: buildings export → PostGIS (§14.4)
   test/*.test.ts          node:test; unit tests + integration tests against a real PostGIS
 ```
-- `tools/osm-pipeline` stays zero-dependency; it only gains an export (§14.4). The import lives in `server/` because it needs the database driver.
+- `tools/osm-pipeline` stays zero-dependency; it only gains an export (§14.4).
+- The Edge Function imports `server/src/` from outside `supabase/functions/`. Supabase supports this when deploying with `supabase functions deploy --use-api` (no Docker); the deploy workflow (step 3.7) uses that flag. If it ever stops working, the fallback is to move `src/` to `supabase/functions/_shared/`, with no code changes. The import lives in `server/` because it needs the database driver.
 
 ### 14.3 Database
 Two kinds of tables, kept apart for ODbL (§10 R7): **map data** (derived from OSM, schema `map`) and **game data** (ours, schema `game`). Neither schema is exposed through Supabase's auto-generated Data API; **RLS is enabled on every table with no policies**, so the publishable key and player JWTs cannot read or write any table directly. Only the API's database role reads them.
