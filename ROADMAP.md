@@ -1,0 +1,92 @@
+# ISTCITY — Roadmap
+
+Status: **DRAFT v0.1, awaiting approval.** Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+
+## Phase overview
+| Phase | Goal | Exit criteria (summary) |
+|---|---|---|
+| **0. Setup** | Repo, Godot install, CI skeleton | Empty project opens; CI runs an empty test suite green |
+| **1. Proof of concept** | Real Sultanahmet buildings in 3D, camera, selection, info panel, on Android | See Phase 1 Definition of Done below |
+| 2. Map engine at scale | Whole Historical Peninsula: roads, binary chunks, LOD, landmark overrides, facade atlas, quality tiers | 60 FPS mid-range Android over the full district; streaming without hitches |
+| 3. Backend foundation | TS API, PostGIS import, Supabase Auth, read-only property API, `property_id` mapping | Client shows real server data for properties; auth flow works; no client writes |
+| 4. Ownership & economy core | Server-authoritative purchase, wallet + double-entry ledger, offline income | Purchases are atomic, idempotent and audited; tests for race conditions |
+| 5. Businesses & upgrades | Business types, active income loop, upgrades | Playable core loop end to end |
+| 6. Social multiplayer | Visits, chat, trading, partnerships | Two players can visit and trade safely |
+| 7. Production & live ops | Analytics, moderation, store builds (Android + iOS), more districts | Store-ready build |
+
+---
+
+## Phase 1 — Detailed implementation plan
+
+**Area:** bbox lat 41.0030–41.0130, lon 28.9660–28.9840 (≈ 1.5 km × 1.1 km: Sultanahmet, Hagia Sophia, Blue Mosque, Divanyolu, up to the Grand Bazaar's edge). About 24–30 chunks of 250 m.
+
+Each step is a small, reviewable increment with its own tests. I stop and report after steps 1.1, 1.4, 1.6 and 1.8.
+
+### 1.0 Repository and project skeleton
+- Monorepo: `client/` (Godot), `tools/osm-pipeline/`, `docs/`, root docs, `.gitignore`, `.gitattributes` (LFS not needed yet).
+- `project.godot` pinned to Godot 4.8.x, Mobile renderer, stretch mode for phones, input map actions.
+- GUT addon, headless test command, GitHub Actions workflow running pipeline tests + GUT.
+- **Done when:** project opens in the editor; `godot --headless` runs a trivial GUT test; CI green.
+
+### 1.1 OSM data pipeline
+- `fetch` (Overpass, saves raw snapshot), `build` (normalise, project, simplify, heights, chunk, manifest, stats).
+- Shared projection fixture `geo_fixtures.json`.
+- **Tests:** projection, winding, Douglas–Peucker, height resolution, chunk assignment, output schema.
+- **Done when:** `node tools/osm-pipeline/build.ts` deterministically produces the region's chunk files from the committed raw snapshot; stats within budget. **Checkpoint: report building count, vertex totals, data size.**
+
+### 1.2 Geo core in Godot
+- `GeoProjection`, `ChunkCoord`, `PolygonUtils` (area, centroid, winding, point-in-polygon).
+- **Tests:** same `geo_fixtures.json` as the pipeline; edge cases for negative coords and chunk borders.
+
+### 1.3 Building mesh builder
+- Extrude walls per edge (flat-shaded normals), roof caps via `Geometry2D.triangulate_polygon`, holes handled (walls on inner rings; roof via hole-bridging, else outer-only with a logged warning).
+- Vertex colours by category; one shared material.
+- Collision face array produced alongside.
+- **Tests:** a square → 4 walls (8 tris) + roof (2 tris); L-shape; a footprint with a hole; normals point outward; degenerate input fails safely.
+
+### 1.4 Chunk loading and streaming
+- `FileChunkSource` (parse on worker thread), `MapChunk`, `ChunkStreamer` (load radius / unload radius with hysteresis), `MapManager` (≤ 1 attach per frame), `BuildingSpatialIndex`.
+- Ground plane; debug overlay showing FPS, draw calls, resident chunks.
+- **Tests:** streamer set computation; load→unload cycles leave object count stable; `building_at()` finds known ids.
+- **Done when:** the whole PoC area renders on desktop with streaming active. **Checkpoint: screenshots + desktop perf numbers.**
+
+### 1.5 Camera controller
+- `CameraState` (pure), `CameraController` (damping, bounds, `focus_on`), `DesktopCameraInput`, `TouchCameraInput` (pan, pinch, twist, tilt), tap/drag classifier.
+- Touch is testable on desktop with "emulate touch from mouse" plus real device in 1.8.
+- **Tests:** clamping, damping convergence independent of frame rate, zoom-to-point keeps the anchor fixed, classifier thresholds.
+
+### 1.6 Building selection
+- `SelectionService` (ray → physics hit → spatial index lookup), `SelectionHighlight`, EventBus signals, UI-click blocking.
+- **Tests:** integration test ray-selects a fixture building; clicks on empty ground clear selection.
+- **Checkpoint: short screen recording of select + focus on desktop.**
+
+### 1.7 Property info panel
+- `PropertyInfo`, `PropertySource` interface, `MapDerivedPropertySource` (read-only OSM-derived facts), `PropertyService`, `PropertyPanel` (bottom sheet, Focus and Close buttons). Ownership fields explicitly marked unavailable.
+- Attribution label.
+- **Tests:** `PropertyInfo` built correctly from a `BuildingRecord`; panel shows/hides on signals.
+
+### 1.8 Android build and on-device profiling
+- Android export preset, debug keystore, install on Kaan's phone(s).
+- Measure FPS, draw calls, memory, chunk-load hitches; tune touch thresholds; decide Mobile vs Compatibility renderer.
+- **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS skipped until a Mac is available.
+
+### 1.9 Wrap-up
+- Update all docs to as-built; record known issues; demo video; Phase 2 architecture notes.
+
+### Phase 1 Definition of Done
+1. Clean Godot project with the documented structure; all tests green in CI.
+2. Real OSM building footprints for the PoC area extruded into 3D, streamed by chunk.
+3. Isometric default camera with free pan/zoom/rotate/tilt, smooth, bounded, on touch and mouse/keyboard.
+4. Tap/click selects a building, highlights it, opens the info panel; Focus works.
+5. Runs on at least one real Android device within the §11 budgets (or a documented gap with a plan).
+6. No fake backend: ownership/economy fields clearly marked unavailable; backend API documented only.
+7. Docs (this file, architecture, GDD, README, CLAUDE.md) updated to as-built.
+
+### Rough effort
+About 8–12 focused working sessions for steps 1.0–1.7, plus device testing time for 1.8, depending on how much polish the camera feel needs.
+
+## What Kaan needs to provide for Phase 1
+- Approval of this plan (and answers to anything you want changed).
+- ~~A Git repository~~ done: `guudlab/istcity`.
+- Godot 4.8.x installed on the Windows PC (standard build, not .NET) plus Android export templates.
+- An Android phone for step 1.8 (ideally one low-end and one mid-range).

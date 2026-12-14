@@ -1,0 +1,19 @@
+# Godot
+.godot/
+*.import.bak
+export/
+*.apk
+*.aab
+*.ipa
+# Secrets: never commit signing keys or credentials
+*.keystore
+*.jks
+export_credentials.cfg
+.env
+.env.*
+# Node / pipeline
+node_modules/
+tools/osm-pipeline/.cache/
+# OS
+.DS_Store
+Thumbs.db

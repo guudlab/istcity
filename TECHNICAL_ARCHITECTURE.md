@@ -1,0 +1,264 @@
+# ISTCITY — Technical Architecture
+
+Status: **DRAFT v0.1, awaiting approval** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+
+---
+
+## 1. Environment inspection (14 Dec 2026)
+
+| Item | Finding | Consequence |
+|---|---|---|
+| Source repository | Empty at planning time. No Godot project found on the development PC (home folder, top level only). | We start from scratch. **Repository: `guudlab/istcity` (public monorepo).** |
+| Developer machine | Windows 11 x64, Node 24, Android SDK folder present (`.android`), Blender installed with an MCP bridge. | Android export is feasible from this machine. Node 24 runs TypeScript natively (type stripping), so the data pipeline needs no build step. Blender is available for later landmark/prop assets. |
+| macOS | None detected. | **iOS builds require a Mac with Xcode.** iOS is deferred until a Mac (or a cloud Mac CI runner) is available. |
+| Godot | Not detected on the PC (unverified: folder access was not requested). Not in the cloud container. | The developer installs Godot (see §2). Headless Godot can be downloaded in CI/cloud to run tests. |
+| Backend, PostGIS, Supabase | Not provisioned. | Phase 1 has **no backend**. Interfaces are documented only (§9); nothing pretends to be connected. |
+
+## 2. Technology baseline
+
+| Concern | Choice | Notes |
+|---|---|---|
+| Engine | Godot **4.8.x stable**, pinned exact patch in `project.godot` and CI | 4.8 shipped 10 Dec 2026. If an early 4.8 regression blocks us, fall back to the latest 4.7.x; the PoC uses nothing 4.8-specific. |
+| Language | GDScript, static typing everywhere (`var x: int`, typed arrays, `class_name`) | Typed GDScript is faster and catches errors at parse time. |
+| Renderer | **Mobile** renderer (Vulkan/Metal); verify on a low-end Android device, keep **Compatibility** (GLES3) as a fallback switch | Decide at the Phase 1 on-device checkpoint. |
+| Tests (client) | **GUT** (Godot Unit Test) as a dev-only addon, runnable headless | Only third-party addon in the PoC. |
+| Data pipeline | TypeScript on Node 24, **zero npm dependencies**, `node:test` for tests | Same language as the future backend; projection/chunk code can be shared later. |
+| Map data | OpenStreetMap via Overpass API (PoC bbox) → later Geofabrik Turkey extract → PostGIS | ODbL attribution is mandatory (§10, R7). |
+
+## 3. Architecture overview
+
+Three layers that never reach into each other's internals:
+
+```
+ ┌──────────────────────── OFFLINE / SERVER ────────────────────────┐
+ │  OSM (Overpass / .pbf) ─► tools/osm-pipeline ─► chunk files       │
+ │                                  (later: PostGIS ─► tile service) │
+ └───────────────────────────────────┬──────────────────────────────┘
+                                     │ static chunk data (read-only)
+ ┌───────────────────────── GODOT CLIENT ────────────────────────────┐
+ │  MAP DATA        →  MAP RENDERING      →  INTERACTION  →  UI       │
+ │  ChunkSource        ChunkStreamer         CameraController  Panel  │
+ │  GeoProjection      BuildingMeshBuilder   SelectionService         │
+ │  BuildingRecord     MapChunk (node)       SpatialIndex             │
+ │                                                                     │
+ │  GAME STATE (separate)  PropertyService ◄── PropertySource (iface)  │
+ │                         Phase 1: MapDerivedPropertySource (read-only)│
+ │                         Phase 3+: BackendPropertySource (HTTP)       │
+ └────────────────────────────────────────────────────────────────────┘
+```
+
+Rules that enforce the architecture principles:
+
+1. **Map data ≠ game logic.** Map chunks carry geometry and descriptive tags only. No price, owner or income ever appears in a chunk file.
+2. **Rendering ≠ ownership.** Renderers know a building only by `building_id`. Ownership/economy data comes from `PropertyService`, keyed by `property_id`, and is never baked into meshes.
+3. **Client is never authoritative** for money or ownership. The client sends *intents* and renders *server results*. In Phase 1 there are no write paths at all.
+4. **Everything is chunked.** The client never holds the district, let alone the city, in memory; it holds the chunks near the camera.
+5. **Communication by signals.** Systems talk through typed signals on a small `EventBus` autoload, or direct injected references, never `get_node("../../..")`.
+
+## 4. Coordinate system & chunking
+
+### 4.1 Projection
+- Single **local tangent-plane projection** anchored at a fixed origin for the Istanbul world: `ORIGIN = (lat 41.0082, lon 28.9784)` (Sultanahmet).
+- Phase 1 math (equirectangular about the origin, error well under 0.1 % within 10 km):
+  - `x =  R · cos(lat0) · Δlon_rad` (metres east)
+  - `z = −R · Δlat_rad` (metres; Godot −Z = north)
+  - `y` = height in metres; ground is `y = 0` in Phase 1 (no terrain).
+- 1 Godot unit = 1 metre. Single-precision floats are adequate within ±20 km of the origin (≈2 mm precision), which covers all of Istanbul's core. Wider worlds would need origin rebasing (§10, R5).
+- `GeoProjection` exists in **both** the pipeline (TS) and client (GDScript); a shared fixture file of (lat, lon) → (x, z) pairs is tested on both sides so they cannot drift.
+
+### 4.2 Chunk grid
+- Square chunks of **250 m × 250 m** in projected metres. Key `ChunkCoord(i, j)` with `i = floor(x / 250)`, `j = floor(z / 250)`.
+- A building belongs to the chunk containing its **footprint centroid** (no splitting; a building's mesh may overhang its chunk slightly, which is fine).
+- Chunk file: `data/map/<region>/chunks/<i>_<j>.json` (Phase 1), moving to a compact binary format in Phase 2 (§10, R4).
+- A `manifest.json` per region lists bounds, origin, chunk size, chunk list, data snapshot date, schema version and the OSM attribution string.
+
+### 4.3 Chunk schema (v1, JSON)
+```json
+{
+  "schema": 1,
+  "chunk": [3, -2],
+  "buildings": [
+    {
+      "id": "w123456789",            // OSM element id: w=way, r=relation
+      "cat": "commercial",           // normalised category (see GDD §4)
+      "h": 14.0,                     // final height in metres (pipeline-resolved)
+      "lv": 4,                       // building:levels if known, else null
+      "outer": [[x,z], ...],         // CCW, closed implicitly, local metres, simplified
+      "holes": [[[x,z], ...]],       // optional inner rings
+      "name": "…", "addr": "…"       // optional display tags
+    }
+  ]
+}
+```
+Roads (Phase 1 stretch, Phase 2 core): `"roads": [{ "id", "cls", "w", "pts": [[x,z],…] }]`.
+
+## 5. Data pipeline (`tools/osm-pipeline`)
+
+Deterministic, re-runnable, committed outputs.
+
+1. **Fetch**: Overpass query for `building=*` (ways + multipolygon relations) and `highway=*` inside the PoC bbox. Raw response saved as `raw/<region>_<date>.osm.json` so builds are reproducible without network.
+2. **Normalise**: assemble multipolygons, drop degenerate rings (< 3 points, area < 4 m²), fix winding (outer CCW, holes CW), map tags → category.
+3. **Project** to local metres with `GeoProjection`.
+4. **Simplify** with Douglas–Peucker (tolerance 0.3 m) and remove collinear points; keeps vertex counts mobile-friendly.
+5. **Resolve height**: `height` tag → `building:levels × 3.2 m` (+ roof allowance) → category default with a deterministic per-id jitter (hash of id), clamped to sane bounds. Landmarks get an override table (§10, R3).
+6. **Chunk & write** files and `manifest.json`, with stats (building count per chunk, vertex totals) printed and checked against budgets.
+
+Tests (`node --test`): projection fixtures, winding, simplification, height resolution, chunk assignment, schema validity of output.
+
+## 6. Godot client
+
+### 6.1 Project layout
+```
+client/
+  project.godot
+  addons/gut/                       # dev-only test framework
+  src/
+    core/        event_bus.gd, app_config.gd
+    geo/         geo_projection.gd, chunk_coord.gd, polygon_utils.gd
+    map/         map_manager.gd, chunk_streamer.gd, chunk_source.gd,
+                 file_chunk_source.gd, map_chunk.gd, building_record.gd,
+                 building_mesh_builder.gd, building_spatial_index.gd,
+                 map_materials.gd
+    camera/      camera_controller.gd, camera_state.gd,
+                 desktop_camera_input.gd, touch_camera_input.gd
+    selection/   selection_service.gd, selection_highlight.gd
+    property/    property_info.gd, property_source.gd,
+                 map_derived_property_source.gd, property_service.gd
+    ui/          property_panel.gd/.tscn, hud.gd/.tscn,
+                 debug_overlay.gd/.tscn, attribution_label.gd
+  scenes/        main.tscn
+  data/map/historical_peninsula_poc/   manifest.json, chunks/*.json
+  tests/unit/    test_*.gd
+  tests/integration/ test_*.gd
+```
+
+### 6.2 Scene hierarchy (`scenes/main.tscn`)
+```
+Main (Node3D)                         main.gd — composition root: wires services
+├── Environment
+│   ├── WorldEnvironment              sky/ambient, no SSAO/SSR/GI on mobile
+│   └── Sun (DirectionalLight3D)      1 shadow cascade, short distance (quality tier)
+├── World (Node3D)
+│   ├── Ground (MeshInstance3D)       one large plane, cheap material
+│   ├── MapManager (Node3D)           map_manager.gd
+│   │   └── Chunk_<i>_<j> (Node3D)    map_chunk.gd — created/freed at runtime
+│   │       ├── Buildings (MeshInstance3D)   ONE merged ArrayMesh per chunk
+│   │       ├── Roads (MeshInstance3D)       stretch goal
+│   │       └── Collision (StaticBody3D, layer "map_buildings")
+│   │           └── CollisionShape3D         ConcavePolygonShape3D of the chunk
+│   └── SelectionHighlight (MeshInstance3D)  outline/overlay mesh of the selected building
+├── CameraRig (Node3D)                camera_controller.gd
+│   └── Yaw (Node3D)
+│       └── Pitch (Node3D)
+│           └── Camera3D
+├── Input (Node)
+│   ├── DesktopCameraInput (Node)     mouse + keyboard → camera intents
+│   └── TouchCameraInput (Node)       multi-touch → camera intents
+├── SelectionService (Node)           tap/click → raycast → building_id
+└── UI (CanvasLayer)
+    ├── HUD (Control)                 recentre button, zoom buttons
+    ├── PropertyPanel (Control)       bottom sheet on mobile
+    ├── DebugOverlay (Control)        FPS, draw calls, chunks, memory (debug builds)
+    └── Attribution (Label)           "© OpenStreetMap contributors"
+```
+
+Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, quality tier). Services are plain nodes wired by `main.gd`, not singletons, so tests can construct them in isolation.
+
+### 6.3 Core scripts and responsibilities
+
+| Script | Responsibility | Depends on | Must NOT |
+|---|---|---|---|
+| `GeoProjection` | lat/lon ↔ local metres | — | know about chunks or nodes |
+| `ChunkCoord` | chunk key math, neighbours, metres → chunk | — | load anything |
+| `ChunkSource` (abstract) / `FileChunkSource` | return parsed `BuildingRecord` lists for a chunk key; off main thread | file system | create nodes |
+| `BuildingRecord` | typed value object (id, category, height, rings, tags) | — | hold game state |
+| `BuildingMeshBuilder` | footprints → one merged `ArrayMesh` (walls + roof caps, normals, UVs, per-vertex category colour) and collision faces | `Geometry2D.triangulate_polygon` | touch the scene tree (pure, testable) |
+| `BuildingSpatialIndex` | per-chunk uniform grid; `building_at(x, z)` via point-in-polygon | `PolygonUtils` | render |
+| `MapChunk` | owns the chunk's mesh, collision and spatial index; frees cleanly | builder, index | load data itself |
+| `ChunkStreamer` | which chunks should be resident given camera focus + zoom; load radius / unload radius with hysteresis; frame budget for mesh uploads | `ChunkCoord` | build meshes |
+| `MapManager` | orchestrates source → background build (`WorkerThreadPool`) → `MapChunk` attach; answers `building_at(world_pos)`; emits `chunk_loaded/unloaded` | streamer, source, builder | know about UI or ownership |
+| `CameraState` | pure data: focus (x,z), yaw, pitch, distance; clamping to bounds | — | read input |
+| `CameraController` | applies intents to a target `CameraState`, damps current → target frame-rate-independently, positions rig, `focus_on(aabb)` | `CameraState` | read raw input events |
+| `DesktopCameraInput` | RMB/MMB drag pan, wheel zoom to cursor, Q/E rotate, R/F tilt, WASD pan → intents | controller | select buildings |
+| `TouchCameraInput` | 1-finger pan, pinch zoom, 2-finger twist rotate, 2-finger vertical drag tilt; tap/drag disambiguation | controller | select buildings |
+| `SelectionService` | on a confirmed tap/click: ray from camera → physics hit on `map_buildings` layer → nudge along −normal → `MapManager.building_at()` → emit `building_selected(id)` / `selection_cleared` | camera, map manager | read ownership |
+| `SelectionHighlight` | builds highlight mesh for the selected footprint | builder | — |
+| `PropertySource` (abstract) | `get_property(building_id) -> PropertyInfo` (async-shaped) | — | — |
+| `MapDerivedPropertySource` | Phase 1 read-only source: OSM-derived facts only (id, category, footprint area, height, levels, name/address). Ownership fields are **"unavailable — no backend"**, not invented. | map manager | fabricate owners or prices |
+| `PropertyService` | façade the UI uses; caches; later swaps source to backend | `PropertySource` | — |
+| `PropertyPanel` | shows `PropertyInfo`; "Focus" button calls camera `focus_on`; close on deselect | service, EventBus | compute game values |
+
+### 6.4 Rendering strategy (mobile-first)
+- **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: ≤ 2 draw calls per chunk (+ roads), so ~9–25 resident chunks stay well under 100 draw calls.
+- Roofs flat in Phase 1. Facade detail comes from a texture atlas in Phase 2, not geometry.
+- Collision: one `ConcavePolygonShape3D` per chunk (walls + roofs). Selection maps the hit point to a building via the spatial index, so we do not depend on physics face indices.
+- LOD (Phase 2): per-chunk `visibility_range` with a low-detail merged mesh (simplified footprints, no holes) for far chunks; Phase 1 keeps the camera zoom range tight instead.
+- Shadows: one directional cascade, low resolution on low tier; off on the lowest tier.
+- Mesh building runs on `WorkerThreadPool`; only the final `MeshInstance3D`/shape attachment happens on the main thread, capped at **one chunk attach per frame**.
+
+### 6.5 Camera design
+- Orbit rig: focus point on the ground; `distance` 40–900 m; `pitch` 30°–75° (default **≈ 52°**), `yaw` free (default **45°** to give the isometric diagonal look).
+- Perspective camera with a narrow FOV (≈ 30°) for an isometric feel that still reads depth; orthographic mode kept as a config option for evaluation.
+- Smoothing: `current = lerp(current, target, 1 − exp(−k · dt))`, k per channel; frame-rate independent and unit-testable.
+- Zoom to cursor / pinch midpoint: the world point under the cursor stays fixed while zooming.
+- Bounds: focus clamped to the region bounds from `manifest.json` (with margin); distance and pitch clamped.
+- `focus_on(aabb)`: animates focus to the building centroid and picks a distance that frames its AABB.
+- Tap vs drag: a touch is a **tap** only if it moves < 12 px (DPI-scaled) and lasts < 300 ms; otherwise it is camera input. Taps on UI controls never reach the world.
+
+## 7. Events (EventBus signals)
+```
+building_selected(building_id: String)
+selection_cleared()
+chunk_loaded(coord: Vector2i)
+chunk_unloaded(coord: Vector2i)
+camera_focus_requested(world_aabb: AABB)
+```
+
+## 8. Testing strategy
+- **Pipeline**: `node --test` unit tests; golden-file test on a tiny committed OSM fixture.
+- **Client unit (GUT, headless)**: projection fixtures, chunk math, polygon utils (point-in-polygon, area, winding), mesh builder (vertex/index counts, normals, closed walls), spatial index lookups, camera state clamping/damping, tap/drag classifier, streamer set computation (which chunks load/unload for a given focus).
+- **Client integration (GUT)**: load the fixture region, assert chunks attach and free without leaks (`Performance.OBJECT_COUNT` stable after load/unload cycles), ray-select a known building id.
+- **Manual on-device checklist**: FPS, draw calls, memory, touch feel on one low-end and one mid-range Android device.
+- CI (once the repo exists): GitHub Actions runs pipeline tests + headless GUT on every push.
+
+## 9. Future backend interfaces (documented only; not implemented in Phase 1)
+
+Authentication: Supabase Auth issues a JWT; the client sends `Authorization: Bearer <jwt>`; the **TypeScript backend verifies it** and is the only writer to the game database. The client never talks to PostGIS directly.
+
+Identity: a game-owned **`property_id` (UUID)** lives in PostGIS with its own geometry snapshot and a mapping `property_id ↔ osm_id (+ source version)`. OSM ids can change when mappers edit, so they are not the long-term ownership key (§10, R6).
+
+Sketch of the read/write API (REST, JSON):
+```
+GET  /v1/properties/{property_id}            → PropertyInfo (owner, price, level, business)
+GET  /v1/properties?chunk=i,j                → ownership overlay for a chunk (ids + state)
+GET  /v1/map/manifest/{region}               → chunk manifest (later: tiles from PostGIS)
+POST /v1/properties/{property_id}/purchase   body: {expected_price, idempotency_key}
+     → 200 {property, wallet} | 409 price_changed | 409 already_owned | 402 insufficient_funds
+GET  /v1/me/wallet                           → balances (server-computed incl. offline income)
+```
+Server rules: purchases run in a DB transaction with row locks, idempotency keys, and a double-entry ledger; offline income is computed server-side from timestamps. The client may show optimistic UI but always reconciles to the server response.
+
+## 10. Technical risks
+
+| # | Risk | Impact | Mitigation |
+|---|---|---|---|
+| R1 | **iOS needs macOS + Xcode**; none available | iOS slips | Build Android first; add a Mac or cloud Mac CI before Phase 3. Keep code platform-agnostic. |
+| R2 | **OSM height/levels data is sparse** in Istanbul | Flat or uniform skyline | Category defaults + deterministic jitter; landmark override table; later manual curation in PostGIS. |
+| R3 | **Landmarks (Hagia Sophia, Blue Mosque) extrude badly** (domes, courtyards, minarets) | The district's signature look suffers | Landmark override list → hand-made or Blender-made models placed by id (Phase 2). Phase 1 accepts plain extrusions. |
+| R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Phase 1 JSON is fine for ~30 chunks; Phase 2 moves to binary (`PackedFloat32Array` blobs) and gzip, measured first. |
+| R5 | **Float precision** if the world grows beyond Istanbul's core | Jitter far from origin | Per-city origin; origin rebasing if needed. Not a Phase 1 concern. |
+| R6 | **OSM ids are not stable ownership keys** | Ownership breaks when OSM edits split or merge buildings | Game-owned `property_id` with geometry snapshot; reconciliation job on data refresh. |
+| R7 | **ODbL licence obligations** (attribution; share-alike for derivative databases) | Legal exposure if ownership DB is considered a derivative database | Always show attribution in-game; keep OSM-derived data and proprietary game data in separate tables; **get legal review before launch**. |
+| R8 | **Overpass API rate limits / availability** | Pipeline flakiness | Small bbox, cache raw snapshot in repo; Geofabrik extract + osmium/PostGIS for Phase 2. |
+| R9 | **Malformed polygons** (self-intersections, triangulation failures) | Missing buildings, errors | Validate and repair in pipeline; `triangulate_polygon` failure → skip roof cap, log id; counted in stats. |
+| R10 | **Mobile GPU/thermal limits** | Low FPS, throttling | Merged meshes, budgets (§11), quality tiers, test on low-end hardware early (Phase 1 checkpoint). |
+| R11 | **Touch gesture conflicts** (pan vs rotate vs tap vs UI) | Feels bad on device | Explicit gesture state machine; tested classifier; tunable thresholds in `AppConfig`. |
+| R12 | **Real-money/legal implications of virtual real-estate economy** (gambling/loot-box rules, consumer law, sanctions on real places) | Store rejection | Product/legal review before monetisation design (GDD open question). |
+| R13 | **Godot 4.8 is days old** | Early regressions | Pin exact version; fallback to 4.7.x. |
+| R14 | **The repository is public** | Leaked signing keys, API keys or Supabase service keys | `.gitignore` covers keystores and `.env`; secrets only in CI secrets; the client only ever holds the Supabase anon key. Review every commit for secrets. |
+
+## 11. Phase 1 performance budgets (mid-range Android, 1080p)
+- 60 FPS target, 30 FPS floor on low-end.
+- ≤ 100 draw calls, ≤ 300k triangles on screen.
+- ≤ 25 resident chunks; chunk build ≤ 8 ms on a worker thread, attach ≤ 2 ms on main thread.
+- Resident map memory ≤ 150 MB; APK data for the PoC region ≤ 10 MB.
