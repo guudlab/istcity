@@ -1,5 +1,5 @@
 /**
- * Tag normalisation: OSM tags -> Kentora building category and height.
+ * Tag normalisation: OSM tags -> iCityLive building category and height.
  * Categories are defined in GDD.md §4. Descriptive only, no game values.
  */
 import type { Tags } from "./osm.ts";

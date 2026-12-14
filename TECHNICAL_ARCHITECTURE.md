@@ -1,4 +1,4 @@
-# Kentora — Technical Architecture
+# iCityLive — Technical Architecture
 
 Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
@@ -8,7 +8,7 @@ Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1;
 
 | Item | Finding | Consequence |
 |---|---|---|
-| Source repository | Empty at planning time. No Godot project found on the development PC (home folder, top level only). | We start from scratch. **Repository: `guudlab/istcity` (public monorepo).** |
+| Source repository | Empty at planning time. No Godot project found on the development PC (home folder, top level only). | We start from scratch. **Repository: `guudlab/kentora` (public monorepo).** |
 | Developer machine | Windows 11 x64, Node 24, Android SDK folder present (`.android`), Blender installed with an MCP bridge. | Android export is feasible from this machine. Node 24 runs TypeScript natively (type stripping), so the data pipeline needs no build step. Blender is available for later landmark/prop assets. |
 | macOS | None detected. | **As built:** iOS builds run on GitHub's macOS runner (Xcode 26) as unsigned `.ipa` files that Kaan sideloads (`docs/IOS_BUILDS.md`). |
 | Godot | Not detected on the PC (unverified: folder access was not requested). Not in the cloud container. | The developer installs Godot (see §2). Headless Godot can be downloaded in CI/cloud to run tests. |

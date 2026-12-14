@@ -1,4 +1,4 @@
-# Kentora — Roadmap
+# iCityLive — Roadmap
 
 Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
@@ -98,7 +98,7 @@ About 8–12 focused working sessions for steps 1.0–1.7, plus device testing t
 
 ## What Kaan needs to provide for Phase 1
 - Approval of this plan (and answers to anything you want changed).
-- ~~A Git repository~~ done: `guudlab/istcity`.
+- ~~A Git repository~~ done: `guudlab/kentora`.
 - ~~Godot on the PC~~ not needed so far: builds and tests run on GitHub Actions.
 - Perf testi result from the iPhone (step 1.8). An Android phone only if Android builds become a goal.
 

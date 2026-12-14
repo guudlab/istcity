@@ -26,7 +26,7 @@ for (const url of endpoints) {
     console.log(`POST ${url}`);
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "kentora-osm-pipeline/0.1" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "icitylive-osm-pipeline/0.1" },
       body: new URLSearchParams({ data: query }),
     });
     if (!res.ok) { console.error(`  HTTP ${res.status}`); continue; }

@@ -25,4 +25,4 @@ func test_invalid_json_is_dev() -> void:
 
 
 func test_format() -> void:
-	assert_eq(BuildInfoLabel.format_info("0.1.0", "abc1234"), "Kentora 0.1.0 (abc1234)")
+	assert_eq(BuildInfoLabel.format_info("0.1.0", "abc1234"), "iCityLive 0.1.0 (abc1234)")

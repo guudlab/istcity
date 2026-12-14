@@ -57,8 +57,8 @@ jobs:
           mkdir -p build/ios
           printf '{"commit": "%s", "ref": "%s"}\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > client/build_info.json
           $GODOT --headless --path client --import || true
-          $GODOT --headless --path client --export-release "iOS" ../build/ios/kentora.ipa
-          test -d build/ios/kentora.xcodeproj
+          $GODOT --headless --path client --export-release "iOS" ../build/ios/icitylive.ipa
+          test -d build/ios/icitylive.xcodeproj
 
       - name: Select Xcode 26
         run: |
@@ -70,7 +70,7 @@ jobs:
       - name: Build unsigned app
         run: |
           set -o pipefail
-          xcodebuild -project build/ios/kentora.xcodeproj -scheme kentora \
+          xcodebuild -project build/ios/icitylive.xcodeproj -scheme icitylive \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
@@ -82,12 +82,12 @@ jobs:
           app=$(find build/dd/Build/Products -maxdepth 2 -name "*.app" -type d | head -n1)
           test -n "$app"
           # Guard against packaging a half-built app: the Godot binary is tens of MB.
-          size=$(stat -f%z "$app/kentora")
+          size=$(stat -f%z "$app/icitylive")
           echo "app binary: $size bytes"
           test "$size" -gt 5000000
           mkdir -p build/pkg/Payload
           cp -R "$app" build/pkg/Payload/
-          name="kentora-${GITHUB_SHA::7}-unsigned.ipa"
+          name="icitylive-${GITHUB_SHA::7}-unsigned.ipa"
           (cd build/pkg && zip -qry "../$name" Payload)
           ls -la "build/$name"
           echo "ipa=build/$name" >> "$GITHUB_OUTPUT"
@@ -107,5 +107,5 @@ jobs:
         run: |
           gh release delete ios-latest --yes --cleanup-tag || true
           gh release create ios-latest "${{ steps.pkg.outputs.ipa }}" --prerelease \
-            --target "$GITHUB_SHA" --title "Kentora iOS latest (unsigned, ${GITHUB_SHA::7})" \
+            --target "$GITHUB_SHA" --title "iCityLive iOS latest (unsigned, ${GITHUB_SHA::7})" \
             --notes "Unsigned development build from main @ ${GITHUB_SHA}. Install with Sideloadly or AltStore: see docs/IOS_BUILDS.md."
