@@ -8,6 +8,8 @@ shader_type spatial;
 // No textures; window detail fades out when a window gets smaller than a few pixels.
 
 uniform float albedo_scale = 0.5;
+// Windows and shop fronts; off on the low quality tier (§13.7).
+uniform bool facade_detail = true;
 uniform float floor_h = 3.2;
 uniform float bay_w = 3.6;
 uniform vec3 glass : source_color = vec3(0.42, 0.47, 0.54);
@@ -60,7 +62,7 @@ void fragment() {
 	vec3 base = COLOR.rgb;
 	float kind = COLOR.a;
 	vec3 c = base;
-	if (kind > 0.45 && kind < 0.7) {
+	if (facade_detail && kind > 0.45 && kind < 0.7) {
 		c = facade(base, step(0.55, kind), UV, UV2);
 	} else if (kind > 0.65 && kind < 0.75) {
 		// Asphalt: thin pale edge lines; a dashed centre line on roads of 7 m and more.

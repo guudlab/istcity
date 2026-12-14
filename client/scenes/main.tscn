@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
 [ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://src/ui/property_panel.gd" id="13_pp"]
 [ext_resource type="Script" path="res://src/perf/perf_benchmark.gd" id="14_pb"]
 [ext_resource type="Script" path="res://src/ui/perf_test_ui.gd" id="15_pu"]
+[ext_resource type="Script" path="res://src/core/quality_manager.gd" id="16_qm"]
+[ext_resource type="Script" path="res://src/ui/quality_sheet.gd" id="17_qs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.42, 0.6, 0.82, 1)
@@ -105,9 +107,15 @@ map_manager = NodePath("../../World/MapManager")
 [node name="PropertyService" type="Node" parent="."]
 script = ExtResource("12_ps")
 
-[node name="PerfBenchmark" type="Node" parent="." node_paths=PackedStringArray("camera", "map_manager")]
+[node name="PerfBenchmark" type="Node" parent="." node_paths=PackedStringArray("camera", "map_manager", "quality")]
 script = ExtResource("14_pb")
 camera = NodePath("../CameraRig")
+map_manager = NodePath("../World/MapManager")
+quality = NodePath("../QualityManager")
+
+[node name="QualityManager" type="Node" parent="." node_paths=PackedStringArray("sun", "map_manager")]
+script = ExtResource("16_qm")
+sun = NodePath("../Environment/Sun")
 map_manager = NodePath("../World/MapManager")
 
 [node name="UI" type="CanvasLayer" parent="."]
@@ -177,3 +185,14 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("15_pu")
 benchmark = NodePath("../../PerfBenchmark")
+
+[node name="QualitySheet" type="Control" parent="UI" node_paths=PackedStringArray("quality")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("17_qs")
+quality = NodePath("../../QualityManager")
