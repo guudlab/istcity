@@ -172,6 +172,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 2.10 Better heights and categories (§13.9)
 - Research spike: Overture, İBB open data, manual curation; licence check against ODbL. Output: a short recommendation in `docs/`.
 - **Done when:** Kaan picks a source (or none); an import, if any, is its own PR.
+- **As built:** `docs/HEIGHT_SOURCES.md`: recommends OSM POI nodes for categories first, then İBB neighbourhood floor distributions for default heights, manual curation for visible buildings, and an Overture spike later. Waiting on Kaan's pick.
 
 ### 2.11 Device performance pass and wrap-up
 - Perf testi over the whole peninsula on Kaan's iPhone (all three tiers); tune; docs to as-built; known issues.
