@@ -24,6 +24,10 @@ ISTCITY is a mobile-first, online city simulation built on the real geography of
 | Ownership | One owner per property |
 | Economy | Hybrid offline + active |
 | Multiplayer | Social: visits, trading, chat |
+| Property scope (14 Dec 2026) | The whole city is visible, but only a **selected share of buildings is purchasable**, opened **district by district** (Historical Peninsula first; Beyoğlu, Kadıköy and others as the player base grows). Scarcity keeps prices and player density healthy. |
+| Property unit (14 Dec 2026) | **One building = one property**, never single flats. Apartments, shops and offices inside a building become in-building upgrades ("kat/birim"). OSM has no flat-level data. |
+| Purchasable types (14 Dec 2026) | Residential, shops/retail and offices are purchasable. Mosques, museums, schools, hospitals and similar stay **landmarks**: not for sale, they give a bonus to nearby properties. In Sultanahmet, well under half of the ~3,100 buildings are expected to be for sale. |
+| Pricing inputs (14 Dec 2026) | Price depends on location: main-street frontage, distance to landmarks and footprint area (exact formula still open, §8). |
 
 ## 4. Property categories (initial)
 Derived from OSM tags by the data pipeline, used for visuals now and gameplay later.
@@ -40,7 +44,7 @@ Derived from OSM tags by the data pipeline, used for visuals now and gameplay la
 | industrial | building=industrial/warehouse | Production (later) |
 | other | building=yes and unknowns | Generic purchasable lot |
 
-Which categories are purchasable, and how landmarks are handled, is an open design question (§8). The PoC only displays the category.
+Purchasable types and landmark handling are decided (§3, 14 Dec 2026): residential, retail and office buildings can be bought; religious, historic and public buildings are landmarks that boost their surroundings. The PoC only displays the category.
 
 ## 5. Core loop (target, post-PoC)
 Explore → select a building → see its info → buy (server-validated) → open or assign a business → collect active income (tasks/customers) and offline income → upgrade → expand to more properties → visit, trade and partner with others.
@@ -60,9 +64,9 @@ Explore → select a building → see its info → buy (server-validated) → op
 - UI: bottom-sheet panels on mobile, large touch targets, legible over a busy map.
 
 ## 8. Open questions (for Kaan)
-1. Which categories are purchasable? Are landmarks completely off-limits or "sponsorable"?
-2. Property pricing model: footprint area × floors × district value? Dynamic market?
+1. ~~Which categories are purchasable?~~ Decided (§3). Still open: could landmarks be "sponsorable"?
+2. Exact pricing formula (inputs decided in §3: frontage, landmark proximity, footprint area) and whether the market is dynamic.
 3. Currency design: single soft currency, or soft + premium? Any real-money purchases? (Needs legal review, see architecture R12.)
-4. Can a building with many real flats/shops be split into multiple properties, or is one building one property?
+4. ~~Split buildings into flats?~~ Decided (§3): one building is one property; units are upgrades.
 5. Offline income cap (e.g. 8 h) and how active play boosts it.
 6. Language: Turkish + English from day one?
