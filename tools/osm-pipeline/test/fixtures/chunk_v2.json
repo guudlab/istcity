@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "chunk": [
     -1,
     2
@@ -50,7 +50,11 @@
       ],
       "name": "Küçük Ayasofya Camii",
       "form": "mosque",
-      "lm": "hall=22;dome=11.7,43;half=4;min=6,64"
+      "lm": "hall=22;dome=11.7,43;half=4;min=6,64",
+      "use": "landmark",
+      "fr": 0,
+      "ld": 0,
+      "el": false
     },
     {
       "id": "w101",
@@ -75,7 +79,11 @@
           660.0
         ]
       ],
-      "addr": "Divanyolu Cd. 12"
+      "addr": "Divanyolu Cd. 12",
+      "use": "retail",
+      "fr": 14.2,
+      "ld": 180,
+      "el": true
     },
     {
       "id": "w102",
@@ -95,7 +103,11 @@
           -195.0,
           708.66
         ]
-      ]
+      ],
+      "use": "other",
+      "fr": 0,
+      "ld": null,
+      "el": true
     }
   ],
   "roads": [

@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "region": "historical_peninsula_poc",
   "name": "Historical Peninsula: Sultanahmet (Phase 1 PoC)",
   "origin": {
@@ -28,7 +28,7 @@
       "roads": 1,
       "areas": 0,
       "points": 0,
-      "bytes": 343
+      "bytes": 371
     },
     {
       "i": -5,
@@ -37,7 +37,7 @@
       "roads": 10,
       "areas": 0,
       "points": 0,
-      "bytes": 1714
+      "bytes": 1876
     },
     {
       "i": -5,
@@ -46,7 +46,7 @@
       "roads": 17,
       "areas": 1,
       "points": 0,
-      "bytes": 2121
+      "bytes": 2283
     },
     {
       "i": -5,
@@ -55,7 +55,7 @@
       "roads": 11,
       "areas": 0,
       "points": 0,
-      "bytes": 3408
+      "bytes": 3768
     },
     {
       "i": -5,
@@ -64,7 +64,7 @@
       "roads": 10,
       "areas": 0,
       "points": 0,
-      "bytes": 4508
+      "bytes": 5075
     },
     {
       "i": -5,
@@ -73,7 +73,7 @@
       "roads": 3,
       "areas": 0,
       "points": 0,
-      "bytes": 415
+      "bytes": 443
     },
     {
       "i": -4,
@@ -82,7 +82,7 @@
       "roads": 8,
       "areas": 0,
       "points": 0,
-      "bytes": 1841
+      "bytes": 2021
     },
     {
       "i": -4,
@@ -91,7 +91,7 @@
       "roads": 92,
       "areas": 0,
       "points": 0,
-      "bytes": 13353
+      "bytes": 14551
     },
     {
       "i": -4,
@@ -100,7 +100,7 @@
       "roads": 85,
       "areas": 1,
       "points": 0,
-      "bytes": 12792
+      "bytes": 13854
     },
     {
       "i": -4,
@@ -109,7 +109,7 @@
       "roads": 40,
       "areas": 0,
       "points": 0,
-      "bytes": 20403
+      "bytes": 22987
     },
     {
       "i": -4,
@@ -118,7 +118,7 @@
       "roads": 42,
       "areas": 0,
       "points": 0,
-      "bytes": 15008
+      "bytes": 16790
     },
     {
       "i": -4,
@@ -127,7 +127,7 @@
       "roads": 22,
       "areas": 0,
       "points": 0,
-      "bytes": 5074
+      "bytes": 5641
     },
     {
       "i": -3,
@@ -136,7 +136,7 @@
       "roads": 1,
       "areas": 0,
       "points": 0,
-      "bytes": 1054
+      "bytes": 1189
     },
     {
       "i": -3,
@@ -145,7 +145,7 @@
       "roads": 34,
       "areas": 0,
       "points": 0,
-      "bytes": 12325
+      "bytes": 13712
     },
     {
       "i": -3,
@@ -154,7 +154,7 @@
       "roads": 40,
       "areas": 2,
       "points": 0,
-      "bytes": 10256
+      "bytes": 11310
     },
     {
       "i": -3,
@@ -163,7 +163,7 @@
       "roads": 29,
       "areas": 0,
       "points": 0,
-      "bytes": 15260
+      "bytes": 17231
     },
     {
       "i": -3,
@@ -172,7 +172,7 @@
       "roads": 43,
       "areas": 0,
       "points": 0,
-      "bytes": 16835
+      "bytes": 18860
     },
     {
       "i": -3,
@@ -181,7 +181,7 @@
       "roads": 33,
       "areas": 0,
       "points": 0,
-      "bytes": 6614
+      "bytes": 7306
     },
     {
       "i": -2,
@@ -190,7 +190,7 @@
       "roads": 8,
       "areas": 0,
       "points": 0,
-      "bytes": 1083
+      "bytes": 1172
     },
     {
       "i": -2,
@@ -199,7 +199,7 @@
       "roads": 28,
       "areas": 0,
       "points": 0,
-      "bytes": 9711
+      "bytes": 10791
     },
     {
       "i": -2,
@@ -208,7 +208,7 @@
       "roads": 32,
       "areas": 1,
       "points": 0,
-      "bytes": 11506
+      "bytes": 12803
     },
     {
       "i": -2,
@@ -217,7 +217,7 @@
       "roads": 41,
       "areas": 3,
       "points": 0,
-      "bytes": 8340
+      "bytes": 9078
     },
     {
       "i": -2,
@@ -226,7 +226,7 @@
       "roads": 51,
       "areas": 2,
       "points": 0,
-      "bytes": 11428
+      "bytes": 12634
     },
     {
       "i": -2,
@@ -235,7 +235,7 @@
       "roads": 22,
       "areas": 0,
       "points": 0,
-      "bytes": 5582
+      "bytes": 6202
     },
     {
       "i": -1,
@@ -244,7 +244,7 @@
       "roads": 8,
       "areas": 0,
       "points": 0,
-      "bytes": 1556
+      "bytes": 1718
     },
     {
       "i": -1,
@@ -253,7 +253,7 @@
       "roads": 42,
       "areas": 0,
       "points": 0,
-      "bytes": 5041
+      "bytes": 5401
     },
     {
       "i": -1,
@@ -262,7 +262,7 @@
       "roads": 33,
       "areas": 0,
       "points": 0,
-      "bytes": 11364
+      "bytes": 12571
     },
     {
       "i": -1,
@@ -271,7 +271,7 @@
       "roads": 81,
       "areas": 3,
       "points": 0,
-      "bytes": 5618
+      "bytes": 5835
     },
     {
       "i": -1,
@@ -280,7 +280,7 @@
       "roads": 50,
       "areas": 2,
       "points": 0,
-      "bytes": 6489
+      "bytes": 7039
     },
     {
       "i": -1,
@@ -289,7 +289,7 @@
       "roads": 19,
       "areas": 0,
       "points": 0,
-      "bytes": 4712
+      "bytes": 5244
     },
     {
       "i": 0,
@@ -298,7 +298,7 @@
       "roads": 2,
       "areas": 0,
       "points": 0,
-      "bytes": 317
+      "bytes": 344
     },
     {
       "i": 0,
@@ -307,7 +307,7 @@
       "roads": 49,
       "areas": 0,
       "points": 0,
-      "bytes": 3744
+      "bytes": 3943
     },
     {
       "i": 0,
@@ -316,7 +316,7 @@
       "roads": 36,
       "areas": 2,
       "points": 0,
-      "bytes": 6216
+      "bytes": 6730
     },
     {
       "i": 0,
@@ -325,7 +325,7 @@
       "roads": 45,
       "areas": 3,
       "points": 0,
-      "bytes": 6341
+      "bytes": 6881
     },
     {
       "i": 0,
@@ -334,7 +334,7 @@
       "roads": 44,
       "areas": 1,
       "points": 0,
-      "bytes": 14000
+      "bytes": 15683
     },
     {
       "i": 0,
@@ -343,7 +343,7 @@
       "roads": 18,
       "areas": 0,
       "points": 0,
-      "bytes": 4967
+      "bytes": 5516
     },
     {
       "i": 1,
@@ -352,7 +352,7 @@
       "roads": 0,
       "areas": 4,
       "points": 0,
-      "bytes": 295
+      "bytes": 304
     },
     {
       "i": 1,
@@ -361,7 +361,7 @@
       "roads": 23,
       "areas": 2,
       "points": 0,
-      "bytes": 2441
+      "bytes": 2612
     },
     {
       "i": 1,
@@ -370,7 +370,7 @@
       "roads": 25,
       "areas": 1,
       "points": 0,
-      "bytes": 1684
+      "bytes": 1766
     },
     {
       "i": 1,
@@ -379,7 +379,7 @@
       "roads": 18,
       "areas": 1,
       "points": 0,
-      "bytes": 3277
+      "bytes": 3547
     },
     {
       "i": 1,
@@ -388,7 +388,7 @@
       "roads": 64,
       "areas": 0,
       "points": 0,
-      "bytes": 7086
+      "bytes": 7653
     },
     {
       "i": 1,
@@ -397,7 +397,7 @@
       "roads": 7,
       "areas": 0,
       "points": 0,
-      "bytes": 694
+      "bytes": 738
     }
   ],
   "source": {
@@ -435,6 +435,15 @@
       "rings": 0,
       "pieces": 0
     },
+    "uses": {
+      "residential": 24,
+      "retail": 116,
+      "office": 9,
+      "landmark": 132,
+      "other": 2852
+    },
+    "eligible": 3001,
+    "with_frontage": 652,
     "dropped": {
       "unresolved": 0,
       "outside_bbox": 59,

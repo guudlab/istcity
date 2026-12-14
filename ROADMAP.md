@@ -167,6 +167,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 2.9 Descriptive property data (§13.8)
 - Pipeline: `use`, `frontage`, `landmark_dist`, `eligible`; panel shows use and "satışa uygun / değil" as descriptive info only.
 - **Tests:** frontage and distance math, eligibility rules from GDD §3.
+- **As built:** chunk schema 5 with `use`, `fr`, `ld`, `el`; panel shows use, frontage, distance to the nearest landmark and a descriptive sale line (buy stays disabled). 97.5 % of the peninsula is eligible by type alone (mostly `building=yes`): the < 50 % purchasable share needs server-side curation in Phase 3. 8 pipeline + 3 client tests.
 
 ### 2.10 Better heights and categories (§13.9)
 - Research spike: Overture, İBB open data, manual curation; licence check against ODbL. Output: a short recommendation in `docs/`.

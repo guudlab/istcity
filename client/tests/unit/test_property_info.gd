@@ -50,3 +50,30 @@ func test_unknown_category_label() -> void:
 	var r := _rec()
 	r.category = "spaceport"
 	assert_eq(PropertyInfo.from_building(r).category_label(), "Bina")
+
+
+func test_descriptive_facts_and_sale_line() -> void:
+	var r := _rec()
+	r.use = "retail"
+	r.frontage_m = 14.2
+	r.landmark_dist_m = 180.0
+	r.eligible = true
+	var p := PropertyInfo.from_building(r)
+	assert_eq(p.facts_line(), "Kullanım: Ticaret · Cadde cephesi 14 m · Simge yapıya 180 m")
+	assert_string_contains(p.sale_line(), "Satışa uygun")
+	assert_false(p.ownership_available, "eligible is a map fact, not an offer")
+	r.frontage_m = 0.0
+	r.landmark_dist_m = -1.0
+	r.eligible = false
+	p = PropertyInfo.from_building(r)
+	assert_eq(p.facts_line(), "Kullanım: Ticaret")
+	assert_eq(p.sale_line(), "Bu tür satışa kapalı")
+
+
+func test_landmark_use_is_never_for_sale() -> void:
+	var r := _rec()
+	r.use = "landmark"
+	r.eligible = false
+	var p := PropertyInfo.from_building(r)
+	assert_true(p.landmark)
+	assert_eq(p.sale_line(), "Simge yapı · satılık değil")

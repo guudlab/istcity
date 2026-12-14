@@ -4,7 +4,7 @@ extends RefCounted
 ## Pure and thread-safe: no file or scene access. Writer: tools/osm-pipeline/src/binary.ts.
 
 const MAGIC: String = "ICK2"
-const SCHEMA: int = 4
+const SCHEMA: int = 5
 
 var _buf: PackedByteArray
 var _o: int = 0
@@ -57,6 +57,11 @@ func _decode(bytes: PackedByteArray) -> ChunkSource.ChunkContent:
 		b.address = _str(strings)
 		b.form = _str(strings)
 		b.landmark = _str(strings)
+		b.use = _str(strings)
+		b.frontage_m = _u16() / 10.0
+		var ld: int = _u16()
+		b.landmark_dist_m = -1.0 if ld == 65535 else float(ld)
+		b.eligible = (_u8() & 1) == 1
 		var rings: int = _u8()
 		for ring_index in rings:
 			var ring: PackedVector2Array = _points(centre)

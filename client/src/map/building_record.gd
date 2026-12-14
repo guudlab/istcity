@@ -23,6 +23,16 @@ var form: String = ""
 ## empty for ordinary buildings. Landmarks are not for sale (GDD §3); descriptive only.
 var landmark: String = ""
 var address: String = ""
+## Descriptive property facts from the pipeline (§13.8). Map facts, not game state:
+## the server decides what is for sale and its price.
+## Use class: "residential", "retail", "office", "landmark" or "other".
+var use: String = "other"
+## Longest footprint edge along a main road, metres (0: none).
+var frontage_m: float = 0.0
+## Metres to the nearest landmark (0 for a landmark, -1: none in the region).
+var landmark_dist_m: float = -1.0
+## True when GDD §3 lets this kind of building be sold.
+var eligible: bool = false
 
 
 ## Builds a record from a parsed chunk JSON dictionary. Returns null if invalid.
@@ -46,6 +56,11 @@ static func from_dict(d: Dictionary) -> BuildingRecord:
 	r.address = str(d.get("addr", ""))
 	r.form = str(d.get("form", ""))
 	r.landmark = str(d.get("lm", ""))
+	r.use = str(d.get("use", "other"))
+	r.frontage_m = float(d.get("fr", 0.0))
+	var ld: Variant = d.get("ld")
+	r.landmark_dist_m = float(ld) if ld != null else -1.0
+	r.eligible = bool(d.get("el", false))
 	return r
 
 

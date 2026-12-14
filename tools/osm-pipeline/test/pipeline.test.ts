@@ -57,7 +57,8 @@ test("descriptive fields: category, height, name, address", () => {
 });
 
 test("no game state leaks into chunk data", () => {
-  const allowed = new Set(["id", "cat", "h", "lv", "outer", "holes", "name", "addr", "form"]);
+  // Descriptive facts only (§13.8): use, frontage, landmark distance, eligibility. No owner or price.
+  const allowed = new Set(["id", "cat", "h", "lv", "outer", "holes", "name", "addr", "form", "lm", "use", "fr", "ld", "el"]);
   for (const b of all(run().chunks)) for (const k of Object.keys(b)) assert.ok(allowed.has(k), `unexpected field ${k}`);
 });
 
@@ -161,4 +162,21 @@ test("a coastline turns the water side of the region into sea pieces, mask or no
   const b = manifest.bounds_m;
   assert.ok(Math.abs(area - (b.max_x - sea[0].ring.reduce((m, [x]) => Math.min(m, x), 1e9)) * (b.max_z - b.min_z)) < 50);
   assert.match(overpassQuery(cfg), /coastline/);
+});
+
+test("descriptive property facts per building (§13.8)", () => {
+  const { manifest, chunks } = run();
+  const byId = new Map(all(chunks).map((b) => [b.id, b]));
+  const mosque = byId.get("r301")!;
+  assert.equal(mosque.use, "landmark");
+  assert.equal(mosque.el, false);
+  assert.equal(mosque.ld, 0);
+  for (const b of all(chunks)) {
+    assert.ok(b.fr >= 0);
+    if (b.use !== "landmark") assert.ok(b.ld !== null && b.ld > 0, `${b.id} has a landmark in the region`);
+    assert.equal(b.el, b.use !== "landmark" && !(b.use === "other" && b.cat !== "other"));
+  }
+  const s = manifest.stats;
+  assert.equal(Object.values(s.uses).reduce((a, n) => a + n, 0), s.buildings);
+  assert.equal(s.eligible, all(chunks).filter((b) => b.el).length);
 });

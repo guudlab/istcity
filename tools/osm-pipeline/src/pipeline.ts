@@ -15,9 +15,10 @@ import { classify, formatAddress, formOf, resolveHeight, CATEGORIES, type Catego
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
 import { joinChains, seaRings, type Rect } from "./coast.ts";
+import { useOf, isEligible, frontage, nearestDistance, SegmentGrid, MAIN_ROADS, type Use } from "./property.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Simplification tolerance for ground areas (metres); they are flat fills. */
 export const AREA_TOLERANCE_M = 0.5;
 /** Ground area pieces smaller than this (after clipping to a chunk) are dropped. */
@@ -49,6 +50,9 @@ export interface BuildingDoc {
   form?: Form;
   /** Landmark spec (src/landmarks.ts); present only for buildings in landmarks.json. */
   lm?: string;
+  /** Descriptive property facts (§13.8): use class, main-road frontage (m), metres to the
+   *  nearest landmark (null: none in the region) and GDD §3 eligibility. */
+  use: Use; fr: number; ld: number | null; el: boolean;
 }
 export interface RoadDoc { id: string; cls: string; w: number; name?: string; pts: Pt[] }
 /** Flat ground fill, already clipped to its chunk. */
@@ -68,6 +72,8 @@ export interface BuildStats {
   landmarks: string[];
   /** Sea rings built from coastlines and the chunk pieces they were cut into. */
   sea: { rings: number; pieces: number };
+  /** Buildings per use class and how many GDD §3 lets be sold (§13.8). */
+  uses: Record<Use, number>; eligible: number; with_frontage: number;
   dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -117,6 +123,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     forms: {},
     landmarks: [],
     sea: { rings: 0, pieces: 0 },
+    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0,
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
@@ -164,7 +171,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
 
       const cat = classify(poly.tags);
       const { h, lv, src } = resolveHeight(poly.id, poly.tags, cat);
-      const doc: BuildingDoc = { id, cat, h, lv, outer };
+      const doc: BuildingDoc = { id, cat, h, lv, outer, use: useOf(cat, !!landmarks[id]), fr: 0, ld: null, el: false };
       if (holes.length) doc.holes = holes;
       const name = poly.tags["name"]; if (name) doc.name = name;
       const addr = formatAddress(poly.tags); if (addr) doc.addr = addr;
@@ -188,9 +195,11 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     });
   }
 
+  const mainRoads = new SegmentGrid(size);
   for (const road of extractRoads(idx)) {
     const pts = simplifyLine(road.points.map(([lat, lon]) => project(lat, lon)), tol);
     const cls = road.tags.highway;
+    if (MAIN_ROADS.has(cls)) for (let k = 0; k + 1 < pts.length; k++) mainRoads.add({ a: pts[k], b: pts[k + 1], w: ROAD_WIDTHS_M[cls] });
     let kept = false;
     for (const piece of splitPolylineByChunk(pts, size)) {
       const mid = piece.pts[Math.floor(piece.pts.length / 2)];
@@ -202,6 +211,20 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       kept = true;
     }
     if (kept) stats.roads++;
+  }
+
+  // Descriptive property facts (§13.8), once every building and main road is known.
+  {
+    const all = [...chunks.values()].flatMap((c) => c.buildings);
+    const marks = all.filter((b) => b.use === "landmark").map((b) => centroid(b.outer));
+    for (const b of all) {
+      b.el = isEligible(b.use, b.cat);
+      b.fr = frontage(b.outer, mainRoads.near(b.outer));
+      b.ld = b.use === "landmark" ? 0 : nearestDistance(centroid(b.outer), marks);
+      stats.uses[b.use]++;
+      if (b.el) stats.eligible++;
+      if (b.fr > 0) stats.with_frontage++;
+    }
   }
 
   // Ground areas: outer rings only, clipped to every chunk they touch.

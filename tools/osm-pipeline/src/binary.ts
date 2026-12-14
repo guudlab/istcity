@@ -18,7 +18,7 @@
 import type { ChunkDoc } from "./pipeline.ts";
 import type { Pt } from "./geometry.ts";
 
-export const BINARY_SCHEMA = 4;
+export const BINARY_SCHEMA = 5;
 export const MAGIC = "ICK2";
 const I16_MAX = 32767;
 
@@ -64,7 +64,7 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     return i;
   };
   // Intern every string first so the table can be written before the records.
-  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); s(b.form); s(b.lm); }
+  for (const b of doc.buildings) { s(b.id); s(b.cat); s(b.name); s(b.addr); s(b.form); s(b.lm); s(b.use); }
   for (const r of doc.roads) { s(r.id); s(r.cls); s(r.name); }
   for (const a of doc.areas) { s(a.id); s(a.kind); }
   for (const p of doc.points) s(p.kind);
@@ -93,6 +93,8 @@ export function encodeChunk(doc: ChunkDoc, size: number): Buffer {
     w.u16(clampU16(b.h * 10));
     w.u8(b.lv == null ? 0 : Math.max(1, Math.min(255, Math.round(b.lv))));
     w.u32(s(b.name)); w.u32(s(b.addr)); w.u32(s(b.form)); w.u32(s(b.lm));
+    // Schema 5 (§13.8): use, frontage (dm), landmark distance (m, 65535 = none), flags (bit 0 eligible).
+    w.u32(s(b.use)); w.u16(clampU16(b.fr * 10)); w.u16(b.ld == null ? 65535 : Math.min(65534, b.ld)); w.u8(b.el ? 1 : 0);
     const rings = [b.outer, ...(b.holes ?? [])];
     if (rings.length > 255) throw new RangeError(`${b.id}: too many holes`);
     w.u8(rings.length);
@@ -148,9 +150,10 @@ export function decodeChunk(buf: Buffer): ChunkDoc {
     const h = u16() / 10, lvRaw = u8(), name = strings[u32()], addr = strings[u32()];
     const form = strings[u32()] as ChunkDoc["buildings"][number]["form"];
     const lm = strings[u32()];
+    const use = strings[u32()] as ChunkDoc["buildings"][number]["use"], fr = u16() / 10, ldRaw = u16(), el = (u8() & 1) === 1;
     const rings: Pt[][] = [];
     for (let k = u8(); k > 0; k--) rings.push(points());
-    const b: ChunkDoc["buildings"][number] = { id, cat, h, lv: lvRaw === 0 ? null : lvRaw, outer: rings[0] };
+    const b: ChunkDoc["buildings"][number] = { id, cat, h, lv: lvRaw === 0 ? null : lvRaw, outer: rings[0], use, fr, ld: ldRaw === 65535 ? null : ldRaw, el };
     if (rings.length > 1) b.holes = rings.slice(1);
     if (name) b.name = name;
     if (addr) b.addr = addr;
