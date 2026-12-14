@@ -5,17 +5,20 @@
  * Runs with the project's database owner (not the API role): it is an
  * operator tool started from GitHub Actions, never by players.
  */
-import type { Sql } from "../db/client.ts";
+import type { Sql, Tx } from "../db/client.ts";
 import { contentHash, type ParsedExport } from "./parse.ts";
 
 /** Rows per INSERT batch. */
 export const BATCH = 1000;
 
 /** Result of an import. */
-export interface LoadResult { snapshotId: number; created: boolean; buildings: number; mahalleler: number }
+export interface LoadResult { snapshotId: number; created: boolean; buildings: number; mahalleler: number; after?: unknown }
+
+/** Work that runs in the same transaction after a new snapshot is loaded (identity, curation). */
+export type AfterLoad = (tx: Tx, snapshotId: number, previousSnapshotId: number | null) => Promise<unknown>;
 
 /** Imports `parsed` (whose raw text is `text`); returns the snapshot id and whether it was new. */
-export async function loadExport(sql: Sql, parsed: ParsedExport, text: string, pipelineVersion: string): Promise<LoadResult> {
+export async function loadExport(sql: Sql, parsed: ParsedExport, text: string, pipelineVersion: string, after?: AfterLoad): Promise<LoadResult> {
   const hash = await contentHash(text);
   const h = parsed.header;
   return (await sql.begin(async (tx) => {
@@ -63,8 +66,14 @@ export async function loadExport(sql: Sql, parsed: ParsedExport, text: string, p
              mahalle_key text, chunk_i int, chunk_j int, name text, address text)`;
     }
 
+    // Fresh statistics so identity matching gets a sane plan on the new rows.
+    await tx`analyze map.buildings`;
+    await tx`analyze map.mahalleler`;
+    const prev = await tx`select snapshot_id from map.snapshots where region = ${h.region} and is_current`;
+    const prevSid = prev.length > 0 ? Number(prev[0].snapshot_id) : null;
     await tx`update map.snapshots set is_current = false where region = ${h.region} and is_current`;
     await tx`update map.snapshots set is_current = true where snapshot_id = ${sid}`;
-    return { snapshotId: sid, created: true, buildings: parsed.buildings.length, mahalleler: parsed.mahalleler.length };
+    const extra = after ? await after(tx, sid, prevSid) : undefined;
+    return { snapshotId: sid, created: true, buildings: parsed.buildings.length, mahalleler: parsed.mahalleler.length, after: extra };
   })) as LoadResult;
 }

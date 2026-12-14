@@ -225,9 +225,10 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Tests:** export format and id parity with chunks (pipeline); import of a fixture into PostGIS, re-import is a no-op (server).
 - **As built:** pipeline `src/export.ts` (pure) + `node build.ts --region <id> --export-buildings` → `out/<id>.buildings.ndjson.gz` (gitignored): header, 118 mahalle outlines (OSM admin_level 8, key = `normName`), one line per building with WGS84 polygon (7 decimals), centroid, area, category, use, frontage, landmark distance, height, eligibility, mahalle and chunk. Peninsula: 30 911 buildings, only 3 outside every mahalle, 1.7 MB. Server `src/import/parse.ts` (strict validation with line numbers, SHA-256 content hash) and `src/import/load.ts` (one transaction, batches of 1000 through `jsonb_to_recordset` + `ST_GeomFromGeoJSON`, new snapshot becomes current, same content → no-op), CLI `server/import.ts`. Whole peninsula into a local PostGIS: 0.9 s, 12 MB, 0 invalid geometries; re-import 58 ms. 3 pipeline + 4 server tests (the server integration test builds its fixture with the real pipeline code, so ids match the chunks).
 
-### 3.4 Stable property ids
+### 3.4 Stable property ids: ✅ done
 - `property_id` creation and the re-import matching rules (§14.5); retired properties kept; import report.
 - **Tests:** synthetic unchanged / redrawn-with-new-id / split / merge / demolished / new cases, pure and against PostGIS.
+- **As built:** `server/src/identity/match.ts` (pure rules of §14.5; a same-spot replacement with low IoU retires as `demolished`) and `apply.ts` (runs in the import transaction: previous links + PostGIS overlaps → links, new properties with server-made UUIDs, retirements; identical footprints skip the geometry maths; idempotent). **Every building gets a property** (not only eligible ones), so the API can answer for any tapped building; curation decides the listing. Import statistics are refreshed (`analyze`) before matching. Whole peninsula locally: first import 2.2 s (30 911 new properties), re-import of a new snapshot 3.4 s (30 911 kept by id). 11 pure + 1 PostGIS test.
 
 ### 3.5 Curation
 - Zones (first zone "Sultanahmet", the rest closed), exclusion rules, per-mahalle scoring and `target_share` (35 % proposed), `overrides.csv`, per-mahalle report.

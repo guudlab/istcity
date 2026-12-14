@@ -446,7 +446,7 @@ Two kinds of tables, kept apart for ODbL (§10 R7): **map data** (derived from O
 
 ### 14.5 Stable `property_id` (identity across OSM edits)
 OSM ids change when mappers split, merge or redraw buildings (§10 R6), so ownership (Phase 4) hangs on `property_id`, never on `building_id`.
-- **First import:** every eligible-or-landmark building gets a new `property_id`; the footprint is stored on the property.
+- **First import:** every building gets a new `property_id` (as built: all buildings, so any tap has an answer; curation decides what is for sale); the footprint is stored on the property.
 - **Re-import of a newer snapshot**, per building, in order:
   1. same `building_id` and footprint **IoU ≥ 0.5** with the property's footprint → same property (`same_id`);
   2. otherwise the unmatched property with the largest overlap if **IoU ≥ 0.6** → same property (`geometry`; covers re-drawn buildings with a new id);
