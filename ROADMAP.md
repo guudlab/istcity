@@ -251,10 +251,12 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 3.8 Client sign-in
 - `AuthService` (anonymous sign-in, token refresh, saved session), `ApiClient`, "Hesap" sheet with email + code linking; CI writes `SUPABASE_URL` + publishable key into the build.
 - **Tests:** token expiry/refresh timing, response parsing, behaviour when not configured.
+- **As built (14 Dec):** `src/net/` (`BackendConfig`, `HttpTransport` node with one `HTTPRequest` per call, `AuthSession`, `AuthService`, `ApiClient`), `src/ui/account_sheet.gd` ("Hesap" button under "Grafik", created by `main.gd` only when configured). Email linking uses `PUT /auth/v1/user` + `POST /verify` (type `email_change`). A revoked anonymous session starts a new guest; offline keeps the saved one. `ios-build.yml` writes `client/backend.json` (gitignored) from the repository variables. Tests: `test_backend_client.gd`, `test_account_sheet.gd` with `MockHttpTransport`.
 
 ### 3.9 Server data in the property panel
 - `BackendPropertySource`: chunk overlays on chunk load, `PropertyInfo` on tap, panel shows the server listing and zone; offline/not configured → today's map-derived panel. Buy stays disabled.
 - **Tests:** overlay mapping, fallback, panel lines for each listing.
+- **As built (14 Dec):** `BackendPropertyLookup` (not a second `PropertySource`): `PropertyService` emits the map-derived info at once with "yükleniyor", then again with the server's listing, zone and mahalle. Overlays are cached per chunk by ETag and fetched on the first tap in that chunk, not on chunk load, so streaming makes no requests. Offline/unknown → the Phase 2 lines. Tests: `test_backend_property_lookup.gd`.
 
 ### 3.10 Optional: for-sale marker on the map, and wrap-up
 - If Kaan wants it: a subtle tint or pin on `for_sale` buildings, driven by the overlay (not baked into chunks), only after Phase 2's rendering PRs have merged.

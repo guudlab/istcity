@@ -45,6 +45,26 @@ var frontage_m: float = 0.0
 var landmark_dist_m: float = -1.0
 var eligible: bool = false
 
+## Map region and chunk holding the building (key of the server's chunk overlay, §14.7).
+var region: String = ""
+var chunk := Vector2i.ZERO
+var has_chunk: bool = false
+## Server data (Phase 3, §14.8): "none" (no server configured), "loading", "ok",
+## "offline" (server unreachable) or "unknown" (the server does not know this building).
+var server_state: String = "none"
+## Server listing: "for_sale", "not_for_sale", "landmark" or "zone_closed" ("" until known).
+var listing: String = ""
+var zone_name: String = ""
+var mahalle_name: String = ""
+
+## Panel lines per server listing (GDD §3). Buying opens in Phase 4.
+const LISTING_LINES: Dictionary = {
+	"for_sale": "Satılık · satın alma yakında açılacak",
+	"not_for_sale": "Satışa kapalı",
+	"landmark": "Simge yapı · satılık değil",
+	"zone_closed": "Bu bölge yakında satışa açılacak",
+}
+
 ## Turkish labels for use classes.
 const USE_LABELS: Dictionary = {
 	"residential": "Konut", "retail": "Ticaret", "office": "Ofis", "landmark": "Simge yapı", "other": "Genel bina",
@@ -104,9 +124,42 @@ func facts_line() -> String:
 
 ## Descriptive sale line: landmark, a kind GDD §3 allows, or a kind that is never sold.
 func sale_line() -> String:
+	match server_state:
+		"ok":
+			return str(LISTING_LINES.get(listing, "Satış durumu bilinmiyor"))
+		"loading":
+			return "Satış durumu sunucudan alınıyor…"
+		"offline":
+			return "Sunucuya ulaşılamadı · satış durumu bilinmiyor"
+		"unknown":
+			return "Sunucu bu binayı henüz tanımıyor"
 	if landmark:
 		return "Simge yapı · satılık değil"
 	return "Satışa uygun tür (karar sunucuda)" if eligible else "Bu tür satışa kapalı"
+
+
+## Applies the server's PropertyInfo JSON (§14.7). Facts stay map-derived; the server
+## adds the property id, listing, zone and mahalle. Owner and price stay unknown (Phase 4).
+func apply_server(d: Dictionary) -> void:
+	property_id = str(d.get("property_id", ""))
+	listing = str(d.get("listing", "")) if d.get("listing") != null else ""
+	var z: Variant = d.get("zone")
+	zone_name = str((z as Dictionary).get("name", "")) if z is Dictionary else ""
+	var m: Variant = d.get("mahalle")
+	mahalle_name = str((m as Dictionary).get("name", "")) if m is Dictionary else ""
+	if listing == "landmark":
+		landmark = true
+	server_state = "ok"
+
+
+## "Sultanahmet bölgesi · Alemdar Mahallesi" from the server, or "".
+func place_line() -> String:
+	var parts: PackedStringArray = []
+	if not zone_name.is_empty():
+		parts.append("%s bölgesi" % zone_name)
+	if not mahalle_name.is_empty():
+		parts.append(mahalle_name)
+	return " · ".join(parts)
 
 
 ## Turkish label for [member category].

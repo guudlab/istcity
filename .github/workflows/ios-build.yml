@@ -52,10 +52,17 @@ jobs:
           unzip -q -o -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$tdir"
 
       - name: Export Xcode project
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot
           mkdir -p build/ios
           printf '{"commit": "%s", "ref": "%s"}\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > client/build_info.json
+          # Game server (§14.8): only the public URL and publishable key; no variables = offline build.
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            jq -n --arg u "$SUPABASE_URL" --arg k "$SUPABASE_PUBLISHABLE_KEY" '{supabase_url: $u, publishable_key: $k}' > client/backend.json
+          fi
           $GODOT --headless --path client --import || true
           $GODOT --headless --path client --export-release "iOS" ../build/ios/icitylive.ipa
           test -d build/ios/icitylive.xcodeproj

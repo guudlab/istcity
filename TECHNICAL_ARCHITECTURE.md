@@ -488,6 +488,7 @@ GET /v1/properties/{property_id}                → PropertyInfo
 - **`ApiClient`**: `HTTPRequest` wrapper, adds the bearer token, parses JSON, maps errors; no retries in hot paths.
 - **`BackendPropertySource`** implements `PropertySource`: when a chunk becomes resident it asks for that chunk's overlay (§14.7, cached by ETag); on tap it maps `building_id → property_id` from the overlay and fetches `PropertyInfo`. The panel shows the server's listing: "Satılık (satın alma yakında)", "Satışa kapalı", "Simge yapı · satılık değil", "Bölge yakında açılacak". Buy stays disabled. **Offline or not configured → `MapDerivedPropertySource`** exactly as today; no invented data.
 - **Configuration:** `SUPABASE_URL` and the **publishable key** (public by design; it cannot read any table, §14.3) come from GitHub repository *variables* and are written into the build by CI, like `build_info.json`. Without them the client behaves as now. The secret key and database password never reach the client or the repo.
+- **As built (3.8/3.9):** the lookup is `BackendPropertyLookup`, called by `PropertyService` after the map-derived info is shown (two emits: "loading", then the server listing); overlays are fetched lazily on the first tap in a chunk, cached by ETag. `client/backend.json` is gitignored and written only by CI.
 - No rendering changes in Phase 3's core; a "for sale" tint on the map is optional step 3.10 after Phase 2's rendering work has merged.
 
 ### 14.9 Testing

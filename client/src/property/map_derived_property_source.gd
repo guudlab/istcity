@@ -14,7 +14,14 @@ func get_property(building_id: String) -> PropertyInfo:
 	if _map == null:
 		return null
 	var rec: BuildingRecord = _map.building_by_id(building_id)
-	return PropertyInfo.from_building(rec) if rec != null else null
+	if rec == null:
+		return null
+	var info := PropertyInfo.from_building(rec)
+	var where: Array = _map.chunk_of_building(building_id)
+	info.has_chunk = where[0]
+	info.chunk = where[1]
+	info.region = _map.region_id
+	return info
 
 
 func source_name() -> String:

@@ -9,8 +9,9 @@ extends Node3D
 
 
 func _ready() -> void:
-	# Phase 1: read-only facts from map data. A backend source replaces this later.
+	# Map facts always come from the chunks; the server adds listings when configured (§14.8).
 	property_service.source = MapDerivedPropertySource.new(map_manager)
+	_connect_backend()
 	map_manager.region_loaded.connect(_on_region_loaded)
 	if not map_manager.manifest.is_empty():
 		_on_region_loaded(map_manager.manifest)
@@ -21,3 +22,25 @@ func _on_region_loaded(manifest: Dictionary) -> void:
 	camera_rig.set_bounds(bounds)
 	camera_rig.set_view_bounds(map_manager.view_bounds_xz())
 	RegionGround.apply(ground.mesh.surface_get_material(0) as ShaderMaterial, bounds, RegionGround.mask_from(manifest))
+
+
+## Signs in (anonymously on first launch) and lets the property panel ask the server.
+## Without res://backend.json the game stays offline, exactly as in Phase 2.
+func _connect_backend() -> void:
+	var config := BackendConfig.load_from()
+	if not config.is_configured():
+		return
+	var transport := HttpTransport.new()
+	transport.name = "HttpTransport"
+	add_child(transport)
+	var auth := AuthService.new()
+	auth.name = "AuthService"
+	auth.config = config
+	auth.transport = transport
+	add_child(auth)
+	property_service.backend = BackendPropertyLookup.new(ApiClient.new(config, auth, transport))
+	var sheet := AccountSheet.new()
+	sheet.name = "AccountSheet"
+	sheet.auth = auth
+	$UI.add_child(sheet)
+	auth.get_session()  # warm up: sign in now, not on the first tap
