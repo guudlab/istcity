@@ -28,7 +28,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
 			_touch_count += 1
-			if _touch_count == 1:
+			if _touch_count == 1 and not MapInputBlockers.blocks(get_tree(), t.position):
 				_tap.press(t.position, Time.get_ticks_msec())
 			else:
 				_tap.cancel()
@@ -38,6 +38,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				select_at_screen(t.position)
 	elif event is InputEventScreenDrag:
 		_tap.move((event as InputEventScreenDrag).position)
+	elif event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # synthesised from touch, already handled above
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT:

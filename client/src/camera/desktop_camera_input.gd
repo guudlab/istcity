@@ -19,6 +19,8 @@ var _rotating: bool = false
 func _unhandled_input(event: InputEvent) -> void:
 	if controller == null:
 		return
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # mouse events synthesised from touch; TouchCameraInput handles those
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		match mb.button_index:

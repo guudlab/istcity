@@ -84,6 +84,15 @@ func building_at(world_pos: Vector3) -> BuildingRecord:
 	return null
 
 
+## Building with map id [param id] among resident chunks, or null.
+func building_by_id(id: String) -> BuildingRecord:
+	for chunk: MapChunk in _resident.values():
+		var rec: BuildingRecord = chunk.spatial_index.find(id)
+		if rec != null:
+			return rec
+	return null
+
+
 func resident_count() -> int:
 	return _resident.size()
 

@@ -51,3 +51,15 @@ func test_unload_frees_chunks() -> void:
 	_mm._process(0.0)
 	assert_gt(before, 0)
 	assert_eq(_mm.resident_count(), 0)
+
+
+func test_building_by_id() -> void:
+	_mm.load_all_blocking()
+	var first: Dictionary = _mm.manifest["chunks"][0]
+	var content: ChunkSource.ChunkContent = FileChunkSource.new("historical_peninsula_poc").load_chunk(Vector2i(first["i"], first["j"]))
+	var id: String = content.buildings[0].id
+	assert_eq(_mm.building_by_id(id).id, id)
+	assert_null(_mm.building_by_id("does-not-exist"))
+	var info: PropertyInfo = MapDerivedPropertySource.new(_mm).get_property(id)
+	assert_eq(info.building_id, id)
+	assert_false(info.ownership_available)

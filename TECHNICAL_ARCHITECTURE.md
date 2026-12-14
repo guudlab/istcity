@@ -188,6 +188,7 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 | `MapDerivedPropertySource` | Phase 1 read-only source: OSM-derived facts only (id, category, footprint area, height, levels, name/address). Ownership fields are **"unavailable — no backend"**, not invented. | map manager | fabricate owners or prices |
 | `PropertyService` | façade the UI uses; caches; later swaps source to backend | `PropertySource` | — |
 | `PropertyPanel` | shows `PropertyInfo`; "Focus" button calls camera `focus_on`; close on deselect | service, EventBus | compute game values |
+| `MapInputBlockers` | tells map input whether a press started on a visible UI panel (touch events are not consumed by Controls) | — | — |
 
 ### 6.4 Rendering strategy (mobile-first)
 - **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: ≤ 2 draw calls per chunk (+ roads), so ~9–25 resident chunks stay well under 100 draw calls.

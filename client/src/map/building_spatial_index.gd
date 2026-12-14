@@ -6,13 +6,16 @@ const CELL_SIZE_M: float = 25.0
 
 var _cells: Dictionary = {}  # Vector2i -> PackedInt32Array of record indices
 var _records: Array[BuildingRecord] = []
+var _by_id: Dictionary = {}  # String -> BuildingRecord
 
 
 ## Indexes the given buildings (replaces any previous content).
 func build(records: Array[BuildingRecord]) -> void:
 	_records = records
 	_cells.clear()
+	_by_id.clear()
 	for i in records.size():
+		_by_id[records[i].id] = records[i]
 		var r: Rect2 = PolygonUtils.bounds(records[i].outer)
 		var c0 := Vector2i(floori(r.position.x / CELL_SIZE_M), floori(r.position.y / CELL_SIZE_M))
 		var c1 := Vector2i(floori(r.end.x / CELL_SIZE_M), floori(r.end.y / CELL_SIZE_M))
@@ -38,5 +41,11 @@ func building_at(xz: Vector2) -> BuildingRecord:
 	return null
 
 
+## Returns the record with map id [param id], or null.
+func find(id: String) -> BuildingRecord:
+	return _by_id.get(id)
+
+
+## Number of indexed buildings.
 func size() -> int:
 	return _records.size()
