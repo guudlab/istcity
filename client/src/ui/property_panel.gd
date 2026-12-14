@@ -259,9 +259,12 @@ func _center_buy() -> void:
 	var px: int = _buy.get_theme_font_size("font_size")
 	var group: float = 40.0 + float(UiTheme.SPACE_S) + font.get_string_size(_buy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var left: float = maxf(float(UiTheme.SPACE_M), (_buy.size.x - group) * 0.5)
+	left = roundf(left)
+	# Only touch the boxes when the margin really changes: a stylebox change resizes the button,
+	# and resized calls this again (an endless loop in headless tests otherwise).
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:  # its own boxes (style_button)
 		var sb := _buy.get_theme_stylebox(st) as StyleBoxFlat
-		if sb != null:
+		if sb != null and (absf(sb.content_margin_left - left) > 0.5 or sb.content_margin_right != float(UiTheme.SPACE_M)):
 			sb.content_margin_left = left
 			sb.content_margin_right = float(UiTheme.SPACE_M)
 
