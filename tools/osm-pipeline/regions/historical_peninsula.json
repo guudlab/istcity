@@ -3,6 +3,7 @@
   "name": "Historical Peninsula (Tarihi Yarımada)",
   "bbox": { "south": 40.9900, "west": 28.9150, "north": 41.0450, "east": 28.9900 },
   "chunk_size_m": 250,
+  "ibb_district": "FATİH",
   "simplify_tolerance_m": 0.3,
   "min_footprint_area_m2": 4,
   "mask_note": "Approximate outline: Theodosian land walls (west, ~60 m outside), Golden Horn and Marmara shores (~100 m into the water). Coarse on purpose; the sea itself holds no buildings.",

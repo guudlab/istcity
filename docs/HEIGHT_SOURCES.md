@@ -1,6 +1,6 @@
 # Better heights and categories: sources (ROADMAP 2.10, architecture §13.9)
 
-Status: recommendation for Kaan, 14 Dec 2026. Nothing is imported yet; an import, if chosen, is its own PR.
+Status: Kaan picked **OSM POI nodes + İBB floor distribution** on 14 Dec 2026; both are built (ROADMAP 2.10) and take effect with the next OSM snapshot.
 
 ## The problem
 On the whole Historical Peninsula (30 911 buildings) almost every height is a category default with a small jitter, and 95 % of buildings are plain `building=yes` ("other"). That makes the skyline flat and, with step 2.9, makes 97.5 % of buildings "eligible by type". Better data helps both the look and the later price inputs.

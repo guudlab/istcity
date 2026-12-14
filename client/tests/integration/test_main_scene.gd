@@ -16,7 +16,7 @@ func test_attribution_visible() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var label: Label = main.get_node("UI/Attribution")
 	assert_true(label.visible)
-	assert_eq(label.text, AppConfig.OSM_ATTRIBUTION)
+	assert_string_contains(label.text, AppConfig.OSM_ATTRIBUTION)
 
 
 func test_default_camera_is_isometric() -> void:

@@ -8,17 +8,22 @@ import {
   simplifyLine, simplifyRing, withWinding, type Pt, type Ring,
 } from "./geometry.ts";
 import {
-  OsmIndex, extractBuildings, extractRoads, extractAreas, extractPoints, extractCoastlines, ROAD_WIDTHS_M,
+  OsmIndex, extractPolygons, extractBuildings, extractRoads, extractAreas, extractPoints, extractCoastlines, extractPois, ROAD_WIDTHS_M,
   type OverpassResponse, type LatLonRing, type AreaKind, type PointKind,
 } from "./osm.ts";
-import { classify, formatAddress, formOf, resolveHeight, CATEGORIES, type Category, type Form, type HeightSource } from "./classify.ts";
+import { classify, formatAddress, formOf, resolveHeight, LEVEL_HEIGHT_M, ROOF_ALLOWANCE_M, CATEGORIES, type Category, type Form, type HeightSource } from "./classify.ts";
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
 import { joinChains, seaRings, type Rect } from "./coast.ts";
+import { normName, floorsFor, districtAt, type District, type FloorCounts } from "./districts.ts";
 import { useOf, isEligible, frontage, nearestDistance, SegmentGrid, MAIN_ROADS, type Use } from "./property.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
 export const SCHEMA_VERSION = 5;
+/** Categories whose default height may come from neighbourhood floor statistics (§13.9). */
+export const DISTRICT_HEIGHT_CATEGORIES = new Set<Category>(["residential", "commercial", "office", "retail", "hotel", "other"]);
+/** Smaller footprints (kiosks, sheds) keep the plain default height. */
+export const MIN_DISTRICT_HEIGHT_AREA_M2 = 40;
 /** Simplification tolerance for ground areas (metres); they are flat fills. */
 export const AREA_TOLERANCE_M = 0.5;
 /** Ground area pieces smaller than this (after clipping to a chunk) are dropped. */
@@ -30,6 +35,8 @@ export const MAX_BUILDING_REACH_M = 320;
 /** Road classes that carry traffic: they get sidewalks and crossings (§13.6.2). */
 export const VEHICLE_ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
 export const ATTRIBUTION = "© OpenStreetMap contributors";
+/** Added when İBB floor statistics set heights (İBB Açık Veri Lisansı 1.0 asks for attribution). */
+export const IBB_ATTRIBUTION = "İBB Açık Veri";
 
 export interface RegionConfig {
   id: string;
@@ -41,6 +48,8 @@ export interface RegionConfig {
   /** Optional region outline as [lat, lon] pairs (§13.1): features whose centroid, road
    * midpoint or position lies outside it are dropped, like those outside the bbox. */
   mask?: Array<[number, number]>;
+  /** İBB district (ilçe) whose neighbourhood floor statistics set default heights (§13.9), e.g. "FATİH". */
+  ibb_district?: string;
 }
 
 export interface BuildingDoc {
@@ -74,6 +83,10 @@ export interface BuildStats {
   sea: { rings: number; pieces: number };
   /** Buildings per use class and how many GDD §3 lets be sold (§13.8). */
   uses: Record<Use, number>; eligible: number; with_frontage: number;
+  /** Neighbourhoods whose İBB floor statistics set heights (normalised names, sorted). */
+  districts_used: string[];
+  /** Buildings whose "other" category came from a shop/office/hotel node inside them (§13.9). */
+  poi_categorised: number;
   dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -103,7 +116,8 @@ function projectRing(r: LatLonRing): Ring {
 }
 
 /** Builds all chunk documents and the manifest for a region. Deterministic. */
-export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotName: string, landmarks: LandmarkTable = {}): { manifest: Manifest; chunks: Map<string, ChunkDoc> } {
+export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotName: string, landmarks: LandmarkTable = {},
+    floors: Map<string, FloorCounts> = new Map()): { manifest: Manifest; chunks: Map<string, ChunkDoc> } {
   const idx = new OsmIndex(raw);
   const { polygons, dropped: unresolved } = extractBuildings(idx);
   const size = cfg.chunk_size_m, tol = cfg.simplify_tolerance_m;
@@ -123,13 +137,26 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     forms: {},
     landmarks: [],
     sea: { rings: 0, pieces: 0 },
-    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0,
+    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0, poi_categorised: 0,
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
-    height_source: { height: 0, levels: 0, default: 0 },
+    height_source: { height: 0, levels: 0, default: 0, district: 0 },
+    districts_used: [],
     categories: Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>,
     vertices_in: 0, vertices_out: 0, max_buildings_per_chunk: 0, max_footprint_vertices_per_chunk: 0,
   };
+
+  // Neighbourhood outlines from OSM that have İBB floor statistics (§13.9).
+  const districts: District[] = [];
+  if (floors.size > 0) {
+    const { polygons: adm } = extractPolygons(idx, (t) =>
+      t.boundary === "administrative" && ["8", "9", "10"].includes(t.admin_level ?? "") && !!t.name);
+    for (const a of adm) {
+      const name = normName(a.tags.name);
+      if (floors.has(name)) for (const o of a.outers) districts.push({ name, ring: projectRing(o) });
+    }
+  }
+  const districtNames = new Set<string>();
 
   const chunks = new Map<string, ChunkDoc>();
   const getChunk = (c: [number, number]) => {
@@ -170,7 +197,16 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       }
 
       const cat = classify(poly.tags);
-      const { h, lv, src } = resolveHeight(poly.id, poly.tags, cat);
+      let { h, lv, src } = resolveHeight(poly.id, poly.tags, cat);
+      if (src === "default" && districts.length > 0 && DISTRICT_HEIGHT_CATEGORIES.has(cat) &&
+          Math.abs(signedArea(outer)) >= MIN_DISTRICT_HEIGHT_AREA_M2) {
+        const d = districtAt(c, districts);
+        if (d) {
+          h = Math.round((floorsFor(id, floors.get(d.name)!) * LEVEL_HEIGHT_M + ROOF_ALLOWANCE_M) * 10) / 10;
+          src = "district";
+          districtNames.add(d.name);
+        }
+      }
       const doc: BuildingDoc = { id, cat, h, lv, outer, use: useOf(cat, !!landmarks[id]), fr: 0, ld: null, el: false };
       if (holes.length) doc.holes = holes;
       const name = poly.tags["name"]; if (name) doc.name = name;
@@ -211,6 +247,31 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       kept = true;
     }
     if (kept) stats.roads++;
+  }
+
+  stats.districts_used = [...districtNames].sort();
+
+  // Categories from business POIs (§13.9): a plain building=yes ("other") that holds a
+  // shop, office, café or hotel node takes that category. Tagged buildings keep theirs.
+  {
+    for (const poi of extractPois(idx)) {
+      const cat = classify({ ...poi.tags, building: "yes" });
+      if (cat === "other" || cat === "religious" || cat === "public" || cat === "historic") continue;
+      const p = project(poi.lat, poi.lon);
+      const [ci, cj] = chunkOf(p, size);
+      let found: BuildingDoc | null = null;
+      for (let di = -1; di <= 1 && !found; di++) for (let dj = -1; dj <= 1 && !found; dj++) {
+        for (const b of chunks.get(chunkKey([ci + di, cj + dj]))?.buildings ?? []) {
+          if (pointInRing(p, b.outer) && !(b.holes ?? []).some((h) => pointInRing(p, h))) { found = b; break; }
+        }
+      }
+      if (!found || found.cat !== "other") continue;
+      stats.categories.other--;
+      stats.categories[cat]++;
+      found.cat = cat;
+      if (found.use !== "landmark") found.use = useOf(cat, false);
+      stats.poi_categorised++;
+    }
   }
 
   // Descriptive property facts (§13.8), once every building and main road is known.
@@ -319,7 +380,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     format: "bin",
     chunks: [...sorted.values()].map((d) => ({ i: d.chunk[0], j: d.chunk[1], buildings: d.buildings.length, roads: d.roads.length, areas: d.areas.length, points: d.points.length })),
     source: { osm_base: raw.osm3s?.timestamp_osm_base ?? null, snapshot: snapshotName },
-    attribution: ATTRIBUTION,
+    attribution: districtNames.size > 0 ? `${ATTRIBUTION} · ${IBB_ATTRIBUTION}` : ATTRIBUTION,
     stats,
   };
   return { manifest, chunks: sorted };
@@ -336,6 +397,9 @@ export function overpassQuery(cfg: RegionConfig): string {
     `relation["landuse"~"^(grass|cemetery|forest)$"]${bb};` +
     `way["natural"~"^(water|wood|scrub|grassland|coastline)$"]${bb};relation["natural"="water"]${bb};` +
     `way["amenity"="grave_yard"]${bb};way["place"="square"]${bb};way["area:highway"="pedestrian"]${bb};` +
+    `relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"]${bb};` +
+    `node["shop"]${bb};node["office"]${bb};node["tourism"~"^(hotel|hostel|guest_house|motel|apartment)$"]${bb};` +
+    `node["amenity"~"^(restaurant|cafe|bank|pharmacy|fast_food|bar|pub|marketplace)$"]${bb};` +
     `node["natural"="tree"]${bb};node["highway"~"^(street_lamp|crossing)$"]${bb};node["amenity"="bench"]${bb};` +
     `);out body;>;out skel qt;`;
 }

@@ -96,7 +96,8 @@ export function fnv1a(s: string): number {
   return h >>> 0;
 }
 
-export type HeightSource = "height" | "levels" | "default";
+/** "district": floor count drawn from the neighbourhood's İBB floor statistics (§13.9). */
+export type HeightSource = "height" | "levels" | "default" | "district";
 
 /**
  * Resolves a building's height in metres.

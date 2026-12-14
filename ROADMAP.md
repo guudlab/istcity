@@ -172,7 +172,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 2.10 Better heights and categories (§13.9)
 - Research spike: Overture, İBB open data, manual curation; licence check against ODbL. Output: a short recommendation in `docs/`.
 - **Done when:** Kaan picks a source (or none); an import, if any, is its own PR.
-- **As built:** `docs/HEIGHT_SOURCES.md`: recommends OSM POI nodes for categories first, then İBB neighbourhood floor distributions for default heights, manual curation for visible buildings, and an Overture spike later. Waiting on Kaan's pick.
+- **As built:** `docs/HEIGHT_SOURCES.md`: recommends OSM POI nodes for categories first, then İBB neighbourhood floor distributions for default heights, manual curation for visible buildings, and an Overture spike later. **Kaan picked OSM POIs + İBB floor distribution (14 Dec).** Built: the Overpass query adds shop/office/hotel/café nodes and admin_level 8–10 boundaries; a plain `building=yes` holding such a node takes its category; buildings without height/levels in categories residential/commercial/office/retail/hotel/other (≥ 40 m²) draw their floor count from their mahalle's İBB 1–4 / 5–9 / 10–19 floor counts (Fatih, 57 neighbourhoods, `tools/osm-pipeline/data/`); "İBB Açık Veri" is added to the on-screen credit when used. **Waiting on Kaan:** one `OSM snapshot` run for `historical_peninsula` brings the POIs, the boundaries and the coastline.
 
 ### 2.11 Device performance pass and wrap-up
 - Perf testi over the whole peninsula on Kaan's iPhone (all three tiers); tune; docs to as-built; known issues.

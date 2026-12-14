@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildRegion, overpassQuery, SCHEMA_VERSION, type RegionConfig, type ChunkDoc } from "../src/pipeline.ts";
 import { signedArea } from "../src/geometry.ts";
 import { CATEGORIES } from "../src/classify.ts";
+import { normName, type FloorCounts } from "../src/districts.ts";
 
 const mini = JSON.parse(readFileSync(new URL("./fixtures/mini.osm.json", import.meta.url), "utf8"));
 const cfg: RegionConfig = {
@@ -179,4 +180,40 @@ test("descriptive property facts per building (§13.8)", () => {
   const s = manifest.stats;
   assert.equal(Object.values(s.uses).reduce((a, n) => a + n, 0), s.buildings);
   assert.equal(s.eligible, all(chunks).filter((b) => b.el).length);
+});
+
+test("a café node inside a plain building=yes makes it commercial; tagged buildings keep theirs (§13.9)", () => {
+  const els = (mini.elements as Array<Record<string, unknown>>).map((e) =>
+    e.type === "way" && e.id === 101 ? { ...e, tags: { building: "yes" } } : e);
+  els.push({ type: "node", id: 9201, lat: 41.008335, lon: 28.978638, tags: { amenity: "cafe", name: "Kahve" } });
+  els.push({ type: "node", id: 9202, lat: 41.007985, lon: 28.981588, tags: { tourism: "hotel" } }); // inside w102 (shop)
+  const { manifest, chunks } = buildRegion({ elements: els }, cfg, "poi.osm.json");
+  const byId = new Map(all(chunks).map((b) => [b.id, b]));
+  assert.equal(byId.get("w101")!.cat, "commercial");
+  assert.equal(byId.get("w101")!.use, "retail");
+  assert.equal(byId.get("w102")!.cat, "commercial", "already categorised by its own shop tag");
+  assert.equal(manifest.stats.poi_categorised, 1);
+  assert.equal(manifest.stats.categories.other, 0);
+  assert.match(overpassQuery(cfg), /node\["shop"\]/);
+});
+
+test("İBB floor statistics set default heights inside an OSM neighbourhood (§13.9)", () => {
+  // A neighbourhood relation around the whole mini area; w101 loses its levels tag.
+  const ring = [[41.004, 28.967], [41.012, 28.967], [41.012, 28.983], [41.004, 28.983]];
+  const els = (mini.elements as Array<Record<string, unknown>>).map((e) =>
+    e.type === "way" && e.id === 101 ? { ...e, tags: { building: "apartments" } } : e);
+  ring.forEach(([lat, lon], k) => els.push({ type: "node", id: 9300 + k, lat, lon }));
+  els.push({ type: "way", id: 9310, nodes: [9300, 9301, 9302, 9303, 9300] });
+  els.push({ type: "relation", id: 9320, members: [{ type: "way", ref: 9310, role: "outer" }],
+    tags: { type: "boundary", boundary: "administrative", admin_level: "8", name: "Sultanahmet Mahallesi" } });
+  const floors = new Map([[normName("SULTAN AHMET"), [0, 0, 10] as FloorCounts]]);
+  const { manifest, chunks } = buildRegion({ elements: els }, cfg, "ibb.osm.json", {}, floors);
+  const w101 = all(chunks).find((b) => b.id === "w101")!;
+  assert.ok(w101.h >= 10 * 3.2 && w101.h <= 19 * 3.2 + 1, `height ${w101.h}`);
+  assert.equal(w101.lv, null, "estimated floors are not shown as a fact");
+  assert.ok(manifest.stats.height_source.district >= 1);
+  assert.deepEqual(manifest.stats.districts_used, ["SULTANAHMET"]);
+  assert.match(manifest.attribution, /İBB Açık Veri/);
+  assert.equal(run().manifest.attribution, "© OpenStreetMap contributors", "no İBB credit when unused");
+  assert.match(overpassQuery(cfg), /admin_level/);
 });
