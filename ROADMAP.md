@@ -335,6 +335,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.8 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 4, ledger check script for admins, iPhone test from `ios-latest` (buy, close the app, come back, Topla).
 - **Checkpoint: Phase 4 go/no-go review.**
+- **Done in the container (14 Dec):** `server/src/economy/check.ts` + CLI `server/ledger_check.ts` (zero-sum, wallet = postings, ownership has its purchase, limit, retired owned; exit 1 on a problem; 1 PostGIS test), `docs/KNOWN_ISSUES.md` Phase 4, docs to as-built. `Backend import` ran on 14 Dec after PR 51, so the live project has prices. **Waiting on Kaan:** the iPhone test from `ios-latest` (buy, close the app, come back, Topla, Mülklerim).
 
 ### Phase 4 Definition of Done
 | # | Item |

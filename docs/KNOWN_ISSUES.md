@@ -1,4 +1,4 @@
-# Known issues (end of Phase 1, updated at the end of Phases 2 and 3, 14 Dec 2026)
+# Known issues (end of Phase 1, updated at the end of Phases 2, 3 and 4, 14 Dec 2026)
 
 | Area | Issue | Plan |
 |---|---|---|
@@ -26,3 +26,10 @@
 | Data refresh (Phase 3) | A new OSM snapshot reaches the server only when someone runs `Backend import`; the app's chunk files and the server can briefly differ (unknown ids show the map-only panel). | Run `Backend import` after every snapshot; automate it once snapshots are routine. |
 | Landmark grounds (Phase 3) | Site outlines come from OSM tags; a missing or wrong outline makes a garden building purchasable. | Fix in OSM or add a line to `server/curation/overrides.csv`. |
 | Leftover workflow run (Phase 3) | An `OSM snapshot` run that overlaps a merge to main fails at the final push (its data is fine). | Re-run it; or make the workflow rebase before pushing. |
+| Inflation (Phase 4) | Income (and the 50 000 grant) is the only faucet and purchases the only sink; with a fixed building supply, Akçe piles up. | Fine for a test group; Phase 5 adds upkeep and upgrades as sinks. Numbers are in `server/economy/config.json`. |
+| Grant farming (Phase 4) | Every new anonymous account gets 50 000 Akçe. Harmless while nothing can move between players. | Phase 6 trading must require linked (email) accounts. |
+| Static prices (Phase 4) | List prices change only when curation re-runs (Backend import); no market, no selling back. | Dynamic market and selling in later phases (GDD §8). |
+| Pending income display (Phase 4) | The top bar ticks pending income locally between refreshes and caps it at the total cap; with several properties bought at different times it can be slightly off until the next refresh (≤ 60 s). | Display only; Topla always pays the server's amount. |
+| Rounding (Phase 4) | Topla pays whole Akçe and moves the collect time to now, so less than 1 Akçe per property is lost per collect. | Negligible at current rates; carry fractions if rates drop. |
+| Live economy check (Phase 4) | The cloud dev environment cannot reach `*.supabase.co`, so the live purchase/Topla check runs on Kaan's iPhone, not from a script. | `DATABASE_URL=… node server/ledger_check.ts` from any machine with access checks the live ledger. |
+| Retired owned buildings (Phase 4) | A re-import that retires an owned building keeps the ownership and logs `retired_review`; nothing in the app shows it yet. | Manual review via `ledger_check.ts`; a merge/split rule for owners later. |
