@@ -4117,7 +4117,7 @@
       "roads": 8,
       "areas": 2,
       "points": 12,
-      "bytes": 1349
+      "bytes": 1359
     },
     {
       "i": 2,
@@ -4411,12 +4411,13 @@
       "residential": 579,
       "retail": 4448,
       "office": 293,
-      "landmark": 763,
-      "other": 24828
+      "landmark": 768,
+      "other": 24823
     },
-    "eligible": 30141,
+    "eligible": 30136,
     "with_frontage": 5778,
     "poi_categorised": 4460,
+    "in_site": 5,
     "dropped": {
       "unresolved": 1,
       "outside_bbox": 159,
