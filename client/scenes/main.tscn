@@ -1,8 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
+[ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
+[ext_resource type="Script" path="res://src/ui/build_info_label.gd" id="3_info"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.42, 0.6, 0.82, 1)
+sky_horizon_color = Color(0.78, 0.82, 0.86, 1)
+ground_horizon_color = Color(0.78, 0.82, 0.86, 1)
+energy_multiplier = 0.6
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -10,11 +16,18 @@ sky_material = SubResource("sky_mat")
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 3
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.78, 0.74, 1)
+ambient_light_energy = 0.45
 tonemap_mode = 2
 
+[sub_resource type="ShaderMaterial" id="ground_mat"]
+render_priority = 0
+shader = ExtResource("2_grid")
+
 [sub_resource type="PlaneMesh" id="ground_mesh"]
-size = Vector2(4000, 4000)
+material = SubResource("ground_mat")
+size = Vector2(6000, 6000)
 
 [node name="Main" type="Node3D"]
 
@@ -24,10 +37,12 @@ size = Vector2(4000, 4000)
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="Environment"]
-transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 50, 0)
+rotation = Vector3(-0.872665, 0.610865, 0)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 0.85
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 400.0
+directional_shadow_max_distance = 800.0
 
 [node name="World" type="Node3D" parent="."]
 
@@ -36,10 +51,18 @@ mesh = SubResource("ground_mesh")
 
 [node name="CameraRig" type="Node3D" parent="."]
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
-transform = Transform3D(0.707107, -0.454519, 0.541675, 0, 0.766044, 0.642788, -0.707107, -0.454519, 0.541675, 300, 350, 300)
-fov = 30.0
-far = 3000.0
+[node name="Yaw" type="Node3D" parent="CameraRig"]
+rotation = Vector3(0, 0.785398, 0)
+
+[node name="Pitch" type="Node3D" parent="CameraRig/Yaw"]
+rotation = Vector3(-0.523599, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Yaw/Pitch"]
+position = Vector3(0, 0, 1500)
+projection = 1
+size = 450.0
+near = 10.0
+far = 4000.0
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -49,11 +72,26 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -32.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = -300.0
+offset_top = -36.0
+offset_right = -12.0
+offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 script = ExtResource("1_attr")
+
+[node name="BuildInfo" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 400.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+script = ExtResource("3_info")

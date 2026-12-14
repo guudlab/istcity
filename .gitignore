@@ -17,3 +17,6 @@ tools/osm-pipeline/.cache/
 # OS
 .DS_Store
 Thumbs.db
+
+# Written by CI before export
+client/build_info.json
