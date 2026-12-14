@@ -242,7 +242,7 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 
 | # | Risk | Impact | Mitigation |
 |---|---|---|---|
-| R1 | **iOS needs macOS + Xcode**; none available | iOS slips | Build Android first; add a Mac or cloud Mac CI before Phase 3. Keep code platform-agnostic. |
+| R1 | **iOS needs macOS + Xcode**; no local Mac | Slower iOS iteration; signing limits | GitHub Actions macOS runner builds an unsigned .ipa for sideloading (7-day expiry with a free Apple ID). Paid Apple Developer account + TestFlight before external testers. |
 | R2 | **OSM height/levels data is sparse** in Istanbul | Flat or uniform skyline | Category defaults + deterministic jitter; landmark override table; later manual curation in PostGIS. |
 | R3 | **Landmarks (Hagia Sophia, Blue Mosque) extrude badly** (domes, courtyards, minarets) | The district's signature look suffers | Landmark override list → hand-made or Blender-made models placed by id (Phase 2). Phase 1 accepts plain extrusions. |
 | R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Phase 1 JSON is fine for ~30 chunks; Phase 2 moves to binary (`PackedFloat32Array` blobs) and gzip, measured first. |

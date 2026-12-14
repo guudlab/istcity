@@ -1,0 +1,96 @@
+name: iOS build
+
+# Builds an UNSIGNED .ipa on a macOS runner for sideloading (Sideloadly / AltStore
+# re-sign it with your Apple ID). See docs/IOS_BUILDS.md.
+# - Every PR and push to main: .ipa uploaded as a workflow artifact.
+# - Push to main: also published as the rolling pre-release "ios-latest".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"   # pinned; keep in sync with ci.yml and TECHNICAL_ARCHITECTURE.md §2
+
+jobs:
+  ios:
+    runs-on: macos-15   # arm64; Godot 4.8 ships separate arm64/x86_64 macOS editors
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and iOS export template
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-macos-arm64-ios-template
+
+      - name: Download Godot and iOS export template
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.arm64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          tdir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          unzip -q -o -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d "$tdir"
+
+      - name: Export Xcode project
+        run: |
+          GODOT=~/godot/Godot.app/Contents/MacOS/Godot
+          mkdir -p build/ios
+          $GODOT --headless --path client --import || true
+          $GODOT --headless --path client --export-release "iOS" ../build/ios/istcity.ipa
+          test -d build/ios/istcity.xcodeproj
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project build/ios/istcity.xcodeproj -scheme istcity \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 40
+
+      - name: Package .ipa
+        id: pkg
+        run: |
+          app=$(find build/dd/Build/Products -maxdepth 2 -name "*.app" -type d | head -n1)
+          test -n "$app"
+          mkdir -p build/pkg/Payload
+          cp -R "$app" build/pkg/Payload/
+          name="istcity-${GITHUB_SHA::7}-unsigned.ipa"
+          (cd build/pkg && zip -qry "../$name" Payload)
+          ls -la "build/$name"
+          echo "ipa=build/$name" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.name }}
+          path: ${{ steps.pkg.outputs.ipa }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish rolling pre-release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest --yes --cleanup-tag || true
+          gh release create ios-latest "${{ steps.pkg.outputs.ipa }}" --prerelease \
+            --target "$GITHUB_SHA" --title "iOS latest (unsigned, ${GITHUB_SHA::7})" \
+            --notes "Unsigned development build from main @ ${GITHUB_SHA}. Install with Sideloadly or AltStore: see docs/IOS_BUILDS.md."

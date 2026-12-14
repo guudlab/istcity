@@ -67,9 +67,10 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Tests:** `PropertyInfo` built correctly from a `BuildingRecord`; panel shows/hides on signals.
 
 ### 1.8 Android build and on-device profiling
+- **Pulled forward (Kaan's request):** unsigned iOS `.ipa` built by GitHub Actions on every PR and on `main` (rolling `ios-latest` pre-release), installed via sideloading. See `docs/IOS_BUILDS.md`.
 - Android export preset, debug keystore, install on Kaan's phone(s).
 - Measure FPS, draw calls, memory, chunk-load hitches; tune touch thresholds; decide Mobile vs Compatibility renderer.
-- **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS skipped until a Mac is available.
+- **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS builds come from the macOS GitHub runner; signed TestFlight builds need a paid Apple Developer account.
 
 ### 1.9 Wrap-up
 - Update all docs to as-built; record known issues; demo video; Phase 2 architecture notes.
