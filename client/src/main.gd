@@ -369,9 +369,8 @@ func _show_welcome() -> void:
 		return
 	var w := WelcomePage.new()
 	w.theme = $UI/BottomNav.theme
-	w.picked.connect(func(how: String) -> void:
-		if how == "email":
-			_open_account())
+	# The e-mail path is completed on the welcome screen itself (code verified there).
+	w.auth = _auth
 	$UI.add_child(w)
 	$UI.move_child(w, -2)  # under the loading screen, which fades out first
 

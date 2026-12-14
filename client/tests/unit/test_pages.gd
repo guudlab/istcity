@@ -176,6 +176,75 @@ func test_welcome_offers_email_and_guest_only() -> void:
 	w.free()
 
 
+func _welcome_with(t: MockHttpTransport) -> WelcomePage:
+	var a := AuthService.new()
+	a.config = BackendConfig.from_json_text('{"supabase_url": "https://abc.supabase.co/", "publishable_key": "k"}')
+	a.transport = t
+	a.store_path = "user://test_welcome_auth.cfg"
+	add_child_autofree(a)
+	a.clear()
+	var w := WelcomePage.new()
+	w.auth = a
+	add_child_autofree(w)
+	return w
+
+
+func _session(anon: bool) -> HttpResult:
+	return HttpResult.new(200, JSON.stringify({"access_token": "t", "refresh_token": "r", "expires_in": 3600,
+		"user": {"id": "u", "is_anonymous": anon, "email": "" if anon else "kaan@example.com"}}))
+
+
+func test_email_path_never_enters_before_the_code() -> void:
+	var t := MockHttpTransport.new()
+	add_child_autofree(t)
+	t.answer("/auth/v1/signup", _session(true))
+	t.answer("/auth/v1/user", HttpResult.new(200, "{}"))
+	t.answer("/auth/v1/verify", HttpResult.new(400, '{"error_code":"otp_expired"}'))
+	var w := _welcome_with(t)
+	watch_signals(w)
+	(w.find_child("Email", true, false) as Button).pressed.emit()
+	assert_eq(w.step, "email", "the e-mail button opens the e-mail step, not the game")
+	(w.find_child("EmailInput", true, false) as LineEdit).text = "kaan@example.com"
+	await w._on_send()
+	assert_eq(w.step, "code")
+	assert_signal_not_emitted(w, "picked")
+	(w.find_child("CodeInput", true, false) as LineEdit).text = "111111"
+	await w._on_verify()
+	assert_eq(w.step, "code", "a wrong code stays here")
+	assert_signal_not_emitted(w, "picked")
+	t.routes.erase("/auth/v1/verify")
+	t.answer("/auth/v1/verify", _session(false))
+	await w._on_verify()
+	assert_eq(w.step, "done")
+	assert_signal_emitted_with_parameters(w, "picked", ["email"])
+
+
+func test_existing_email_signs_in_instead() -> void:
+	var t := MockHttpTransport.new()
+	add_child_autofree(t)
+	t.answer("/auth/v1/signup", _session(true))
+	t.answer("/auth/v1/user", HttpResult.new(422, '{"error_code":"email_exists"}'))
+	t.answer("/auth/v1/otp", HttpResult.new(200, "{}"))
+	var w := _welcome_with(t)
+	w.show_step("email")
+	(w.find_child("EmailInput", true, false) as LineEdit).text = "kaan@example.com"
+	await w._on_send()
+	assert_eq(w.mode, "login")
+	assert_eq(w.step, "code")
+	assert_eq(t.calls("/otp").size(), 1)
+	assert_string_contains(str(t.calls("/otp")[0]["body"]), '"create_user":false')
+
+
+func test_email_offline_says_so() -> void:
+	var w := WelcomePage.new()
+	add_child_autofree(w)
+	w.show_step("email")
+	(w.find_child("EmailInput", true, false) as LineEdit).text = "kaan@example.com"
+	await w._on_send()
+	assert_eq(w.step, "email")
+	assert_string_contains((w.find_child("Message", true, false) as Label).text, "Sunucuya bağlı değil")
+
+
 func test_page_stack_below() -> void:
 	var st := PageStack.new()
 	assert_eq(st.below(), "")

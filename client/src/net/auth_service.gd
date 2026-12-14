@@ -84,6 +84,29 @@ func verify_email_code(email: String, code: String) -> String:
 	return ""
 
 
+## Sends a sign-in code to [param email] when that email already belongs to an
+## account (the player linked it on another device). The Supabase "Magic Link"
+## email template must contain {{ .Token }} for the code. Returns "" or an error code.
+func start_email_login(email: String) -> String:
+	var res: HttpResult = await transport.send(HTTPClient.METHOD_POST, config.auth_base() + "/otp",
+		_headers(""), JSON.stringify({"email": email.strip_edges(), "create_user": false}))
+	return "" if res.ok() else _code_of(res)
+
+
+## Signs in to the existing account of [param email] with the code from
+## [method start_email_login]; replaces the current (guest) session. Returns "" or an error code.
+func verify_email_login(email: String, code: String) -> String:
+	var res: HttpResult = await transport.send(HTTPClient.METHOD_POST, config.auth_base() + "/verify",
+		_headers(""), JSON.stringify({"type": "email", "email": email.strip_edges(), "token": code.strip_edges()}))
+	if not res.ok():
+		return _code_of(res)
+	var s: AuthSession = AuthSession.from_auth_response(res.json(), clock.call())
+	if s == null:
+		return "bad_response"
+	_set_session(s)
+	return ""
+
+
 ## Forgets the saved session (used by tests and a future "sign out").
 func clear() -> void:
 	_session = null
