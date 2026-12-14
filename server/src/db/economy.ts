@@ -12,16 +12,39 @@ export interface Wallet {
   properties: number; full_at: string | null; server_time: string;
 }
 
-/** One owned property with its store. */
+/** A business as the API shows it (§17.6). */
+export interface BusinessInfo { type: string; name: string; level: number; upgrades: string[] }
+/** An open event of a business (§17.3). */
+export interface EventInfo { event_id: string; kind: string; tasks: number; status: "offered" | "started"; expires_at: string; started_at: string | null }
+
+/** One owned property with its store, business and open event. */
 export interface OwnedProperty {
   property_id: string; building_id: string | null; region: string; chunk: [number, number] | null;
-  price_paid: number; income_per_hour: number; pending: number; full_at: string; acquired_at: string;
+  price_paid: number; income_per_hour: number; cap_hours: number; pending: number; full_at: string; acquired_at: string;
+  last_collected_at: string; business: BusinessInfo | null; event: EventInfo | null;
+}
+
+/** SQL columns for a property's business (alias `o` = game.ownership). */
+export const BUSINESS_COLS = `
+  (select jsonb_build_object('type', bz.type, 'name', bz.name, 'level', bz.level,
+      'upgrades', coalesce((select jsonb_agg(u.upgrade_id order by u.upgrade_id) from game.business_upgrades u where u.property_id = bz.property_id), '[]'::jsonb))
+     from game.businesses bz where bz.property_id = o.property_id) as business,
+  (select jsonb_build_object('event_id', ev.event_id, 'kind', ev.kind, 'tasks', ev.tasks, 'status', ev.status,
+      'expires_at', ev.expires_at, 'started_at', ev.started_at)
+     from game.business_events ev where ev.property_id = o.property_id and ev.status in ('offered', 'started')) as event`;
+
+/** Normalises the jsonb of BUSINESS_COLS. */
+export function eventOf(v: unknown): EventInfo | null {
+  if (v === null || v === undefined) return null;
+  const e = v as Record<string, unknown>;
+  return { event_id: String(e.event_id), kind: String(e.kind), tasks: Number(e.tasks), status: e.status as EventInfo["status"],
+    expires_at: iso(e.expires_at), started_at: e.started_at === null ? null : iso(e.started_at) };
 }
 
 const iso = (v: unknown): string => new Date(v as string).toISOString();
 
 /** Throws the function's error as an HttpError; returns the result when ok. */
-function unwrap(r: Record<string, unknown>): Record<string, unknown> {
+export function unwrap(r: Record<string, unknown>): Record<string, unknown> {
   if (r.ok === true) return r;
   const { ok: _ok, error, ...details } = r;
   if (isErrorCode(error)) throw new HttpError(error, String(error).replace(/_/g, " "), details);
@@ -77,10 +100,11 @@ export async function wallet(sql: Sql, userId: string): Promise<Wallet> {
 export async function ownedProperties(sql: Sql, userId: string): Promise<OwnedProperty[]> {
   return await asApi(sql, async (tx) => {
     await capSeconds(tx);
+    await tx`select game.refresh_events(${userId})`;   // expire stale events, offer due ones (§17.3)
     const rows = await tx.unsafe(`
       select o.property_id::text as property_id, p.region, b.building_id, b.chunk_i, b.chunk_j,
-             o.price_paid, o.income_per_hour, o.acquired_at, ${PENDING} as pending,
-             o.last_collected_at + make_interval(hours => o.cap_hours) as full_at
+             o.price_paid, o.income_per_hour, o.cap_hours, o.acquired_at, o.last_collected_at, ${PENDING} as pending,
+             o.last_collected_at + make_interval(hours => o.cap_hours) as full_at, ${BUSINESS_COLS}
       from game.ownership o
       join game.properties p using (property_id)
       left join map.snapshots s on s.region = p.region and s.is_current
@@ -91,8 +115,9 @@ export async function ownedProperties(sql: Sql, userId: string): Promise<OwnedPr
     return rows.map((r) => ({
       property_id: r.property_id as string, building_id: (r.building_id ?? null) as string | null, region: r.region as string,
       chunk: r.chunk_i === null ? null : [Number(r.chunk_i), Number(r.chunk_j)] as [number, number],
-      price_paid: Number(r.price_paid), income_per_hour: Number(r.income_per_hour), pending: Number(r.pending),
-      full_at: iso(r.full_at), acquired_at: iso(r.acquired_at),
+      price_paid: Number(r.price_paid), income_per_hour: Number(r.income_per_hour), cap_hours: Number(r.cap_hours), pending: Number(r.pending),
+      full_at: iso(r.full_at), acquired_at: iso(r.acquired_at), last_collected_at: iso(r.last_collected_at),
+      business: (r.business ?? null) as BusinessInfo | null, event: eventOf(r.event),
     }));
   });
 }
@@ -104,9 +129,9 @@ export async function purchase(sql: Sql, userId: string, propertyId: string, exp
   return { property_id: String(r.property_id), price: Number(r.price), income_per_hour: Number(r.income_per_hour), balance: Number(r.balance), replayed: r.replayed === true };
 }
 
-/** Collects all income (game.collect). */
-export async function collect(sql: Sql, userId: string, key: string): Promise<{ collected: number; properties: number; balance: number; replayed: boolean }> {
+/** Collects all income, or one property's (game.collect). */
+export async function collect(sql: Sql, userId: string, key: string, propertyId: string | null = null): Promise<{ collected: number; properties: number; balance: number; replayed: boolean }> {
   await ensurePlayer(sql, userId);
-  const r = unwrap(await asApi(sql, async (tx) => (await tx`select game.collect(${userId}, ${key}) as r`)[0].r as Record<string, unknown>));
+  const r = unwrap(await asApi(sql, async (tx) => (await tx`select game.collect(${userId}, ${key}, ${propertyId}::uuid) as r`)[0].r as Record<string, unknown>));
   return { collected: Number(r.collected), properties: Number(r.properties), balance: Number(r.balance), replayed: r.replayed === true };
 }

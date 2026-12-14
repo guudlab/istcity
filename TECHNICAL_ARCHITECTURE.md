@@ -744,6 +744,12 @@ The mockup's event card: "Turist kafilesi geldi · 2 dk içinde 3 sipariş hazı
   one `event` ledger transaction. ("2× gelir" in the mockup's copy becomes "+1 sa gelir", which is
   what it pays; a temporary 2× rate would break the single-rate store of §17.2.)
 - Missing the window just reschedules; there is no penalty.
+- **As built (5.3):** `game.refresh_events` / `start_event` / `complete_event` (migration
+  `20261214180000_phase5_events.sql`). Offers are made lazily when the API reads the player's
+  businesses; a new business gets its first event at once. The daily limit counts rewarded events
+  since midnight Istanbul time. A `too_fast` completion keeps the event running (the client may retry
+  with the same key); an expired one is closed as missed. Reward with the 5.1 numbers: 2 h of the
+  property's income × (1 + event upgrades).
 
 ### 17.4 Map: income bubbles and per-building "Topla"
 The first mockup phone shows "+1.240" bubbles over owned buildings. Owned buildings whose pending
@@ -795,6 +801,11 @@ POST /v1/me/events/{event_id}/complete      body {idempotency_key} → {reward, 
 ```
 New error codes: 409 `business_exists`, `type_not_allowed`, `already_bought`, `max_level`,
 `event_not_ready` / `event_expired` / `too_fast`, 422 `bad_name`, 429 `event_limit`.
+- **As built (5.4):** also 403 `not_owner`, 409 `no_business`, `unknown_upgrade`, `event_done`.
+  `GET /v1/me/properties/{id}` returns `costs` = `{open, level, upgrades: {id: cost}}` (only what
+  can still be bought), `allowed_types`, `default_name`, `place`, `server_time`, `events_today` and
+  `events_daily_limit`; the business write answers carry `{cost, settled, business, income_per_hour,
+  cap_hours, wallet: {balance}}`. Event start takes no key (starting is idempotent by state).
 
 ### 17.7 Client
 - **`BusinessCatalog`** (pure parse + cost/income helpers that mirror §17.1 for display only),

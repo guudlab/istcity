@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { Sql } from "../../src/db/client.ts";
 import { asApi } from "../../src/db/client.ts";
 import { freshDatabase, REQUIRE_DB, testDatabaseUrl } from "./pg.ts";
+import { seedBusinessWorld } from "./business_fixture.ts";
 import { healthy, ledgerCheck } from "../../src/economy/check.ts";
 import { mergeEconomy } from "../../src/economy/config.ts";
 import { businessIncome, capHours, levelCost, openCost, shareCost, upgradeCost, type BusinessState } from "../../src/economy/business.ts";
@@ -52,32 +53,8 @@ before(async () => {
   if (skip) return;
   db = await freshDatabase("business");
   sql = db.sql;
-  const [s] = await sql`insert into map.snapshots (region, osm_timestamp, pipeline_version, content_hash, is_current)
-    values ('test', now(), 't', 'h1', true) returning snapshot_id`;
-  const sid = s.snapshot_id;
-  const sq = "extensions.st_multi(extensions.st_geomfromtext('POLYGON((28.97 41.0,28.9701 41.0,28.9701 41.0001,28.97 41.0))', 4326))";
-  const pt = "extensions.st_setsrid(extensions.st_point(28.97, 41.0), 4326)";
-  await sql.unsafe(`insert into map.buildings (snapshot_id, building_id, geom, centroid, area_m2, category, use, height_m, eligible, chunk_i, chunk_j)
-    select $1, 'w' || n, ${sq}, ${pt}, case when n = 8 then 400 else 100 end,
-      case when n = 7 then 'office' when n = 8 then 'hotel' else 'other' end, 'other', 10, true, 0, 0
-    from generate_series(1, 8) n`, [sid]);
-  await sql.unsafe(`insert into game.properties (property_id, region, geom, created_snapshot)
-    select ('20000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'test', ${sq}, $1 from generate_series(1, 8) n`, [sid]);
-  await sql.unsafe(`insert into game.property_buildings (property_id, snapshot_id, building_id, match)
-    select ('20000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, $1, 'w' || n, 'new' from generate_series(1, 8) n`, [sid]);
-  await sql`insert into game.zones (zone_id, region, name, mahalle_keys, state, opened_at) values ('open1', 'test', 'O', '{A}', 'open', now())`;
-  const [{ run_id }] = await sql`insert into game.curation_runs (snapshot_id, rules_hash) values (${sid}, 'r') returning run_id`;
-  await sql.unsafe(`insert into game.property_curation (property_id, run_id, zone_id, listing, reason)
-    select ('20000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, $1, 'open1', 'for_sale', 'x' from generate_series(1, 8) n`, [run_id]);
-  await sql`insert into game.economy_versions (economy_version, config) values (2, ${sql.json(economy as never)})`;
-  await sql.unsafe(`insert into game.property_prices (property_id, run_id, price, income_per_hour, economy_version)
-    select ('20000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, $1, 10000 * n, 50 * n, 2 from generate_series(1, 8) n`, [run_id]);
-  for (const u of [U1, U2]) {
-    await sql`insert into auth.users (id) values (${u})`;
-    await sql`insert into game.players (user_id) values (${u})`;
-    await call("grant_starting", u);
-    await give(u, 1_000_000);
-  }
+  await seedBusinessWorld(sql, economy);
+  for (const u of [U1, U2]) { await call("grant_starting", u); await give(u, 1_000_000); }
   for (const p of [1, 2, 3, 4, 7, 8]) assert.equal((await call("purchase", U1, P(p), PRICE(p), key())).ok, true);
   assert.equal((await call("purchase", U2, P(5), PRICE(5), key())).ok, true);
 });
