@@ -309,6 +309,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.3 Prices in curation
 - Curation run writes `game.property_prices`; owned properties keep `owned`; re-import flags retired owned properties for review.
 - **Tests:** prices written per run, owned listing survives a re-run and a re-import, review list.
+- **As built:** `curateRegion(…, economy)` (import passes `economy/config.json`): stores the config in `game.economy_versions` (a changed file with the same `economy_version` is refused), writes `game.property_prices` for every `for_sale` property of the run (zone `price_factor`, category from `map.buildings`), and the config is part of the rules hash, so a config change re-runs curation on the next `Backend import`. `curate(…, owned)`: owned properties stay `for_sale` with reason `owned` whatever the rules say and use up their mahalle's share first. Owned properties retired by a re-import get one `retired_review` event (import prints a warning). `RULES_VERSION` 2. 1 unit + 1 PostGIS test.
 
 ### 4.4 Economy API
 - `/v1/me` (+ grant), `/v1/me/wallet`, `/v1/me/properties`, `POST …/purchase`, `POST /v1/me/collect`; `PropertyInfo.price/income/owner`; overlay `owned` + ETag; error mapping.

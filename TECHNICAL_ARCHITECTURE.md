@@ -465,7 +465,7 @@ GDD §3: the whole city is visible, but only a selected share is for sale, opene
 - **The rest is ranked** in each mahalle by a score that favours playable lots: main-street frontage, near-but-not-on a landmark, mid-size footprint (80–1 500 m²), a deterministic hash term so the pick looks natural; the top **`target_share` of all buildings in the mahalle** (proposed **35 %**, GDD: well under half) become `for_sale`, the others `not_for_sale`. Same input → same result.
 - **Overrides:** `server/curation/overrides.csv` (committed; `building_id,force,note`) beats the rules, for hand fixes Kaan spots on the map.
 - **As built (3.5):** zones and overrides live in `server/curation/zones.json` and `overrides.csv` (reviewed in PRs, synced into `game.zones`/`game.curation_overrides` on every import run), so opening a zone is a one-line JSON change plus a `Backend import` run. The share counts all buildings of the mahalle (landmarks included). Listing reasons: `override`, `landmark`, `no_zone`, `zone_closed`, `type`, `too_small`, `too_large`, `ranked`, `below_share`.
-- Re-running curation never takes a building away from an owner (Phase 4: owned properties keep `owned` regardless of rules).
+- Re-running curation never takes a building away from an owner (Phase 4: owned properties keep `owned` regardless of rules). **As built (4.3):** they stay `for_sale` with reason `owned` and count towards the share; the API shows them as owned from `game.ownership` (§15.6).
 - Pure scoring and selection in `curation/*.ts` with unit tests; the import prints the resulting share per mahalle so the < 50 % target is checked on every run.
 
 ### 14.7 API (read-only, REST/JSON, `/v1`)

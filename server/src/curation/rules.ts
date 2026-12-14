@@ -1,9 +1,11 @@
 /**
  * Curation rules: which buildings are for sale (architecture §14.6, GDD §3). Pure and deterministic.
  *
- * Order: overrides → landmark → zone (closed or none) → type/size exclusions →
+ * Order: owned (Phase 4: an owned property always stays listed, reason `owned`) →
+ * overrides → landmark → zone (closed or none) → type/size exclusions →
  * per-mahalle ranking, where the top `target_share` of ALL buildings in the
- * mahalle (landmarks included in the count) go on sale.
+ * mahalle (landmarks included in the count) go on sale; owned properties use up
+ * their mahalle's quota first.
  */
 
 /** Listing states the API shows. */
@@ -73,13 +75,14 @@ export function validateZones(zones: readonly Zone[]): void {
 }
 
 /** Decides the listing of every property. Output sorted by property id. */
-export function curate(inputs: readonly CurationInput[], zones: readonly Zone[], overrides: ReadonlyMap<string, OverrideForce>): CurationOutput[] {
+export function curate(inputs: readonly CurationInput[], zones: readonly Zone[], overrides: ReadonlyMap<string, OverrideForce>, owned: ReadonlySet<string> = new Set()): CurationOutput[] {
   validateZones(zones);
   const zoneOf = new Map<string, Zone>();
   for (const z of zones) for (const k of z.mahalle_keys) zoneOf.set(k, z);
   const out = new Map<string, CurationOutput>();
   const candidates = new Map<string, Array<{ b: CurationInput; s: number }>>();
   const totals = new Map<string, number>();
+  const ownedIn = new Map<string, number>();
 
   for (const b of inputs) {
     const zone = b.mahalle_key !== null ? zoneOf.get(b.mahalle_key) ?? null : null;
@@ -88,6 +91,11 @@ export function curate(inputs: readonly CurationInput[], zones: readonly Zone[],
       out.set(b.property_id, { property_id: b.property_id, zone_id: zid, listing, score: s, reason });
     if (zone?.state === "open" && b.mahalle_key !== null) totals.set(b.mahalle_key, (totals.get(b.mahalle_key) ?? 0) + 1);
 
+    if (owned.has(b.property_id)) {
+      set("for_sale", "owned");
+      if (b.mahalle_key !== null) ownedIn.set(b.mahalle_key, (ownedIn.get(b.mahalle_key) ?? 0) + 1);
+      continue;
+    }
     const force = overrides.get(b.building_id);
     if (force) { set(force, "override"); continue; }
     if (b.use === "landmark") { set("landmark", "landmark"); continue; }
@@ -103,7 +111,7 @@ export function curate(inputs: readonly CurationInput[], zones: readonly Zone[],
 
   for (const [key, list] of candidates) {
     const zone = zoneOf.get(key)!;
-    const quota = Math.floor(zone.target_share * (totals.get(key) ?? 0));
+    const quota = Math.max(0, Math.floor(zone.target_share * (totals.get(key) ?? 0)) - (ownedIn.get(key) ?? 0));
     list.sort((x, y) => y.s - x.s || (x.b.building_id < y.b.building_id ? -1 : 1));
     list.forEach(({ b, s }, i) => {
       const sale = i < quota;
