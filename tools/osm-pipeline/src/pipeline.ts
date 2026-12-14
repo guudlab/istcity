@@ -11,7 +11,8 @@ import { OsmIndex, extractBuildings, extractRoads, ROAD_WIDTHS_M, type OverpassR
 import { classify, formatAddress, resolveHeight, CATEGORIES, type Category, type HeightSource } from "./classify.ts";
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 
-export const SCHEMA_VERSION = 1;
+/** Chunk + manifest schema. 2 = binary chunks (`chunks/<i>_<j>.bin`, src/binary.ts). */
+export const SCHEMA_VERSION = 2;
 export const ATTRIBUTION = "© OpenStreetMap contributors";
 
 export interface RegionConfig {
@@ -46,7 +47,9 @@ export interface Manifest {
   bbox: RegionConfig["bbox"];
   bounds_m: { min_x: number; min_z: number; max_x: number; max_z: number };
   chunk_size_m: number;
-  chunks: Array<{ i: number; j: number; buildings: number; roads: number }>;
+  /** Chunk file format: "bin" (src/binary.ts). */
+  format: "bin";
+  chunks: Array<{ i: number; j: number; buildings: number; roads: number; bytes?: number }>;
   source: { osm_base: string | null; snapshot: string };
   attribution: string;
   stats: BuildStats;
@@ -154,6 +157,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     bbox: cfg.bbox,
     bounds_m: { min_x: r2(minX), min_z: r2(minZ), max_x: r2(maxX), max_z: r2(maxZ) },
     chunk_size_m: size,
+    format: "bin",
     chunks: [...sorted.values()].map((d) => ({ i: d.chunk[0], j: d.chunk[1], buildings: d.buildings.length, roads: d.roads.length })),
     source: { osm_base: raw.osm3s?.timestamp_osm_base ?? null, snapshot: snapshotName },
     attribution: ATTRIBUTION,

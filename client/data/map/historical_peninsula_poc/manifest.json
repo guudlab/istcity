@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "region": "historical_peninsula_poc",
   "name": "Historical Peninsula: Sultanahmet (Phase 1 PoC)",
   "origin": {
@@ -19,258 +19,301 @@
     "max_z": 578.21
   },
   "chunk_size_m": 250,
+  "format": "bin",
   "chunks": [
     {
       "i": -5,
       "j": -3,
       "buildings": 2,
-      "roads": 1
+      "roads": 1,
+      "bytes": 311
     },
     {
       "i": -5,
       "j": -2,
       "buildings": 18,
-      "roads": 10
+      "roads": 10,
+      "bytes": 1562
     },
     {
       "i": -5,
       "j": -1,
       "buildings": 18,
-      "roads": 17
+      "roads": 17,
+      "bytes": 1903
     },
     {
       "i": -5,
       "j": 0,
       "buildings": 40,
-      "roads": 11
+      "roads": 11,
+      "bytes": 3080
     },
     {
       "i": -5,
       "j": 1,
       "buildings": 63,
-      "roads": 10
+      "roads": 10,
+      "bytes": 3989
     },
     {
       "i": -5,
       "j": 2,
       "buildings": 2,
-      "roads": 3
+      "roads": 3,
+      "bytes": 383
     },
     {
       "i": -4,
       "j": -3,
       "buildings": 20,
-      "roads": 8
+      "roads": 8,
+      "bytes": 1673
     },
     {
       "i": -4,
       "j": -2,
       "buildings": 132,
-      "roads": 92
+      "roads": 92,
+      "bytes": 12281
     },
     {
       "i": -4,
       "j": -1,
       "buildings": 116,
-      "roads": 85
+      "roads": 85,
+      "bytes": 11798
     },
     {
       "i": -4,
       "j": 0,
       "buildings": 286,
-      "roads": 40
+      "roads": 40,
+      "bytes": 18091
     },
     {
       "i": -4,
       "j": 1,
       "buildings": 196,
-      "roads": 42
+      "roads": 42,
+      "bytes": 13409
     },
     {
       "i": -4,
       "j": 2,
       "buildings": 61,
-      "roads": 22
+      "roads": 22,
+      "bytes": 4570
     },
     {
       "i": -3,
       "j": -3,
       "buildings": 15,
-      "roads": 1
+      "roads": 1,
+      "bytes": 926
     },
     {
       "i": -3,
       "j": -2,
       "buildings": 153,
-      "roads": 34
+      "roads": 34,
+      "bytes": 11085
     },
     {
       "i": -3,
       "j": -1,
       "buildings": 116,
-      "roads": 40
+      "roads": 40,
+      "bytes": 9151
     },
     {
       "i": -3,
       "j": 0,
       "buildings": 217,
-      "roads": 29
+      "roads": 29,
+      "bytes": 13508
     },
     {
       "i": -3,
       "j": 1,
       "buildings": 223,
-      "roads": 43
+      "roads": 43,
+      "bytes": 15035
     },
     {
       "i": -3,
       "j": 2,
       "buildings": 76,
-      "roads": 33
+      "roads": 33,
+      "bytes": 5998
     },
     {
       "i": -2,
       "j": -3,
       "buildings": 9,
-      "roads": 8
+      "roads": 8,
+      "bytes": 1003
     },
     {
       "i": -2,
       "j": -2,
       "buildings": 118,
-      "roads": 28
+      "roads": 28,
+      "bytes": 8759
     },
     {
       "i": -2,
       "j": -1,
       "buildings": 143,
-      "roads": 32
+      "roads": 32,
+      "bytes": 10264
     },
     {
       "i": -2,
       "j": 0,
       "buildings": 80,
-      "roads": 41
+      "roads": 41,
+      "bytes": 7505
     },
     {
       "i": -2,
       "j": 1,
       "buildings": 132,
-      "roads": 51
+      "roads": 51,
+      "bytes": 10224
     },
     {
       "i": -2,
       "j": 2,
       "buildings": 68,
-      "roads": 22
+      "roads": 22,
+      "bytes": 5030
     },
     {
       "i": -1,
       "j": -3,
       "buildings": 16,
-      "roads": 8
+      "roads": 8,
+      "bytes": 1420
     },
     {
       "i": -1,
       "j": -2,
       "buildings": 38,
-      "roads": 42
+      "roads": 42,
+      "bytes": 4721
     },
     {
       "i": -1,
       "j": -1,
       "buildings": 133,
-      "roads": 33
+      "roads": 33,
+      "bytes": 10284
     },
     {
       "i": -1,
       "j": 0,
       "buildings": 23,
-      "roads": 81
+      "roads": 81,
+      "bytes": 5191
     },
     {
       "i": -1,
       "j": 1,
       "buildings": 60,
-      "roads": 50
+      "roads": 50,
+      "bytes": 5871
     },
     {
       "i": -1,
       "j": 2,
       "buildings": 58,
-      "roads": 19
+      "roads": 19,
+      "bytes": 4225
     },
     {
       "i": 0,
       "j": -3,
       "buildings": 3,
-      "roads": 2
+      "roads": 2,
+      "bytes": 285
     },
     {
       "i": 0,
       "j": -2,
       "buildings": 21,
-      "roads": 49
+      "roads": 49,
+      "bytes": 3560
     },
     {
       "i": 0,
       "j": -1,
       "buildings": 56,
-      "roads": 36
+      "roads": 36,
+      "bytes": 5578
     },
     {
       "i": 0,
       "j": 0,
       "buildings": 58,
-      "roads": 45
+      "roads": 45,
+      "bytes": 5660
     },
     {
       "i": 0,
       "j": 1,
       "buildings": 185,
-      "roads": 44
+      "roads": 44,
+      "bytes": 12449
     },
     {
       "i": 0,
       "j": 2,
       "buildings": 59,
-      "roads": 18
+      "roads": 18,
+      "bytes": 4479
     },
     {
       "i": 1,
       "j": -3,
       "buildings": 1,
-      "roads": 0
+      "roads": 0,
+      "bytes": 123
     },
     {
       "i": 1,
       "j": -2,
       "buildings": 17,
-      "roads": 23
+      "roads": 23,
+      "bytes": 2197
     },
     {
       "i": 1,
       "j": -1,
       "buildings": 8,
-      "roads": 25
+      "roads": 25,
+      "bytes": 1557
     },
     {
       "i": 1,
       "j": 0,
       "buildings": 28,
-      "roads": 18
+      "roads": 18,
+      "bytes": 2934
     },
     {
       "i": 1,
       "j": 1,
       "buildings": 61,
-      "roads": 64
+      "roads": 64,
+      "bytes": 6583
     },
     {
       "i": 1,
       "j": 2,
       "buildings": 4,
-      "roads": 7
+      "roads": 7,
+      "bytes": 646
     }
   ],
   "source": {

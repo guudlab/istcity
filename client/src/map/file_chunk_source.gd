@@ -1,6 +1,6 @@
 class_name FileChunkSource
 extends ChunkSource
-## Reads pipeline output from res://data/map/<region>/ (manifest.json + chunks/<i>_<j>.json).
+## Reads pipeline output from res://data/map/<region>/: manifest.json + binary chunks/<i>_<j>.bin (§13.2).
 
 var _root: String
 
@@ -15,19 +15,14 @@ func load_manifest() -> Dictionary:
 
 
 func load_chunk(coord: Vector2i) -> ChunkContent:
-	var d: Variant = _read_json(_root.path_join("chunks").path_join(ChunkCoord.key(coord) + ".json"))
-	if not d is Dictionary:
+	var path: String = _root.path_join("chunks").path_join(ChunkCoord.key(coord) + ".bin")
+	if not FileAccess.file_exists(path):
 		return null
-	var c := ChunkContent.new()
-	c.coord = coord
-	for b: Variant in (d as Dictionary).get("buildings", []):
-		var rec: BuildingRecord = BuildingRecord.from_dict(b)
-		if rec != null:
-			c.buildings.append(rec)
-	for r: Variant in (d as Dictionary).get("roads", []):
-		var road: RoadRecord = RoadRecord.from_dict(r)
-		if road != null:
-			c.roads.append(road)
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	var c: ChunkContent = BinaryChunkReader.decode(bytes)
+	if c != null and c.coord != coord:
+		push_warning("FileChunkSource: %s holds chunk %s" % [path, c.coord])
+		return null
 	return c
 
 

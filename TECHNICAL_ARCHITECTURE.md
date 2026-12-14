@@ -69,10 +69,10 @@ Rules that enforce the architecture principles:
 ### 4.2 Chunk grid
 - Square chunks of **250 m × 250 m** in projected metres. Key `ChunkCoord(i, j)` with `i = floor(x / 250)`, `j = floor(z / 250)`.
 - A building belongs to the chunk containing its **footprint centroid** (no splitting; a building's mesh may overhang its chunk slightly, which is fine).
-- Chunk file: `data/map/<region>/chunks/<i>_<j>.json` (Phase 1), moving to a compact binary format in Phase 2 (§10, R4).
+- Chunk file: `data/map/<region>/chunks/<i>_<j>.bin`, binary format v2 since step 2.1 (§13.2). Phase 1 used `<i>_<j>.json` (schema v1 below).
 - A `manifest.json` per region lists bounds, origin, chunk size, chunk list, data snapshot date, schema version and the OSM attribution string.
 
-### 4.3 Chunk schema (v1, JSON)
+### 4.3 Chunk schema (v1, JSON; replaced by binary v2 in step 2.1, same fields, §13.2)
 ```json
 {
   "schema": 1,
@@ -260,7 +260,7 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 | R1 | **iOS needs macOS + Xcode**; no local Mac | Slower iOS iteration; signing limits | GitHub Actions macOS runner builds an unsigned .ipa for sideloading (7-day expiry with a free Apple ID). Paid Apple Developer account + TestFlight before external testers. |
 | R2 | **OSM height/levels data is sparse** in Istanbul | Flat or uniform skyline | Category defaults + deterministic jitter; landmark override table; later manual curation in PostGIS. |
 | R3 | **Landmarks (Hagia Sophia, Blue Mosque) extrude badly** (domes, courtyards, minarets) | The district's signature look suffers | Landmark override list → hand-made or Blender-made models placed by id (Phase 2). Phase 1 accepts plain extrusions. |
-| R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Phase 1 JSON is fine for ~30 chunks; Phase 2 moves to binary (`PackedFloat32Array` blobs) and gzip, measured first. |
+| R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Done in step 2.1: binary v2 with int16 centimetre coordinates (§13.2), 61 % smaller than JSON; gzip not used. |
 | R5 | **Float precision** if the world grows beyond Istanbul's core | Jitter far from origin | Per-city origin; origin rebasing if needed. Not a Phase 1 concern. |
 | R6 | **OSM ids are not stable ownership keys** | Ownership breaks when OSM edits split or merge buildings | Game-owned `property_id` with geometry snapshot; reconciliation job on data refresh. |
 | R7 | **ODbL licence obligations** (attribution; share-alike for derivative databases) | Legal exposure if ownership DB is considered a derivative database | Always show attribution in-game; keep OSM-derived data and proprietary game data in separate tables; **get legal review before launch**. |
@@ -300,9 +300,10 @@ Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders a
 - Coordinates: **int16 in centimetres relative to the chunk centre** (range ±327 m covers buildings that overhang the chunk). Error ≤ 5 mm, well below the 0.3 m simplification tolerance.
 - Building record: string index of id, category (u8), height (u16, decimetres), levels (u8, 0 = unknown), flags (u8: landmark, has holes, eligible, …), ring count, then per ring a vertex count (u16) and the vertices.
 - Roads: class (u8), width (u8, decimetres/2), points. Areas (§13.6): kind (u8) and rings.
-- Reader: `BinaryChunkReader` (pure `RefCounted`, `PackedByteArray.decode_*`), returning the same `BuildingRecord` / `RoadRecord` objects as today, so the mesh builder does not change. Writer: `binary.ts` in the pipeline. A shared fixture (`chunk_v2_fixture.bin` + its expected JSON) is tested on both sides, like `geo_fixtures.json`.
+- Reader: `BinaryChunkReader` (pure `RefCounted`, `PackedByteArray.decode_*`), returning the same `BuildingRecord` / `RoadRecord` objects as today, so the mesh builder does not change. Writer: `binary.ts` in the pipeline. A shared fixture (`tools/osm-pipeline/test/fixtures/chunk_v2.bin` + `chunk_v2.json`) is tested on both sides, like `geo_projection.json`.
 - No gzip at first: iOS/Android app packages are already compressed. Measure load time and package size; add `decompress_dynamic` only if the numbers ask for it.
-- The manifest stays JSON (schema 2) and gains per-chunk byte sizes and the LOD tile list.
+- The manifest stays JSON (schema 2, `"format": "bin"`) and gains per-chunk byte sizes (`bytes`); the LOD tile list comes in step 2.5.
+- **As built (step 2.1):** Sultanahmet chunk data 622 KiB JSON → **243 KiB** binary (−61 %). Reading + decoding all 42 chunks in the container: 38 ms JSON → 28 ms binary (GDScript per-point decode dominates; ~0.7 ms per chunk on a worker thread, well inside the 8 ms budget). Strings (ids, categories, names, addresses) live in a per-chunk table; road names are stored but not read by the client yet.
 
 ### 13.3 Picking without physics
 - Phase 1 measured chunk attach at 4 ms (2 ms budget), mostly the `ConcavePolygonShape3D`. Phase 2 **removes collision shapes**: the orthographic camera ray is intersected analytically with the building prisms (footprint × height) in `BuildingSpatialIndex`: walk the grid cells under the ray's ground projection, test candidate footprints with a 2D ray-vs-polygon step plus the height range, keep the nearest hit.

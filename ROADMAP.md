@@ -118,6 +118,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Pipeline `binary.ts` writer, client `BinaryChunkReader`, shared fixture tested on both sides; the PoC region switches to `.bin`.
 - **Tests:** round-trip, quantisation error ≤ 5 mm, string table, holes, roads; old JSON reader removed.
 - **Done when:** PoC renders identically from v2; size and load time measured against JSON. **Checkpoint: report size and load time.**
+- **As built:** `src/binary.ts` (encode/decode) + `BinaryChunkReader`; shared fixture `test/fixtures/chunk_v2.{bin,json}`; 8 pipeline + 4 GUT tests. Chunk data 622 → 243 KiB; decode of all 42 chunks 38 → 28 ms in the container. Export filter includes `data/map/**/*.bin`.
 
 ### 2.2 Picking without physics (§13.3)
 - `RayPrismPicker` in the spatial index; remove `ConcavePolygonShape3D` per chunk.
