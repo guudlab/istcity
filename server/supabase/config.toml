@@ -5,3 +5,9 @@ project_id = "icitylive"
 # /v1/health is public; player tokens are verified in src/auth/jwt.ts.
 verify_jwt = false
 entrypoint = "./functions/api/index.ts"
+
+# OTP email for linking an email to a guest account (§14.8). The hosted project's template is set
+# in the dashboard (Authentication → Emails → "Change email address"); keep it equal to this file.
+[auth.email.template.email_change]
+subject = "iCityLive doğrulama kodu"
+content_path = "./supabase/templates/email_change.html"
