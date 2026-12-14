@@ -266,10 +266,23 @@ static func frame_card(c: PanelContainer) -> void:
 	host.resized.connect(place)
 	place.call()
 	c.visibility_changed.connect(func() -> void:
-		scrim.visible = c.visible
+		if c.has_meta(UiFx.CLOSING_META):
+			# Our own re-show during the exit animation, or its final hide.
+			if not c.visible:
+				c.remove_meta(UiFx.CLOSING_META)
+				scrim.visible = false
+				c.modulate.a = 1.0
+				c.scale = Vector2.ONE
+			return
 		if c.visible:
+			scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+			scrim.visible = true
 			UiFx.fade_in(scrim)
-			UiFx.pop_in(c))
+			UiFx.pop_in(c)
+		elif UiFx.reduce_motion or not c.is_inside_tree():
+			scrim.visible = false
+		else:
+			UiFx.pop_out(c, scrim))
 
 
 ## Title label in the card style.

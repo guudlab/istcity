@@ -9,7 +9,11 @@ extends PanelContainer
 ## Layout from Kaan's design (14 Dec 2026): name left and a status chip right, a meta
 ## line (kind • floors • m² • place), three cards (Fiyat, Tahmini gelir, Turistik
 ## bölge), then "Satın al" with the Akçe coin, "Teklif ver" ("Vazgeç" while
-## confirming) and an icon-only focus button. Tapping the handle closes the sheet.
+## confirming) and an icon-only focus button.
+## iOS-style sheet (14 Dec 2026): it follows the finger when dragged, has two
+## detents (full, and compact = name and meta line only) and a fling or long pull
+## down dismisses it; pulling past the top rubber-bands. Tapping the grabber
+## switches between the detents. Opening and closing slide.
 ## Builds its own child controls so it needs no separate scene file.
 
 const NAVY := UiTheme.NAVY
@@ -91,13 +95,24 @@ var base_lift: float = 0.0:
 	set(v):
 		base_lift = v
 		# Overlap the bar's rounded top so sheet and bar read as one white surface.
-		var dock: float = maxf(0.0, v - NAV_OVERLAP)
-		offset_bottom = -dock
-		offset_top = -dock
+		_set_drag(_drag_d)
 		if _sheet_style != null:
 			_apply_insets()
 		_place_attribution()
 var _sheet_style: StyleBoxFlat
+## True while the sheet sits at its compact detent (name and meta line only).
+var compact: bool = false
+var _drag_d: float = 0.0  # how far the sheet is pushed down from its resting place
+var _press_y: float = -1.0
+var _press_local_y: float = 0.0
+var _drag_base: float = 0.0
+var _dragging: bool = false
+var _vel: float = 0.0
+var _last_y: float = 0.0
+var _last_t: int = 0
+var _full_h: float = 0.0
+var _sheet_tween: Tween
+var _margin_bottom: float = 0.0
 var _attr_bottom: float = 0.0
 var _attr_top: float = 0.0
 
@@ -107,6 +122,8 @@ func _ready() -> void:
 	_build()
 	visible = false
 	resized.connect(_place_attribution)
+	# Fit the content when it shrinks too (a grown Control never shrinks by itself).
+	minimum_size_changed.connect(func() -> void: _set_drag(_drag_d))
 	if attribution != null:
 		_attr_bottom = attribution.offset_bottom
 		_attr_top = attribution.offset_top
@@ -117,6 +134,9 @@ func _ready() -> void:
 
 ## Fills the sheet with [param p] and shows it.
 func show_info(p: PropertyInfo) -> void:
+	var keep_compact: bool = compact and info == p and visible
+	_set_details_shown(true)
+	compact = false
 	if info != p:
 		confirming = false
 		_message.text = ""
@@ -146,9 +166,17 @@ func show_info(p: PropertyInfo) -> void:
 	_source.text = "Kaynak: %s" % p.source_label
 	_message.visible = not _message.text.is_empty()
 	_refresh_buttons()
-	var was_hidden: bool = not visible
-	_collapse()
+	var was_hidden: bool = not visible or _sheet_tween_hiding()
+	if keep_compact:
+		compact = true
+		_set_details_shown(false)
+	if was_hidden:
+		_kill_sheet_tween()
+		_drag_d = 0.0
+	if not _dragging and (_sheet_tween == null or not _sheet_tween.is_running()):
+		_set_drag(_drag_d)
 	visible = true
+	modulate.a = 1.0
 	if was_hidden:
 		_slide_in.call_deferred()
 	_place_attribution.call_deferred()
@@ -183,26 +211,243 @@ func _load_public(p: PropertyInfo) -> void:
 
 
 func _slide_in() -> void:
-	if visible:
-		_collapse()
-		UiFx.slide_up(self)
+	if visible and not UiFx.reduce_motion and is_inside_tree():
+		_set_drag(0.0)
+		_set_drag(maxf(size.y, 200.0) + 40.0)
+		_animate_to(0.0, false)
 
 
-## Shrinks the sheet back to its content: a Control grown by a long text never
-## shrinks by itself, so the top offset is reset to the bottom one.
-func _collapse() -> void:
-	offset_top = offset_bottom
-
-
-## Hides the sheet.
+## Hides the sheet; it slides down unless [member UiFx.reduce_motion] is on.
 func hide_panel() -> void:
 	info = null
 	confirming = false
 	if confirm_dialog != null:
 		confirm_dialog.dismiss()
 	_message.text = ""
+	_dragging = false
+	_press_y = -1.0
+	if visible and not UiFx.reduce_motion and is_inside_tree():
+		_animate_to(size.y + 40.0, true)
+		return
+	_finish_hide()
+
+
+func _finish_hide() -> void:
+	_kill_sheet_tween()
 	visible = false
+	modulate.a = 1.0
+	_drag_d = 0.0
+	_set_details_shown(true)
+	compact = false
+	_set_drag(0.0)
 	_place_attribution()
+
+
+## Where a released drag sends the sheet (pure, for tests): "full", "compact" or
+## "dismiss". [param d] is how far it was pulled down (negative = up), [param h]
+## the sheet height and [param vel] the finger speed in px/s (down positive).
+static func release_target(is_compact: bool, d: float, h: float, vel: float) -> String:
+	if is_compact:
+		if d < -24.0 or vel < -350.0:
+			return "full"
+		if d > h * 0.35 or vel > 600.0:
+			return "dismiss"
+		return "compact"
+	if vel > 1400.0 or d > h * 0.6:
+		return "dismiss"
+	if vel > 350.0 or d > h * 0.2:
+		return "compact"
+	return "full"
+
+
+## Pulling a sheet past its resting place moves it less and less (iOS rubber band).
+static func rubber_band(d: float, limit: float = 120.0) -> float:
+	if d >= 0.0:
+		return d
+	return -limit * (1.0 - 1.0 / (-d / (limit * 1.8) + 1.0))
+
+
+## Switches between the full and the compact detent.
+func toggle_detent() -> void:
+	if not visible or info == null:
+		return
+	UiFx.tick()
+	if compact:
+		_expand()
+	else:
+		_to_compact()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed:
+			_press_y = mb.global_position.y
+			_press_local_y = mb.position.y
+			_last_y = _press_y
+			_last_t = Time.get_ticks_msec()
+			_vel = 0.0
+			_dragging = false
+		elif _press_y >= 0.0:
+			var was_drag: bool = _dragging
+			_dragging = false
+			_press_y = -1.0
+			if was_drag:
+				_release()
+			elif _press_local_y <= _close.position.y + _close.size.y + _sheet_style.content_margin_top + 12.0:
+				toggle_detent()
+		accept_event()
+		return
+	var mm := event as InputEventMouseMotion
+	if mm != null and _press_y >= 0.0 and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		var dy: float = mm.global_position.y - _press_y
+		if not _dragging and absf(dy) > 10.0:
+			_dragging = true
+			_kill_sheet_tween()
+			if compact and dy < 0.0:
+				# Pulling a compact sheet up: switch to full and keep its top under the finger.
+				var small: float = size.y
+				compact = false
+				_set_details_shown(true)
+				_drag_d = maxf(0.0, _full_h - small) if _full_h > 0.0 else 0.0
+			_drag_base = _drag_d
+			_press_y = mm.global_position.y
+			dy = 0.0
+		if _dragging:
+			var now: int = Time.get_ticks_msec()
+			var dt: float = float(now - _last_t) / 1000.0
+			if dt > 0.0:
+				_vel = lerpf(_vel, (mm.global_position.y - _last_y) / dt, 0.6)
+			_last_y = mm.global_position.y
+			_last_t = now
+			_set_drag(rubber_band(_drag_base + dy))
+		accept_event()
+
+
+func _release() -> void:
+	if Time.get_ticks_msec() - _last_t > 80:
+		_vel = 0.0  # the finger stopped before lifting
+	var h: float = maxf(size.y, 1.0)
+	var d: float = _drag_d
+	match release_target(compact, d, h, _vel):
+		"dismiss":
+			UiFx.tick()
+			_animate_to(h + 40.0, true)
+		"compact":
+			_to_compact()
+		_:
+			if compact:
+				_expand()
+			else:
+				_animate_to(0.0, false)
+
+
+func _to_compact() -> void:
+	if compact:
+		_animate_to(0.0, false)
+		return
+	_full_h = size.y
+	var done := func() -> void:
+		compact = true
+		_set_details_shown(false)
+		_set_drag(0.0)
+		_place_attribution.call_deferred()
+	_kill_sheet_tween()
+	if UiFx.reduce_motion or not is_inside_tree():
+		done.call()
+		return
+	_sheet_tween = _sheet_anim(_drag_d, _compact_drop_full(), 0.3)
+	_sheet_tween.finished.connect(done)
+
+
+func _expand() -> void:
+	var small: float = size.y
+	compact = false
+	_set_details_shown(true)
+	var start: float = maxf(0.0, _full_h - small) if _full_h > 0.0 else 0.0
+	_set_drag(start)
+	_animate_to(0.0, false)
+	_place_attribution.call_deferred()
+
+
+## Height difference between the full sheet and its compact detent, measured on
+## the full layout (the compact sheet keeps everything down to the meta line).
+func _compact_drop_full() -> float:
+	var col := _subtitle.get_parent() as Control
+	var keep: float = col.position.y + _subtitle.position.y + _subtitle.size.y + _margin_bottom
+	return maxf(0.0, size.y - keep)
+
+
+func _animate_to(d: float, then_hide: bool) -> void:
+	_kill_sheet_tween()
+	var done: Callable = _place_attribution
+	if then_hide:
+		done = func() -> void:
+			var was_selected: bool = info != null
+			info = null
+			_finish_hide()
+			# A dismiss by drag also clears the map selection (outline).
+			if was_selected and selection != null:
+				selection.clear()
+	if UiFx.reduce_motion or not is_inside_tree():
+		_set_drag(0.0 if then_hide else d)
+		done.call()
+		return
+	_sheet_tween = _sheet_anim(_drag_d, d, 0.26 if then_hide else 0.34)
+	if then_hide:
+		_sheet_tween.set_meta(&"hiding", true)
+	_sheet_tween.finished.connect(done)
+
+
+func _sheet_anim(from: float, to: float, secs: float) -> Tween:
+	var tw := create_tween()
+	if to > from and to >= size.y:
+		tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	else:
+		tw.set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_set_drag, from, to, secs)
+	return tw
+
+
+func _sheet_tween_hiding() -> bool:
+	return _sheet_tween != null and _sheet_tween.is_running() and _sheet_tween.has_meta(&"hiding")
+
+
+func _kill_sheet_tween() -> void:
+	if _sheet_tween != null:
+		_sheet_tween.kill()
+		_sheet_tween = null
+
+
+## Pushes the sheet [param d] pixels below its resting place (negative = above).
+func _set_drag(d: float) -> void:
+	_drag_d = d
+	var rest: float = -maxf(0.0, base_lift - NAV_OVERLAP)
+	# Pulled above its place the sheet stretches (taller bottom margin) instead of
+	# lifting off the tab bar, so no map shows between them.
+	if _sheet_style != null:
+		var extra: float = maxf(0.0, -d)
+		if not is_equal_approx(_sheet_style.content_margin_bottom, _margin_bottom + extra):
+			_sheet_style.content_margin_bottom = _margin_bottom + extra
+	offset_bottom = rest + maxf(0.0, d)
+	offset_top = offset_bottom  # grows back up to its content height
+
+
+func _set_details_shown(on: bool) -> void:
+	if _subtitle == null:
+		return
+	var col: Node = _subtitle.get_parent()
+	for i in range(_subtitle.get_index() + 1, col.get_child_count()):
+		var c := col.get_child(i) as Control
+		if c == null:
+			continue
+		if on:
+			if c.has_meta(&"detent_visible"):
+				c.visible = bool(c.get_meta(&"detent_visible"))
+				c.remove_meta(&"detent_visible")
+		elif not c.has_meta(&"detent_visible"):
+			c.set_meta(&"detent_visible", c.visible)
+			c.visible = false
 
 
 ## "Teklif ver": cancels a pending confirm; offers between players come with trading
@@ -422,13 +667,6 @@ func _set_chip(text: String) -> void:
 	_chip.add_theme_color_override("font_color", c[1])
 
 
-func _on_close() -> void:
-	if selection != null:
-		selection.clear()
-	else:
-		hide_panel()
-
-
 func _place_attribution() -> void:
 	if attribution == null:
 		return
@@ -459,7 +697,7 @@ func _build() -> void:
 	_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for st in ["normal", "hover", "pressed", "focus"]:
 		_close.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	_close.pressed.connect(_on_close)
+	_close.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the sheet handles taps and drags
 	col.add_child(_close)
 	var handle := Panel.new()
 	handle.add_theme_stylebox_override("panel", _box(Color(0.12, 0.16, 0.27, 0.18), 4))
@@ -630,7 +868,8 @@ func _apply_insets() -> void:
 	_sheet_style.content_margin_left = maxf(side, ins.x + UiTheme.SPACE_L)
 	_sheet_style.content_margin_right = maxf(side, ins.z + UiTheme.SPACE_L)
 	# Above the tab bar the bar already keeps the home indicator clear.
-	_sheet_style.content_margin_bottom = float(UiTheme.SPACE_L) + NAV_OVERLAP if base_lift > 0.0 else UiTheme.SPACE_XL + ins.w
+	_margin_bottom = float(UiTheme.SPACE_L) + NAV_OVERLAP if base_lift > 0.0 else UiTheme.SPACE_XL + ins.w
+	_sheet_style.content_margin_bottom = _margin_bottom + maxf(0.0, -_drag_d)
 
 
 static func _box(color: Color, radius: int) -> StyleBoxFlat:

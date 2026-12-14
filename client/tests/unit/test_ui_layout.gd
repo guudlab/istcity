@@ -67,6 +67,56 @@ func test_long_location_never_pushes_buttons_off_screen() -> void:
 	assert_lt(loc.custom_minimum_size.x, row2.size.x - collect.size.x, "the label shrinks, not the buttons")
 
 
+func test_card_exit_animation_then_hides() -> void:
+	UiFx.reduce_motion = false
+	var host := Control.new()
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child_autofree(host)
+	var card := PanelContainer.new()
+	card.name = "ExitCard"
+	card.visible = false
+	host.add_child(card)
+	UiTheme.frame_card(card)
+	card.visible = true
+	await wait_seconds(0.3)
+	card.hide()
+	var scrim: ColorRect = host.find_child("ExitCardScrim", false, false)
+	assert_true(card.visible, "still drawn while it shrinks away")
+	assert_eq(scrim.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the fading scrim lets taps through")
+	await wait_seconds(UiFx.POP_OUT_S + 0.15)
+	assert_false(card.visible)
+	assert_false(scrim.visible)
+	assert_almost_eq(card.modulate.a, 1.0, 0.01, "reset for the next open")
+	card.show()
+	assert_eq(scrim.mouse_filter, Control.MOUSE_FILTER_STOP)
+
+
+func test_nav_pill_slides_between_tabs() -> void:
+	UiFx.reduce_motion = false
+	var nav := BottomNav.new()
+	nav.size = Vector2(720, 1280)
+	add_child_autofree(nav)
+	await wait_process_frames(3)
+	var map_tab: Button = nav.find_child("Tab_map", true, false)
+	var chat_tab: Button = nav.find_child("Tab_chat", true, false)
+	assert_almost_eq(nav.pill_rect().position.x, map_tab.position.x, 0.5, "pill under the active tab")
+	var start: float = nav.pill_rect().position.x
+	chat_tab.pressed.emit()
+	await wait_seconds(BottomNav.SLIDE_S * 0.4)
+	var mid: float = nav.pill_rect().position.x
+	assert_gt(mid, start + 1.0, "moving towards the new tab")
+	assert_lt(mid, chat_tab.position.x - 1.0, "not there yet")
+	await wait_seconds(BottomNav.SLIDE_S)
+	assert_almost_eq(nav.pill_rect().position.x, chat_tab.position.x, 0.5)
+	assert_almost_eq(nav.pill_rect().size.x, chat_tab.size.x, 0.5)
+	assert_gt(chat_tab.size.x, map_tab.size.x, "the active tab grew to fit its label")
+
+
+func test_lerp_rect() -> void:
+	var r: Rect2 = BottomNav.lerp_rect(Rect2(0, 0, 10, 10), Rect2(100, 0, 30, 10), 0.5)
+	assert_eq(r, Rect2(50, 0, 20, 10))
+
+
 func test_bottom_nav_tabs() -> void:
 	var nav := BottomNav.new()
 	add_child_autofree(nav)

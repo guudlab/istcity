@@ -180,6 +180,7 @@ func _build_bottom_nav() -> void:
 		_pages[page.page_id] = page
 		page.navigate.connect(_navigate)
 		page.back_requested.connect(_back)
+		page.swipe_back_started.connect(_on_swipe_back.bind(page))
 	# Cards that pages open stay above the pages; the tab bar stays above everything.
 	if _account != null:
 		$UI.move_child(_account, -1)
@@ -229,11 +230,14 @@ func _navigate(target: String) -> void:
 	if not _pages.has(target):
 		return
 	_close_cards()
+	var how: UiPage.Transition = UiPage.Transition.FADE
 	if target in PageStack.TABS:
 		_stack.reset(target)
 	else:
+		if not _stack.is_empty():
+			how = UiPage.Transition.PUSH
 		_stack.push(target)
-	_sync_pages()
+	_sync_pages(how)
 
 
 ## Opens the business screen of an owned building (from Mülklerim or the building sheet).
@@ -253,26 +257,48 @@ func _back() -> void:
 	if _stack.is_empty():
 		_show_map()
 	else:
-		_sync_pages()
+		_sync_pages(UiPage.Transition.POP)
 
 
 func _show_map() -> void:
 	_close_cards()
 	_stack.reset("")
-	_sync_pages()
+	_sync_pages(UiPage.Transition.FADE)
 
 
-## Shows the top page of the stack, hides the rest, highlights its tab.
-func _sync_pages() -> void:
+## Shows the top page of the stack, hides the rest, highlights its tab. [param how]
+## animates the change: PUSH/POP slide (sub-pages), FADE crossfades (tabs, map).
+func _sync_pages(how: UiPage.Transition = UiPage.Transition.NONE) -> void:
 	var top: String = _stack.top()
+	if _pages.has(top) and how != UiPage.Transition.POP:
+		_raise_page(_pages[top])
 	for id: String in _pages:
 		var page: UiPage = _pages[id]
 		if id == top:
-			if not page.visible:
-				page.open()
+			page.open(how)
 		else:
-			page.close()
+			page.close(how, top.is_empty())
 	_nav.set_active(_stack.tab())
+
+
+## Draws [param page] above the other pages (an incoming page covers the old one).
+func _raise_page(page: UiPage) -> void:
+	var last: int = page.get_index()
+	for p: UiPage in _pages.values():
+		last = maxi(last, p.get_index())
+	$UI.move_child(page, last)
+
+
+## Edge swipe on [param page]: show the page below it underneath while the finger drags.
+func _on_swipe_back(page: UiPage) -> void:
+	var below: String = _stack.below()
+	if not _pages.has(below):
+		return
+	var under: UiPage = _pages[below]
+	under.open(UiPage.Transition.NONE)
+	if under.get_index() > page.get_index():
+		$UI.move_child(under, page.get_index())
+	page.under = under
 
 
 func _open_account() -> void:
