@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildRegion, type RegionConfig } from "../src/pipeline.ts";
-import { exportBuildings, extractMahalleler, mahalleAt, ringToLonLat, EXPORT_FORMAT } from "../src/export.ts";
+import { exportBuildings, extractMahalleler, mahalleAt, ringToLonLat, EXPORT_FORMAT, mahalleIndex, turkishTitle } from "../src/export.ts";
 import { project } from "../src/geo.ts";
 
 const mini = JSON.parse(readFileSync(new URL("./fixtures/mini.osm.json", import.meta.url), "utf8"));
@@ -76,4 +76,13 @@ test("exportBuildings: header, mahalleler, one line per chunk building with the 
   assert.equal(byId.r301.polygon.length, 2);
   // Deterministic: same input, same lines.
   assert.deepEqual(exportBuildings(chunks, cfg, extractMahalleler(raw), { snapshot: "mini.osm.json", osm_timestamp: manifest.source.osm_base }), lines);
+});
+
+test("mahalleIndex drops ' Mahallesi', title-cases the district and simplifies", () => {
+  const sq: Array<[number, number]> = [[0, 0], [50, 0], [100, 0.5], [100, 100], [0, 100], [0, 0]];
+  const doc = mahalleIndex([{ key: "ALEMDAR", name: "Alemdar Mahallesi", osm_id: "r1", outers: [sq], polygons: [] }], "FATİH");
+  assert.equal(doc.district, "Fatih");
+  assert.equal(doc.mahalleler[0].name, "Alemdar");
+  assert.ok(doc.mahalleler[0].outers[0].length < sq.length * 2, "midpoint within tolerance removed");
+  assert.equal(turkishTitle("BİNBİRDİREK"), "Binbirdirek");
 });

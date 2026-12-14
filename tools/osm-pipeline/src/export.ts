@@ -10,7 +10,7 @@
  * Map facts only: no prices, owners or purchasable flags beyond GDD §3 type eligibility.
  */
 import { project, unproject } from "./geo.ts";
-import { centroid, pointInRing, signedArea, type Pt, type Ring } from "./geometry.ts";
+import { centroid, pointInRing, signedArea, simplifyRing, type Pt, type Ring } from "./geometry.ts";
 import { OsmIndex, extractPolygons, type OverpassResponse } from "./osm.ts";
 import { normName } from "./districts.ts";
 import type { ChunkDoc, RegionConfig } from "./pipeline.ts";
@@ -112,4 +112,30 @@ export function exportBuildings(chunks: Map<string, ChunkDoc>, cfg: RegionConfig
   };
   const mahalleLines = mahalleler.map((m) => JSON.stringify({ type: "mahalle", key: m.key, name: m.name, osm_id: m.osm_id, polygons: m.polygons }));
   return [JSON.stringify(header), ...mahalleLines, ...rows.map((r) => r.line)];
+}
+
+/** Client file `mahalleler.json`: neighbourhood outlines for the location label (architecture §14.8). */
+export interface MahalleIndexDoc {
+  format: 1;
+  /** District shown after the mahalle name, e.g. "Fatih". */
+  district: string;
+  /** Display name without " Mahallesi"; outers as flat [x0, z0, x1, z1, ...] in metres, 1 decimal. */
+  mahalleler: Array<{ name: string; outers: number[][] }>;
+}
+
+/** Title-cases an upper-case Turkish name: "FATİH" -> "Fatih". */
+export function turkishTitle(s: string): string {
+  return s.toLocaleLowerCase("tr-TR").split(" ").map((w) => w.charAt(0).toLocaleUpperCase("tr-TR") + w.slice(1)).join(" ");
+}
+
+/** Builds the client's mahalle index, outlines simplified to [tolerance] metres. */
+export function mahalleIndex(mahalleler: readonly Mahalle[], district: string, tolerance = 5): MahalleIndexDoc {
+  return {
+    format: 1,
+    district: district ? turkishTitle(district) : "",
+    mahalleler: mahalleler.map((m) => ({
+      name: m.name.replace(/\s+Mahallesi$/u, ""),
+      outers: m.outers.map((o) => simplifyRing(o, tolerance).flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10])),
+    })),
+  };
 }
