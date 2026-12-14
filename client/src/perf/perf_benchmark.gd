@@ -71,7 +71,7 @@ func _finish() -> void:
 	finished.emit(stats, stats.report_text(device_line()))
 
 
-## "iPhone15,2 | mobile | Apple A16 GPU | 1179x2556 | ISTCITY 0.1.0" style header.
+## "iPhone15,2 | mobile | Apple A16 GPU | 1179x2556 | Kentora 0.1.0" style header.
 static func device_line() -> String:
 	return "%s | %s | %s | %dx%d | %s" % [
 		OS.get_model_name(),

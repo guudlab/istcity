@@ -1,4 +1,4 @@
-# ISTCITY
+# Kentora
 
 A mobile-first online city simulation on the real map of Istanbul, built with Godot 4 and GDScript.
 

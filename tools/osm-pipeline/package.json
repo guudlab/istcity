@@ -1,7 +1,7 @@
 {
-  "name": "istcity-osm-pipeline",
+  "name": "kentora-osm-pipeline",
   "private": true,
-  "description": "OpenStreetMap -> ISTCITY map chunk converter. Zero dependencies; runs on Node 22.18+/24 with native TypeScript type stripping.",
+  "description": "OpenStreetMap -> Kentora map chunk converter. Zero dependencies; runs on Node 22.18+/24 with native TypeScript type stripping.",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
