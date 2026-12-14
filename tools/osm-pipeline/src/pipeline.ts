@@ -31,6 +31,9 @@ export interface RegionConfig {
   chunk_size_m: number;
   simplify_tolerance_m: number;
   min_footprint_area_m2: number;
+  /** Optional region outline as [lat, lon] pairs (§13.1): features whose centroid, road
+   * midpoint or position lies outside it are dropped, like those outside the bbox. */
+  mask?: Array<[number, number]>;
 }
 
 export interface BuildingDoc {
@@ -53,7 +56,7 @@ export interface BuildStats {
   buildings: number; roads: number; chunks: number;
   areas: Record<AreaKind, number>; points: Record<PointKind, number>;
   forms: Partial<Record<Form, number>>;
-  dropped: { unresolved: number; outside_bbox: number; too_small: number; degenerate: number };
+  dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
   categories: Record<Category, number>;
@@ -90,13 +93,17 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
   const [minX, maxZ] = project(cfg.bbox.south, cfg.bbox.west);
   const [maxX, minZ] = project(cfg.bbox.north, cfg.bbox.east);
   const bboxRing: Ring = [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]];
+  const maskRing: Ring | null = cfg.mask ? cfg.mask.map(([lat, lon]) => project(lat, lon)) : null;
+  /** "bbox" / "mask" when p is outside the region, "" when inside. */
+  const outside = (p: Pt): "" | "bbox" | "mask" =>
+    !pointInRing(p, bboxRing) ? "bbox" : maskRing && !pointInRing(p, maskRing) ? "mask" : "";
 
   const stats: BuildStats = {
     buildings: 0, roads: 0, chunks: 0,
     areas: { park: 0, square: 0, cemetery: 0, water: 0 },
     points: { tree: 0, lamp: 0, bench: 0, crossing: 0 },
     forms: {},
-    dropped: { unresolved, outside_bbox: 0, too_small: 0, degenerate: 0 },
+    dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
     categories: Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>,
@@ -119,7 +126,9 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       stats.vertices_in += outer.length;
       if (outer.length < 3) { stats.dropped.degenerate++; return; }
       const c = centroid(outer);
-      if (!pointInRing(c, bboxRing)) { stats.dropped.outside_bbox++; return; }
+      const out = outside(c);
+      if (out === "bbox") { stats.dropped.outside_bbox++; return; }
+      if (out === "mask") { stats.dropped.outside_mask++; return; }
       if (Math.abs(signedArea(outer)) < cfg.min_footprint_area_m2) { stats.dropped.too_small++; return; }
       outer = roundRing(withWinding(simplifyRing(outer, tol), true));
       if (outer.length < 3 || Math.abs(signedArea(outer)) < cfg.min_footprint_area_m2) { stats.dropped.degenerate++; return; }
@@ -155,7 +164,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     let kept = false;
     for (const piece of splitPolylineByChunk(pts, size)) {
       const mid = piece.pts[Math.floor(piece.pts.length / 2)];
-      if (!pointInRing(mid, bboxRing)) continue;
+      if (outside(mid)) continue;
       const r2p = piece.pts.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100] as Pt);
       const doc: RoadDoc = { id: road.id, cls, w: ROAD_WIDTHS_M[cls], pts: r2p };
       if (road.tags.name) doc.name = road.tags.name;
@@ -182,6 +191,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
           const cx1 = Math.min((i + 1) * size, maxX), cz1 = Math.min((j + 1) * size, maxZ);
           const piece = roundRing(clipRingToRect(ring, cx0, cz0, cx1, cz1));
           if (piece.length < 3 || Math.abs(signedArea(piece)) < MIN_AREA_M2) continue;
+          if (maskRing && outside(centroid(piece))) continue;
           getChunk([i, j]).areas.push({ id, kind: area.kind, ring: withWinding(piece, true) });
           kept = true;
         }
@@ -194,7 +204,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
   const roadAt = roadsByNode(idx);
   for (const pt of extractPoints(idx)) {
     const p = project(pt.lat, pt.lon);
-    if (!pointInRing(p, bboxRing)) continue;
+    if (outside(p)) continue;
     const doc: PointDoc = { kind: pt.kind, p: [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100] };
     if (pt.kind === "crossing") {
       const road = roadAt.get(Number(pt.id.slice(1)));
@@ -243,7 +253,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
 export function overpassQuery(cfg: RegionConfig): string {
   const { south, west, north, east } = cfg.bbox;
   const bb = `(${south},${west},${north},${east})`;
-  return `[out:json][timeout:180];(` +
+  return `[out:json][timeout:600];(` +
     `way["building"]${bb};relation["building"]["type"="multipolygon"]${bb};way["highway"]${bb};` +
     `way["leisure"~"^(park|garden|playground|pitch)$"]${bb};relation["leisure"~"^(park|garden)$"]${bb};` +
     `way["landuse"~"^(grass|recreation_ground|village_green|forest|meadow|cemetery)$"]${bb};` +

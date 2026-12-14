@@ -116,3 +116,13 @@ test("point features: trees, benches, lamps and crossings on vehicle roads only"
   assert.equal(manifest.stats.points.crossing, 1, "the crossing on no road is dropped");
   assert.equal(pts.find((p) => p.kind === "tree")!.a, undefined);
 });
+
+test("region mask drops features outside the outline", () => {
+  const masked: RegionConfig = { ...cfg, mask: [[41.003, 28.966], [41.013, 28.966], [41.013, 28.980], [41.003, 28.980]] };
+  const { manifest, chunks } = buildRegion(mini, masked, "mini.osm.json");
+  const ids = all(chunks).map((b) => b.id).sort();
+  assert.deepEqual(ids, ["r301", "w101", "w106"], "w102 (x ≈ 267 m, lon ≈ 28.9816) is east of the mask");
+  assert.equal(manifest.stats.dropped.outside_mask, 1);
+  assert.equal(manifest.stats.dropped.outside_bbox, 1);
+  for (const c of chunks.values()) for (const p of c.points) assert.ok(p.p[0] < 135, "points east of the mask are dropped");
+});
