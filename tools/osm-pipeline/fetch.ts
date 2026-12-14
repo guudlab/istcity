@@ -23,15 +23,22 @@ const endpoints = arg("endpoint") ? [arg("endpoint")!] : [
   "https://overpass.private.coffee/api/interpreter",
 ];
 const query = overpassQuery(cfg);
-/** Overpass servers are often busy for a minute (HTTP 502/504, or an XML error page):
- *  try every endpoint, then wait and go round again. */
-const ROUNDS = 3;
-const WAIT_S = [0, 45, 120];
+/** Overpass servers are often busy for minutes (HTTP 429/502/504, or an XHTML error page):
+ *  try every endpoint, then back off exponentially and go round again (~20 min in all). */
+const WAIT_S = [0, 60, 120, 240, 420];
+const ROUNDS = WAIT_S.length;
+
+/** Overpass error pages are XHTML; keep only the readable text of their <p> elements. */
+function errorText(page: string): string {
+  const paras = [...page.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+  const text = (paras.length ? paras.join(" | ") : page).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return text.slice(0, 600);
+}
 
 let body: string | null = null;
 for (let round = 0; round < ROUNDS && !body; round++) {
   if (WAIT_S[round] > 0) {
-    console.log(`all endpoints busy; waiting ${WAIT_S[round]} s (round ${round + 1} of ${ROUNDS})`);
+    console.log(`all endpoints failed; waiting ${WAIT_S[round]} s (round ${round + 1} of ${ROUNDS})`);
     await new Promise((r) => setTimeout(r, WAIT_S[round] * 1000));
   }
   for (const url of endpoints) {
@@ -43,10 +50,10 @@ for (let round = 0; round < ROUNDS && !body; round++) {
         body: new URLSearchParams({ data: query }),
       });
       const text = await res.text();
-      if (!res.ok) { console.error(`  HTTP ${res.status}: ${text.slice(0, 200).replace(/\s+/g, " ")}`); continue; }
+      if (!res.ok) { console.error(`  HTTP ${res.status}: ${errorText(text)}`); continue; }
       try { JSON.parse(text); } catch {
         // Overpass reports overload and timeouts as an XML/HTML page with HTTP 200.
-        console.error(`  not JSON: ${text.slice(0, 300).replace(/\s+/g, " ")}`);
+        console.error(`  not JSON: ${errorText(text)}`);
         continue;
       }
       body = text;
