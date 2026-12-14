@@ -438,7 +438,7 @@ Two kinds of tables, kept apart for ODbL (§10 R7): **map data** (derived from O
 | `game.curation_overrides` | game | `building_id` or `property_id`, `force` (`for_sale` / `not_for_sale` / `landmark`), `note` — from a committed CSV (§14.6) |
 | `game.players` | game | `user_id` (= Supabase `auth.users.id`), `created_at`, `last_seen_at`, `display_name` (null in Phase 3) |
 
-Phase 4 adds `game.ownership`, wallets and the ledger; the shape above leaves room (`property_id` is the only key they reference). Migrations are plain SQL in `server/supabase/migrations/`, applied with the Supabase CLI; CI applies them to a throwaway PostGIS and runs the tests against it.
+**As built (3.2):** buildings link to mahalleler by `mahalle_key` (the pipeline's normalised name, stable across snapshots), zones list `mahalle_keys`; the API role is `icitylive_api` (no login), entered per request with `set local role` inside a transaction, so it works through the transaction pooler. Phase 4 adds `game.ownership`, wallets and the ledger; the shape above leaves room (`property_id` is the only key they reference). Migrations are plain SQL in `server/supabase/migrations/`, applied with the Supabase CLI; CI applies them to a throwaway PostGIS and runs the tests against it.
 
 ### 14.4 Import (OSM snapshot → PostGIS)
 - **Pipeline export (zero deps):** `node build.ts --region <id> --export-buildings` also writes `tools/osm-pipeline/out/<id>.buildings.ndjson.gz` (gitignored): one line per building with WGS84 rings, the same `building_id`, category, use, frontage, landmark distance, height, eligible flag, mahalle name and chunk index, plus a header line (region, snapshot timestamp, pipeline version). Lat/lon, not chunk-local metres, so PostGIS gets real geometry. Same code path as the chunks, so the ids and facts match the client exactly.
@@ -494,7 +494,7 @@ GET /v1/properties/{property_id}                → PropertyInfo
 ### 14.10 What Kaan creates (credentials stay out of the public repo)
 1. A **Supabase** account and one project (region Frankfurt, free plan), name e.g. `icitylive`. Note the database password.
 2. In the project: Authentication → **enable anonymous sign-ins** and email (OTP code); Project Settings → JWT → **switch to asymmetric signing keys** (new projects may already use them).
-3. GitHub repo **secrets** (Settings → Secrets → Actions): `SUPABASE_ACCESS_TOKEN` (personal access token, for the CLI), `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`.
+3. GitHub repo **secrets** (Settings → Secrets → Actions): `SUPABASE_ACCESS_TOKEN` (personal access token, for the CLI), `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL` (session pooler connection string with the password, for the import).
 4. GitHub repo **variables**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (public by design).
 5. Approve the `postgres` npm dependency (server only) and the official Supabase CLI in workflows.
 Everything up to step 3.6 is built and tested against a local/CI PostGIS without these; they are needed from step 3.7 (deploy).

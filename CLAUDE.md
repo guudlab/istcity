@@ -41,6 +41,8 @@ node build.ts --region historical_peninsula_poc   # commit client/data/map outpu
 # server (run inside server/)
 node --test "test/**/*.test.ts"
 SUPABASE_URL=https://<ref>.supabase.co node dev.ts   # local API on :8787
+# DB tests need a PostGIS: docker run -d -e POSTGRES_PASSWORD=pw -p 55432:5432 postgis/postgis:17-3.5
+TEST_DATABASE_URL=postgres://postgres:pw@localhost:55432/postgres node --test "test/**/*.test.ts"
 # client tests (headless; config in client/.gutconfig.json)
 GODOT=/path/to/godot scripts/test-client.sh                 # Linux/macOS/CI
 $env:GODOT="...\Godot_v4.8-stable_win64_console.exe"; .\scripts\test-client.ps1   # Windows

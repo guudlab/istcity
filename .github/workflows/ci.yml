@@ -34,25 +34,38 @@ jobs:
           git diff --exit-code -- ../../client/data/map || (echo "client/data/map is stale: run node build.ts and commit" && exit 1)
 
   server-tests:
-    name: Server tests (node:test + Deno check)
+    name: Server tests (node:test + PostGIS + Deno check)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgis:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Unit tests (Node)
+      - name: Install (postgres driver only)
+        working-directory: server
+        run: npm ci --ignore-scripts
+      - name: Unit and integration tests (Node, real PostGIS)
         working-directory: server
         run: node --test "test/**/*.test.ts"
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check the Edge Function entry and run the tests on Deno
+      - name: Type-check the Edge Function and run the unit tests on Deno
         working-directory: server
         run: |
-          deno check supabase/functions/api/index.ts src/*.ts src/*/*.ts
-          deno test --allow-env --node-modules-dir=none test/
+          deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts src/*.ts src/*/*.ts
+          deno test --config supabase/functions/api/deno.json --allow-env --allow-read --node-modules-dir=none test/*.test.ts
 
   client-tests:
     name: Godot client tests (GUT, headless)

@@ -3,9 +3,14 @@
   "private": true,
   "description": "iCityLive read-only game API (architecture §14). Web-standard handlers; runs on Node 24 (tests, local dev) and Deno (Supabase Edge Functions).",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "dev": "node dev.ts"
+  },
+  "dependencies": {
+    "postgres": "4.3.0"
   }
 }
