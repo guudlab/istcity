@@ -2,11 +2,17 @@ class_name ForSaleMarkers
 extends Node3D
 ## Yellow outline around buildings the server lists as for sale, and a "Satılık" tag
 ## over the few nearest the screen centre when zoomed in (ROADMAP 3.10, Kaan's design
-## 14 Dec 2026). Driven by the chunk overlay from the API, never by the chunk files:
-## map data is not game state. One unshaded mesh per resident chunk that has for-sale
-## buildings (one extra draw call there). Offline or not configured: nothing is drawn.
+## 14 Dec 2026). Phase 4 (§15.7): the player's own buildings get a green outline and
+## other players' a slate one. Driven by the chunk overlay from the API, never by the
+## chunk files: map data is not game state. One unshaded mesh per resident chunk with
+## markers, one surface (draw call) per colour present. Offline or not configured:
+## nothing is drawn.
 
 const COLOR := Color(1.0, 0.80, 0.16)
+## Outline of the player's own buildings.
+const MINE_COLOR := Color(0.16, 0.78, 0.45)
+## Outline of buildings other players own.
+const OTHERS_COLOR := Color(0.45, 0.52, 0.68)
 ## Width of the outline ribbons, metres.
 const LINE_W: float = 1.6
 ## Tags are shown only when the view is narrower than this, metres.
@@ -120,16 +126,23 @@ func _pick(cam: Camera3D, vp: Vector2) -> void:
 				return
 
 
+## Rebuilds the markers of chunk [param coord] from a fresh overlay (after a purchase).
+func refresh_chunk(coord: Vector2i) -> void:
+	_on_chunk_unloaded(coord)
+	await _on_chunk_loaded(coord)
+
+
 func _on_chunk_loaded(coord: Vector2i) -> void:
 	if map_manager == null or lookup == null:
 		return
-	var ids: Variant = await lookup.for_sale_ids(map_manager.region_id, coord)
-	if ids == null or (ids as Dictionary).is_empty():
+	var sets: Variant = await lookup.marker_sets(map_manager.region_id, coord)
+	if sets == null:
 		return
+	var ids: Dictionary = (sets as Dictionary)["for_sale"]
 	var records: Variant = map_manager.chunk_records(coord)  # may have unloaded meanwhile
 	if records == null or _meshes.has(coord):
 		return
-	var mesh := build_mesh(records as Array[BuildingRecord], ids as Dictionary)
+	var mesh := build_marker_mesh(records as Array[BuildingRecord], sets as Dictionary)
 	if mesh == null:
 		return
 	var mi := MeshInstance3D.new()
@@ -168,10 +181,36 @@ static func tag_anchors(records: Array[BuildingRecord], ids: Dictionary) -> Pack
 	return out
 
 
+## One mesh with a surface per non-empty set of [param sets] ("for_sale" yellow,
+## "mine" green, "others" slate); null when every set is empty.
+static func build_marker_mesh(records: Array[BuildingRecord], sets: Dictionary) -> ArrayMesh:
+	var am: ArrayMesh = null
+	for key: String in ["for_sale", "mine", "others"]:
+		var ids: Dictionary = sets.get(key, {})
+		if ids.is_empty():
+			continue
+		var verts := outline_vertices(records, ids)
+		if verts.is_empty():
+			continue
+		if am == null:
+			am = ArrayMesh.new()
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		am.surface_set_material(am.get_surface_count() - 1, _material_for(key))
+	return am
+
+
 ## Yellow ribbons along the ground ring, the wall-top ring and every corner of each
 ## building in [param records] whose id is in [param ids]; null when none.
 ## Pure apart from resource creation.
 static func build_mesh(records: Array[BuildingRecord], ids: Dictionary) -> ArrayMesh:
+	return build_marker_mesh(records, {"for_sale": ids})
+
+
+## Outline triangles for the buildings of [param records] whose id is in [param ids].
+static func outline_vertices(records: Array[BuildingRecord], ids: Dictionary) -> PackedVector3Array:
 	var verts := PackedVector3Array()
 	for rec in records:
 		if not ids.has(rec.id) or rec.outer.size() < 3:
@@ -185,15 +224,7 @@ static func build_mesh(records: Array[BuildingRecord], ids: Dictionary) -> Array
 			_flat_ribbon(verts, a, b, 0.12)
 			_flat_ribbon(verts, a, b, top)
 			_corner(verts, a, 0.0, top)
-	if verts.is_empty():
-		return null
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	am.surface_set_material(0, _material())
-	return am
+	return verts
 
 
 ## Horizontal strip of width LINE_W centred on edge a-b at height y.
@@ -254,13 +285,20 @@ static func _make_tag() -> Control:
 	return box
 
 
-static var _mat: StandardMaterial3D
+static var _mats: Dictionary = {}
 
 
 static func _material() -> StandardMaterial3D:
-	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_mat.albedo_color = COLOR
-		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _mat
+	return _material_for("for_sale")
+
+
+## Shared unshaded material per marker set.
+static func _material_for(key: String) -> StandardMaterial3D:
+	var m: StandardMaterial3D = _mats.get(key)
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = MINE_COLOR if key == "mine" else (OTHERS_COLOR if key == "others" else COLOR)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	return m

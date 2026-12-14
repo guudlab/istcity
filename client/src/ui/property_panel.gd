@@ -20,6 +20,9 @@ const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değ
 ## Moved above the sheet while it is open so the OSM credit stays visible.
 @export var attribution: Control
 
+## Emitted after the server confirmed a purchase of [param p].
+signal bought(p: PropertyInfo)
+
 ## Set by main.gd when a server is configured (Phase 4); null keeps buying disabled.
 var purchases: PurchaseService
 var wallet: WalletService
@@ -129,6 +132,7 @@ func _on_buy() -> void:
 				wallet.apply_balance(int(r.get("balance", 0)))
 			if lookup != null:
 				lookup.forget(p)
+			bought.emit(p)
 		"price_changed":
 			p.price = int(r.get("price", p.price))
 		"already_owned":

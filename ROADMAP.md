@@ -330,6 +330,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.7 "Mülklerim" and owned markers
 - Owned-properties sheet with income and "Odakla"; map markers for mine vs others' next to the for-sale tint.
 - **Tests:** list mapping, marker sets update after a purchase.
+- **As built:** `BackendPropertyLookup.marker_sets` / `sets_of` split each chunk overlay into for-sale, mine and others; `ForSaleMarkers.build_marker_mesh` draws one surface per colour present (yellow for sale, green mine, slate others; still one mesh per chunk), `refresh_chunk` after the panel's `bought` signal. `OwnedPropertiesSheet` ("Mülklerim", first entry of the top bar's settings card): server list with hourly and piled-up income, "Odakla" flies to the building (or its chunk when not loaded) through `EventBus.camera_focus_requested`. 4 GUT tests; client suite 203/203.
 
 ### 4.8 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 4, ledger check script for admins, iPhone test from `ios-latest` (buy, close the app, come back, Topla).

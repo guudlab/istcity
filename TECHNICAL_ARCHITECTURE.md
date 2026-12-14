@@ -597,6 +597,7 @@ POST /v1/me/collect                         body {idempotency_key} → 200 {coll
 - **"Mülklerim"** sheet: list of owned buildings with income and "Odakla".
 - **Map:** owned buildings get their own marker colour next to the for-sale tint (§14, PR 45): mine and others' differ.
 - Offline or not configured: everything economic is hidden or disabled with "sunucuya bağlı değil"; no cached balance is ever presented as current.
+- **As built (4.5–4.7):** `WalletState`/`WalletService` (`src/economy/`), the Akçe pill and "Topla" button live in the top bar from PR 50; buying is a two-tap confirm in the panel ("Satın al" → "Onayla") through `PurchaseService`; "Mülklerim" is an entry of the top bar's settings card; owned outlines are green (mine) and slate (others) next to the yellow for-sale outline.
 
 ### 15.8 Testing
 - **Pure (node:test):** price and income formulas (examples above, clamps, rounding), collect maths at the cap, config validation.
