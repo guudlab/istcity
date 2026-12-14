@@ -37,6 +37,9 @@ docs/                Additional design notes
    ```
 The map data pipeline (`tools/osm-pipeline`) arrives in Phase 1 step 1.1.
 
+## iPhone builds
+Every PR and every push to `main` builds an unsigned `.ipa` on GitHub Actions. Download it from the **ios-latest** release (or the PR's build artifacts) and install with Sideloadly. See [docs/IOS_BUILDS.md](docs/IOS_BUILDS.md).
+
 ## Third-party code
 - [GUT 9.7.1](https://github.com/bitwes/Gut) (MIT), vendored in `client/addons/gut`, dev/test only.
 
