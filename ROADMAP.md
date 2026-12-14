@@ -75,6 +75,7 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Pulled forward (Kaan's request):** unsigned iOS `.ipa` built by GitHub Actions on every PR and on `main` (rolling `ios-latest` pre-release), installed via sideloading. See `docs/IOS_BUILDS.md`.
 - Android export preset, debug keystore, install on Kaan's phone(s).
 - Measure FPS, draw calls, memory, chunk-load hitches; tune touch thresholds; decide Mobile vs Compatibility renderer.
+- **In progress:** a "Perf testi" button (top right) flies a fixed 30 s camera tour and shows FPS, 1% low, slowest frame, draw calls, on-screen triangles, resident chunks, chunk build/attach times and peak memory against §11, with "Kopyala" to paste the result into chat. Buildings and roads now share one mesh surface per chunk (draw calls 162 → 86 at full zoom-out). Waiting for Kaan's iPhone numbers. Container baseline in `docs/RENDERING_NOTES.md`.
 - **Checkpoint: perf table vs budgets in TECHNICAL_ARCHITECTURE §11.** iOS builds come from the macOS GitHub runner; signed TestFlight builds need a paid Apple Developer account.
 
 ### 1.9 Wrap-up

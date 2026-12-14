@@ -188,10 +188,12 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 | `MapDerivedPropertySource` | Phase 1 read-only source: OSM-derived facts only (id, category, footprint area, height, levels, name/address). Ownership fields are **"unavailable — no backend"**, not invented. | map manager | fabricate owners or prices |
 | `PropertyService` | façade the UI uses; caches; later swaps source to backend | `PropertySource` | — |
 | `PropertyPanel` | shows `PropertyInfo`; "Focus" button calls camera `focus_on`; close on deselect | service, EventBus | compute game values |
+| `PerfStats` / `CameraTour` | pure: frame-time aggregation and §11 budget rows; scripted 30 s camera path | — | — |
+| `PerfBenchmark` / `PerfTestUI` | "Perf testi" button: runs the tour, shows the result card, copies the report | camera, map manager | — |
 | `MapInputBlockers` | tells map input whether a press started on a visible UI panel (touch events are not consumed by Controls) | — | — |
 
 ### 6.4 Rendering strategy (mobile-first)
-- **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: ≤ 2 draw calls per chunk (+ roads), so ~9–25 resident chunks stay well under 100 draw calls.
+- **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: 1 draw call per chunk (buildings and roads share one surface since step 1.8; +1 in the shadow pass), so ~9–25 resident chunks stay well under 100 draw calls.
 - Roofs flat in Phase 1. Facade detail comes from a texture atlas in Phase 2, not geometry.
 - Collision: one `ConcavePolygonShape3D` per chunk (walls + roofs). Selection maps the hit point to a building via the spatial index, so we do not depend on physics face indices.
 - LOD (Phase 2): per-chunk `visibility_range` with a low-detail merged mesh (simplified footprints, no holes) for far chunks; Phase 1 keeps the camera zoom range tight instead.

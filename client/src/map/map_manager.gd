@@ -22,9 +22,13 @@ var streamer := ChunkStreamer.new()
 
 var _resident: Dictionary = {}  # Vector2i -> MapChunk
 var _pending: Dictionary = {}  # Vector2i -> task id
-var _ready_queue: Array = []  # [ChunkContent, MeshData], guarded by _mutex
+var _ready_queue: Array = []  # [ChunkContent, MeshData, build_ms], guarded by _mutex
 var _mutex := Mutex.new()
 var _roof_failures: int = 0
+## Slowest worker-side chunk load+build and main-thread attach since the last
+## [method reset_timing_stats], in milliseconds (budgets: §11).
+var max_build_ms: float = 0.0
+var max_attach_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -93,6 +97,12 @@ func building_by_id(id: String) -> BuildingRecord:
 	return null
 
 
+## Clears [member max_build_ms] and [member max_attach_ms].
+func reset_timing_stats() -> void:
+	max_build_ms = 0.0
+	max_attach_ms = 0.0
+
+
 func resident_count() -> int:
 	return _resident.size()
 
@@ -134,13 +144,14 @@ func load_all_blocking() -> void:
 
 
 func _load_job(c: Vector2i) -> void:
+	var t0: int = Time.get_ticks_usec()
 	var content: ChunkSource.ChunkContent = source.load_chunk(c)
 	if content == null:
 		content = ChunkSource.ChunkContent.new()
 		content.coord = c
 	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads)
 	_mutex.lock()
-	_ready_queue.append([content, md])
+	_ready_queue.append([content, md, (Time.get_ticks_usec() - t0) / 1000.0])
 	_mutex.unlock()
 
 
@@ -154,6 +165,8 @@ func _attach_ready(limit: int = -1) -> void:
 			return
 		var content: ChunkSource.ChunkContent = item[0]
 		var md: BuildingMeshBuilder.MeshData = item[1]
+		max_build_ms = maxf(max_build_ms, item[2])
+		var t0: int = Time.get_ticks_usec()
 		if _pending.has(content.coord):
 			WorkerThreadPool.wait_for_task_completion(_pending[content.coord])
 			_pending.erase(content.coord)
@@ -162,6 +175,7 @@ func _attach_ready(limit: int = -1) -> void:
 		_roof_failures += md.roof_failures
 		add_child(chunk)
 		_resident[content.coord] = chunk
+		max_attach_ms = maxf(max_attach_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 		EventBus.chunk_loaded.emit(content.coord)
 		n -= 1
 
