@@ -134,7 +134,7 @@ client/
   tests/unit/    test_*.gd
   tests/integration/ test_*.gd
 ```
-UI panels build their controls in code (no separate `.tscn` per panel) so they are testable without the editor.
+UI panels build their controls in code (no separate `.tscn` per panel) so they are testable without the editor. UI font (Kaan, 14 Dec 2026): **Nunito** (SIL OFL, `client/assets/fonts/`), weight 800 as the project default (`gui/theme/custom_font` → `ui_font.tres`), 900 for panel titles, values and buttons.
 
 ### 6.2 Scene hierarchy (`scenes/main.tscn`, as built)
 ```
