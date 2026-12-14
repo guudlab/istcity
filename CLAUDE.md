@@ -24,6 +24,8 @@ Read `TECHNICAL_ARCHITECTURE.md`, `ROADMAP.md` and `GDD.md` before changing code
 ## Layout
 ```
 client/            Godot project (src/, scenes/, data/, tests/, addons/gut)
+scripts/           test runners (test-client.sh / .ps1)
+.github/workflows/ CI: headless GUT on every push and PR
 tools/osm-pipeline TypeScript OSM → chunk pipeline (node:test)
 docs/              extra design notes
 ```
@@ -33,10 +35,13 @@ docs/              extra design notes
 # pipeline
 node --test tools/osm-pipeline/
 node tools/osm-pipeline/build.ts --region historical_peninsula_poc
-# client tests (headless)
-godot --headless --path client -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+# client tests (headless; config in client/.gutconfig.json)
+GODOT=/path/to/godot scripts/test-client.sh                 # Linux/macOS/CI
+$env:GODOT="...\Godot_v4.8-stable_win64_console.exe"; .\scripts\test-client.ps1   # Windows
+scripts/test-client.sh -gselect=test_app_config            # run one test script
 ```
-(Exact commands are finalised in step 1.0.)
+- Commit the `*.uid` files Godot generates next to scripts; never commit `client/.godot/`.
+- `project.godot` is rewritten by the editor; edit settings in the editor or via a headless script, not by hand where avoidable.
 
 ## Testing
 - Every new pure function gets unit tests. Integration tests for loading, streaming and selection.

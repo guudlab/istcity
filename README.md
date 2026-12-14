@@ -2,7 +2,7 @@
 
 A mobile-first online city simulation on the real map of Istanbul, built with Godot 4 and GDScript.
 
-> **Status:** planning. Phase 1 (technical proof of concept) is designed but not implemented yet. See `ROADMAP.md`.
+> **Status:** Phase 1 (technical proof of concept) in progress. Step 1.0, the project skeleton, is done. See `ROADMAP.md`.
 
 ## Documents
 | File | What it is |
@@ -25,11 +25,20 @@ docs/                Additional design notes
 - Android SDK / a test phone for device builds
 - iOS builds need macOS + Xcode (not available yet)
 
-## Getting started (after Phase 1 step 1.0)
-```
-node tools/osm-pipeline/build.ts --region historical_peninsula_poc
-godot --path client          # open in editor, run scenes/main.tscn
-```
+## Getting started
+1. Install Godot **4.8** (standard build) from https://godotengine.org/download.
+2. Open `client/project.godot` in the editor and press Play (F5).
+3. Run the tests headless:
+   ```
+   # Windows (PowerShell)
+   $env:GODOT="C:\path\to\Godot_v4.8-stable_win64_console.exe"; .\scripts\test-client.ps1
+   # Linux / macOS
+   GODOT=/path/to/godot scripts/test-client.sh
+   ```
+The map data pipeline (`tools/osm-pipeline`) arrives in Phase 1 step 1.1.
+
+## Third-party code
+- [GUT 9.7.1](https://github.com/bitwes/Gut) (MIT), vendored in `client/addons/gut`, dev/test only.
 
 ## Data and licence
 Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). Attribution is shown in-game.
