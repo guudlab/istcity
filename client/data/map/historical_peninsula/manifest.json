@@ -4849,6 +4849,12 @@
       "north": 41.055,
       "east": 29.03
     },
+    "bounds_m": {
+      "min_x": -6998.06,
+      "min_z": -5203.93,
+      "max_x": 4329.73,
+      "max_z": 3135.7
+    },
     "source": {
       "osm_base": "2026-12-14T12:35:49Z",
       "snapshot": "historical_peninsula.context.osm.json.gz"

@@ -19,4 +19,5 @@ func _ready() -> void:
 func _on_region_loaded(manifest: Dictionary) -> void:
 	var bounds: Rect2 = map_manager.bounds_xz()
 	camera_rig.set_bounds(bounds)
+	camera_rig.set_view_bounds(map_manager.view_bounds_xz())
 	RegionGround.apply(ground.mesh.surface_get_material(0) as ShaderMaterial, bounds, RegionGround.mask_from(manifest))

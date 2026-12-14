@@ -94,3 +94,45 @@ func test_two_finger_gestures() -> void:
 	assert_eq(tilt.pan, Vector2.ZERO)
 	var drag: TouchGesture = TouchGesture.from_points(Vector2(300, 600), Vector2(400, 600), Vector2(330, 600), Vector2(430, 600))
 	assert_eq(drag.pan, Vector2(30, 0))
+
+
+func _bounded(zoom: float) -> CameraState:
+	var s := CameraState.new()
+	s.aspect = 2868.0 / 1320.0
+	s.zoom_m = zoom
+	s.view_bounds = Rect2(-7000, -5200, 11330, 8340)  # peninsula context, §13.11
+	return s
+
+
+func test_view_never_leaves_view_bounds() -> void:
+	var s := _bounded(800.0)
+	for target: Vector2 in [Vector2(-50000, 0), Vector2(50000, 50000), Vector2(0, -50000)]:
+		s.focus = target
+		s.clamp_to_limits()
+		var h: Vector2 = s.view_half_extents()
+		assert_true(s.view_bounds.grow(0.01).encloses(Rect2(s.focus - h, h * 2.0)), "view inside bounds at %s" % target)
+	var vp := Vector2(1320, 2868)
+	var g: Vector2 = s.screen_to_ground(Vector2.ZERO, vp)
+	assert_true(s.view_bounds.grow(0.01).has_point(g), "top-left corner shows map")
+
+
+func test_zoom_out_stops_where_the_map_fits() -> void:
+	var s := _bounded(6000.0)
+	s.clamp_to_limits()
+	assert_lt(s.zoom_m, 6000.0)
+	assert_gt(s.zoom_m, 1500.0, "still a wide overview")
+	var h: Vector2 = s.view_half_extents()
+	assert_true(h.x * 2.0 <= s.view_bounds.size.x + 0.01 and h.y * 2.0 <= s.view_bounds.size.y + 0.01)
+	var before: float = s.zoom_m
+	s.zoom_at(2.0, Vector2(660, 1434), Vector2(1320, 2868))
+	assert_almost_eq(s.zoom_m, before, 0.5, "pinch-out past the edge does nothing")
+	gut.p("max zoom in view: %.0f m" % s.zoom_m)
+
+
+func test_no_view_bounds_keeps_old_limits() -> void:
+	var s := CameraState.new()
+	s.zoom_m = 6000.0
+	s.focus = Vector2(90000, 0)
+	s.clamp_to_limits()
+	assert_eq(s.zoom_m, 6000.0)
+	assert_eq(s.focus, Vector2(90000, 0))
