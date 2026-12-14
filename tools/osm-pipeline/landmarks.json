@@ -1,0 +1,13 @@
+{
+  "_note": "Landmark overrides (TECHNICAL_ARCHITECTURE.md §13.5). Keys are OSM ids as the pipeline writes them. Sizes are rounded public figures in metres: hall = wall height of the prayer hall, dome = [radius, height of its top], half = number of half domes, minarets = [count, height]. Landmarks are not for sale (GDD §3).",
+  "w109862851": { "name": "Ayasofya", "form": "mosque", "hall": 30, "dome": [15.6, 55.6], "half": 2, "minarets": [4, 60] },
+  "r18055570": { "name": "Sultanahmet Camii", "form": "mosque", "hall": 22, "dome": [11.7, 43], "half": 4, "minarets": [6, 64] },
+  "r1564032": { "name": "Süleymaniye Camii", "form": "mosque", "hall": 24, "dome": [13.2, 53], "half": 2, "minarets": [4, 72] },
+  "r7574356": { "name": "Yeni Cami", "form": "mosque", "hall": 18, "dome": [8.7, 36], "half": 4, "minarets": [2, 60] },
+  "r12342892": { "name": "Beyazıt Camii", "form": "mosque", "hall": 18, "dome": [8.9, 44], "half": 2, "minarets": [2, 58] },
+  "r1661399": { "name": "Fatih Camii", "form": "mosque", "hall": 20, "dome": [13, 44], "half": 4, "minarets": [2, 60] },
+  "r7656706": { "name": "Şehzadebaşı Camii", "form": "mosque", "hall": 18, "dome": [9.5, 37], "half": 4, "minarets": [2, 55] },
+  "w175518494": { "name": "Rüstem Paşa Camii", "form": "mosque", "hall": 12, "dome": [7.5, 26], "half": 0, "minarets": [1, 40] },
+  "w303179753": { "name": "Küçük Ayasofya Camii", "form": "mosque", "hall": 10, "dome": [8.5, 17], "half": 0, "minarets": [1, 30] },
+  "w639302102": { "name": "Beyazıt Kulesi", "form": "", "hall": 85 }
+}

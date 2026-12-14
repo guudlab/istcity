@@ -1,6 +1,6 @@
 class_name PropLibrary
 extends RefCounted
-## Street props (trees, bushes, lamps) from the Kenney CC0 kits, flattened to plain
+## Street props (trees, bushes) from the Kenney CC0 Nature Kit, flattened to plain
 ## triangle arrays with baked vertex colours (TECHNICAL_ARCHITECTURE.md §13.6.2).
 ##
 ## Loaded once on the main thread; afterwards read-only, so chunk workers can stamp
@@ -15,10 +15,9 @@ const MODELS: Dictionary = {
 		"res://assets/props/kenney/tree_small.glb",
 	],
 	"bush": ["res://assets/props/kenney/plant_bush.glb"],
-	"lamp": ["res://assets/props/kenney/light-square.glb"],
 }
 ## Size in metres the tallest point of each kind is scaled to (kit units are arbitrary).
-const TARGET_HEIGHT: Dictionary = {"tree": 7.0, "bush": 1.2, "lamp": 5.0}
+const TARGET_HEIGHT: Dictionary = {"tree": 7.0, "bush": 1.2}
 ## Kit greens are teal and bark is pale; pull both toward the calmer map palette.
 const LEAF_TINT := Color(0.50, 0.70, 0.36)
 const LEAF_TINT_WEIGHT: float = 0.7

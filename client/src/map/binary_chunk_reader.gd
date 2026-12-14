@@ -1,10 +1,10 @@
 class_name BinaryChunkReader
 extends RefCounted
-## Decodes the binary chunk format ("ICK2", schema 3, TECHNICAL_ARCHITECTURE.md §13.2) into records.
+## Decodes the binary chunk format ("ICK2", schema 4, TECHNICAL_ARCHITECTURE.md §13.2) into records.
 ## Pure and thread-safe: no file or scene access. Writer: tools/osm-pipeline/src/binary.ts.
 
 const MAGIC: String = "ICK2"
-const SCHEMA: int = 3
+const SCHEMA: int = 4
 
 var _buf: PackedByteArray
 var _o: int = 0
@@ -56,6 +56,7 @@ func _decode(bytes: PackedByteArray) -> ChunkSource.ChunkContent:
 		b.display_name = _str(strings)
 		b.address = _str(strings)
 		b.form = _str(strings)
+		b.landmark = _str(strings)
 		var rings: int = _u8()
 		for ring_index in rings:
 			var ring: PackedVector2Array = _points(centre)

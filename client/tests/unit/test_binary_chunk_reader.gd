@@ -42,6 +42,7 @@ func test_decodes_shared_fixture() -> void:
 		assert_eq(b.display_name, str(eb.get("name", "")))
 		assert_eq(b.address, str(eb.get("addr", "")))
 		assert_eq(b.form, str(eb.get("form", "")))
+		assert_eq(b.landmark, str(eb.get("lm", "")))
 		_assert_ring(b.outer, eb["outer"], b.id + " outer")
 		var holes: Array = eb.get("holes", [])
 		assert_eq(b.holes.size(), holes.size(), b.id + " holes")

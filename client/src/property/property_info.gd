@@ -35,6 +35,9 @@ var bounds := AABB()
 var ownership_available: bool = false
 ## Where these facts came from (shown in the panel footer).
 var source_label: String = ""
+## Landmark from landmarks.json: shown as "Simge yapı · satılık değil" (GDD §3).
+## Descriptive map data; the server keeps the final say on purchasability (Phase 3).
+var landmark: bool = false
 
 
 ## Builds read-only facts from a map record. Ownership stays unavailable.
@@ -50,6 +53,7 @@ static func from_building(rec: BuildingRecord) -> PropertyInfo:
 	var r: Rect2 = PolygonUtils.bounds(rec.outer)
 	p.bounds = AABB(Vector3(r.position.x, 0.0, r.position.y), Vector3(r.size.x, rec.height, r.size.y))
 	p.source_label = AppConfig.OSM_ATTRIBUTION
+	p.landmark = rec.is_landmark()
 	return p
 
 

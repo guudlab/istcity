@@ -1,5 +1,5 @@
 {
-  "schema": 3,
+  "schema": 4,
   "chunk": [
     -1,
     2
@@ -49,7 +49,8 @@
         ]
       ],
       "name": "Küçük Ayasofya Camii",
-      "form": "mosque"
+      "form": "mosque",
+      "lm": "hall=22;dome=11.7,43;half=4;min=6,64"
     },
     {
       "id": "w101",

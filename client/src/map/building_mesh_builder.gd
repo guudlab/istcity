@@ -120,6 +120,9 @@ static func add_prism(md: MeshData, b: BuildingRecord, h: float) -> void:
 ## Special forms (domes, minarets) use the hall/wall height; the shell marks the body.
 static func top_height(b: BuildingRecord) -> float:
 	var h: float = maxf(b.height, 1.0)
+	var spec: LandmarkSpec = LandmarkSpec.parse(b.landmark)
+	if spec != null and b.form == "mosque":
+		return spec.top()
 	if b.form == "mosque":
 		return FormBuilder.mosque_hall_height(b)
 	if not b.form.is_empty():
