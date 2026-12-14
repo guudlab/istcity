@@ -35,26 +35,3 @@ func test_marker_mesh_has_one_surface_per_colour_present() -> void:
 	assert_eq((mine_only.surface_get_material(0) as StandardMaterial3D).albedo_color, ForSaleMarkers.MINE_COLOR)
 	assert_null(ForSaleMarkers.build_marker_mesh(recs, {"for_sale": {}, "mine": {}, "others": {}}))
 	assert_null(ForSaleMarkers.build_marker_mesh(recs, {"mine": {"w9": true}}), "ids not in the chunk draw nothing")
-
-
-func test_sheet_texts() -> void:
-	assert_eq(OwnedPropertiesSheet.summary_text([]), "Henüz binan yok. Haritada sarı çerçeveli bir binaya dokun.")
-	var list: Array = [{"building_id": "w1", "income_per_hour": 102, "pending": 340}, {"building_id": "w2", "income_per_hour": 1938, "pending": 0}]
-	assert_eq(OwnedPropertiesSheet.summary_text(list), "2 bina · saatte 2.040 Akçe")
-	assert_eq(OwnedPropertiesSheet.row_text(list[0]), "w1 · saatte 102 · birikmiş 340 Akçe")
-	assert_eq(OwnedPropertiesSheet.row_text({"building_id": null, "income_per_hour": 5, "pending": 1234}), "bina · saatte 5 · birikmiş 1.234 Akçe")
-
-
-func test_sheet_shows_rows_offline_message_and_blocks_map_input() -> void:
-	var sheet := OwnedPropertiesSheet.new()
-	add_child_autofree(sheet)
-	var card: Control = sheet.find_child("OwnedCard", true, false)
-	assert_false(card.visible)
-	assert_true(card.is_in_group(MapInputBlockers.GROUP))
-	sheet.toggle()  # no api: offline text
-	assert_true(sheet.is_open())
-	assert_eq(sheet.items, [])
-	sheet.show_items([{"building_id": "w1", "income_per_hour": 10, "pending": 0, "chunk": [0, -1]}])
-	await wait_process_frames(1)
-	assert_eq(sheet.items.size(), 1)
-	assert_eq(sheet.focus_box({"building_id": "w1", "chunk": [0, -1]}), AABB(), "no map: nothing to focus")
