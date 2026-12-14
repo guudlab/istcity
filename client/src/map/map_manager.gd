@@ -88,6 +88,19 @@ func building_at(world_pos: Vector3) -> BuildingRecord:
 	return null
 
 
+## First building hit by the world-space ray [param origin] + t·[param dir] among
+## resident chunks (analytic prism test, §13.3), or null.
+func raycast_building(origin: Vector3, dir: Vector3) -> BuildingRecord:
+	var best: float = INF
+	var best_rec: BuildingRecord = null
+	for chunk: MapChunk in _resident.values():
+		var hit: Dictionary = chunk.spatial_index.raycast(origin, dir)
+		if not hit.is_empty() and float(hit["t"]) < best:
+			best = hit["t"]
+			best_rec = hit["record"]
+	return best_rec
+
+
 ## Building with map id [param id] among resident chunks, or null.
 func building_by_id(id: String) -> BuildingRecord:
 	for chunk: MapChunk in _resident.values():

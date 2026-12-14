@@ -124,6 +124,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - `RayPrismPicker` in the spatial index; remove `ConcavePolygonShape3D` per chunk.
 - **Tests:** ray vs prism cases (edges, holes, tall building in front of a short one); integration tap → same `building_id` as before.
 - **Done when:** chunk attach ≤ 2 ms in the container measurement.
+- **As built:** `RayPrismPicker`, `GridWalk`, `BuildingSpatialIndex.raycast`, `MapManager.raycast_building`; `MapChunk` has no collision; `SelectionService` uses no physics. 9 new GUT tests; selection integration tests pass unchanged. Max chunk attach 4.3–6.6 ms → 1.4–2.1 ms (container); one pick ≈ 0.065 ms.
 
 ### 2.3 Stylised buildings (§13.6.1)
 - Pastel facade palette per building (id hash, by category), roof shapes from the footprint (gable/hip on near-rectangular small buildings, flat with parapet otherwise), cornice and ground-floor band, window/door pattern in the facade shader, shop awnings on retail ground floors, rooftop details (chimneys, AC boxes, water tanks, solar panels) as instanced meshes.

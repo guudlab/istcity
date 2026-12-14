@@ -146,9 +146,7 @@ Main (Node3D)                         main.gd: composition root, wires services
 │   ├── Ground (MeshInstance3D)       6 km plane, ground_grid shader (50 m / 250 m lines)
 │   ├── MapManager (Node3D)           map_manager.gd
 │   │   └── Chunk_<i>_<j> (Node3D)    map_chunk.gd, created/freed at runtime
-│   │       ├── Mesh (MeshInstance3D)        ONE surface: buildings + roads
-│   │       └── Collision (StaticBody3D, layer "map_buildings")
-│   │           └── CollisionShape3D         ConcavePolygonShape3D of the buildings
+│   │       └── Mesh (MeshInstance3D)        ONE surface: buildings + roads (no collision since step 2.2)
 │   └── SelectionHighlight (MeshInstance3D)  translucent gold shell
 ├── CameraRig (Node3D)                camera_controller.gd
 │   └── Yaw (Node3D)
@@ -157,7 +155,7 @@ Main (Node3D)                         main.gd: composition root, wires services
 ├── Input (Node)
 │   ├── DesktopCameraInput (Node)     mouse + keyboard → camera intents
 │   ├── TouchCameraInput (Node)       multi-touch → camera intents
-│   └── SelectionService (Node)       tap/click → raycast → building_id
+│   └── SelectionService (Node)       tap/click → analytic ray pick → building_id
 ├── PropertyService (Node)            selection → PropertyInfo (map-derived source)
 ├── PerfBenchmark (Node)              30 s camera tour + stats (step 1.8)
 └── UI (CanvasLayer)
@@ -179,16 +177,16 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 | `ChunkCoord` | chunk key math, neighbours, metres → chunk | — | load anything |
 | `ChunkSource` (abstract) / `FileChunkSource` | return parsed `BuildingRecord` lists for a chunk key; off main thread | file system | create nodes |
 | `BuildingRecord` | typed value object (id, category, height, rings, tags) | — | hold game state |
-| `BuildingMeshBuilder` | footprints → one merged `ArrayMesh` (walls + roof caps, normals, UVs, per-vertex category colour) and collision faces | `Geometry2D.triangulate_polygon` | touch the scene tree (pure, testable) |
+| `BuildingMeshBuilder` | footprints → one merged `ArrayMesh` (walls + roof caps, normals, UVs, per-vertex category colour) | `Geometry2D.triangulate_polygon` | touch the scene tree (pure, testable) |
 | `BuildingSpatialIndex` | per-chunk uniform grid; `building_at(x, z)` via point-in-polygon | `PolygonUtils` | render |
-| `MapChunk` | owns the chunk's mesh, collision and spatial index; frees cleanly | builder, index | load data itself |
+| `MapChunk` | owns the chunk's mesh and spatial index; frees cleanly | builder, index | load data itself |
 | `ChunkStreamer` | which chunks should be resident given camera focus + zoom; load radius / unload radius with hysteresis; frame budget for mesh uploads | `ChunkCoord` | build meshes |
 | `MapManager` | orchestrates source → background build (`WorkerThreadPool`) → `MapChunk` attach; answers `building_at(world_pos)`; emits `chunk_loaded/unloaded` | streamer, source, builder | know about UI or ownership |
 | `CameraState` | pure data: focus (x,z), yaw, pitch, distance; clamping to bounds | — | read input |
 | `CameraController` | applies intents to a target `CameraState`, damps current → target frame-rate-independently, positions rig, `focus_on(aabb)` | `CameraState` | read raw input events |
 | `DesktopCameraInput` | RMB/MMB drag pan, wheel zoom to cursor, Q/E rotate, R/F tilt, WASD pan → intents | controller | select buildings |
 | `TouchCameraInput` | 1-finger pan, pinch zoom, 2-finger twist rotate, 2-finger vertical drag tilt; tap/drag disambiguation | controller | select buildings |
-| `SelectionService` | on a confirmed tap/click: ray from camera → physics hit on `map_buildings` layer → nudge along −normal → `MapManager.building_at()` → emit `building_selected(id)` / `selection_cleared` | camera, map manager | read ownership |
+| `SelectionService` | on a confirmed tap/click: ray from camera → `MapManager.raycast_building()` (analytic prism test per resident chunk, §13.3) → emit `building_selected(id)` / `selection_cleared` | camera, map manager | read ownership |
 | `SelectionHighlight` | builds highlight mesh for the selected footprint | builder | — |
 | `TapClassifier` | pure tap-vs-drag rule (travel, duration, extra finger) used by `SelectionService` | — | — |
 | `PropertySource` (abstract) | `get_property(building_id) -> PropertyInfo` (async-shaped) | — | — |
@@ -202,7 +200,7 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 ### 6.4 Rendering strategy (mobile-first)
 - **One merged mesh per chunk** for all buildings, one shared material using **vertex colours** for category tint and a simple triplanar/UV-based facade pattern later. Target: 1 draw call per chunk (buildings and roads share one surface since step 1.8; +1 in the shadow pass), so ~9–25 resident chunks stay well under 100 draw calls.
 - Roofs flat in Phase 1. Facade detail comes from a texture atlas in Phase 2, not geometry.
-- Collision: one `ConcavePolygonShape3D` per chunk (walls + roofs). Selection maps the hit point to a building via the spatial index, so we do not depend on physics face indices.
+- Collision: none since step 2.2. Selection intersects the camera ray with the building prisms analytically (`RayPrismPicker` via `BuildingSpatialIndex.raycast`, §13.3). Phase 1 used one `ConcavePolygonShape3D` per chunk.
 - LOD (Phase 2): per-chunk `visibility_range` with a low-detail merged mesh (simplified footprints, no holes) for far chunks; Phase 1 keeps the camera zoom range tight instead.
 - Shadows: one directional cascade, low resolution on low tier; off on the lowest tier.
 - Mesh building runs on `WorkerThreadPool`; only the final `MeshInstance3D`/shape attachment happens on the main thread, capped at **one chunk attach per frame**.
@@ -282,7 +280,7 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 - **Far LOD** is the main open budget item: full zoom-out keeps all 42 PoC chunks resident (PoC budget raised to 45). Phase 2 adds a per-chunk low-detail mesh (simplified footprints, no holes, no roads) with `visibility_range`, and a streaming radius that follows zoom, then returns to ≤ 25 full-detail chunks.
 - **Binary chunks.** JSON chunks total 622 KiB for 3,133 buildings; the whole peninsula will be ~10×. Move to a compact binary (quantised int16 coordinates per chunk) before scaling.
 - **Height data.** 96 % of heights are category defaults with jitter and 91 % of categories are "other". Phase 2 needs better sources (Istanbul municipal open data or manual landmark overrides) before facades and prices depend on them.
-- **Collision cost.** Chunk attach (mesh + `ConcavePolygonShape3D`) measured 4 ms in the container, over the 2 ms budget. If the iPhone agrees, build the shape on the worker thread or split attach across two frames.
+- **Collision cost.** Chunk attach (mesh + `ConcavePolygonShape3D`) measured 4 ms in the container, over the 2 ms budget. Solved in step 2.2 by removing collision shapes (§13.3).
 - **Property scope** (GDD §3, 14 Dec 2026): one building = one property, only residential/retail/office purchasable, landmarks give area bonuses. The pipeline should tag `purchasable` and `landmark` per building so the server import and the client agree.
 - **Backend** (§9) stays documented only. `PropertyService` already treats answers as async, so a `BackendPropertySource` can replace `MapDerivedPropertySource` without UI changes.
 
@@ -308,6 +306,7 @@ Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders a
 ### 13.3 Picking without physics
 - Phase 1 measured chunk attach at 4 ms (2 ms budget), mostly the `ConcavePolygonShape3D`. Phase 2 **removes collision shapes**: the orthographic camera ray is intersected analytically with the building prisms (footprint × height) in `BuildingSpatialIndex`: walk the grid cells under the ray's ground projection, test candidate footprints with a 2D ray-vs-polygon step plus the height range, keep the nearest hit.
 - Pure and unit-testable (`RayPrismPicker`); same result as today for tap → `building_id`. Removes physics work and memory per chunk.
+- **As built (step 2.2):** `RayPrismPicker.intersect` (roof/ground planes + every ring edge as a vertical quad, holes included), `GridWalk.cells` (Amanatides–Woo over the 25 m index grid), `BuildingSpatialIndex.raycast` (chunk AABB reject, then walks only the cells under the ray between the tallest roof and the ground) and `MapManager.raycast_building` (nearest hit over resident chunks). Container numbers, all 42 Sultanahmet chunks resident: max chunk attach **4.3–6.6 ms → 1.4–2.1 ms**; one pick ≈ **0.065 ms** (200 oblique picks in 13 ms). The `map_buildings` physics layer name and `AppConfig.PHYSICS_LAYER_MAP_BUILDINGS` stay reserved but unused.
 
 ### 13.4 Far LOD and zoom-driven streaming
 - Two detail levels:
