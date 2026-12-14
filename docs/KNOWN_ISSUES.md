@@ -33,6 +33,11 @@
 | Rounding (Phase 4) | Topla pays whole Akçe and moves the collect time to now, so less than 1 Akçe per property is lost per collect. | Negligible at current rates; carry fractions if rates drop. |
 | Live economy check (Phase 4) | The cloud dev environment cannot reach `*.supabase.co`, so the live purchase/Topla check runs on Kaan's iPhone, not from a script. | `DATABASE_URL=… node server/ledger_check.ts` from any machine with access checks the live ledger. |
 | Retired owned buildings (Phase 4) | A re-import that retires an owned building keeps the ownership and logs `retired_review`; nothing in the app shows it yet. | Manual review via `ledger_check.ts`; a merge/split rule for owners later. |
+| Inflation (Phase 5) | Businesses, levels and upgrades are sinks, but a player with 20 maxed buildings (about day 30 for a daily player in `economy_report.ts`) has nothing left to spend on. | Phase 6 trading/partnerships and later sinks; numbers live in `server/economy/businesses.json`. |
+| Event timing (Phase 5) | The server checks only that a run took at least `tasks × 4 s` and finished inside the window; a scripted client can still claim every event at the minimum time. | Rewards are capped (8 a day, 2 h income each); add anomaly checks if needed. |
+| Bubbles after a business-screen collect (Phase 5) | A "Topla" on the business screen clears that building's map bubble only at the next list reload (≤ 90 s). | Share one owned-list cache between the screen and the bubbles. |
+| Business screen offline (Phase 5) | Without a connection the screen shows an error; nothing is cached. | Cache the last detail per building. |
+| Local GUT hang (Phase 5) | In the cloud container `test_purchase`'s panel test hangs headless (also on PR 59's head), while CI passes. | Investigate if it shows up in CI. |
 | Localisation (UI pass) | All UI strings are Turkish literals, not `tr()` keys. | Move to a translation table before a second language. |
 | Reduce motion (UI pass) | `UiFx.reduce_motion` exists but has no switch in the app, and iOS "Reduce Motion" is not read. | Add to Ayarlar. |
 | Loading time (UI pass) | The loading screen shows real progress, but first-view chunks are still built on the phone (45 ms each on the worker, §13 notes). | Bake building meshes in the pipeline so the first view appears faster. |

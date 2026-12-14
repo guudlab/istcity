@@ -225,3 +225,15 @@ test("ledger check is healthy after all of the above", { skip }, async () => {
   const r = await ledgerCheck(sql, 20);
   assert.equal(healthy(r), true, JSON.stringify(r));
 });
+
+test("ledger check finds a stored rate that differs from the catalog formula (§17.1)", { skip }, async () => {
+  const [o] = await sql`select property_id, income_per_hour from game.ownership where property_id in (select property_id from game.businesses) limit 1`;
+  await sql`update game.ownership set income_per_hour = income_per_hour + 1 where property_id = ${o.property_id}`;
+  const r = await ledgerCheck(sql, 20);
+  assert.equal(r.rate_drift, 1);
+  assert.equal(healthy(r), false);
+  await sql`update game.ownership set income_per_hour = ${o.income_per_hour} where property_id = ${o.property_id}`;
+  const ok = await ledgerCheck(sql, 20);
+  assert.equal(ok.rate_drift, 0);
+  assert.equal(ok.business_owner + ok.event_over_limit + ok.event_unbooked, 0);
+});

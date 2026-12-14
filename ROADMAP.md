@@ -414,6 +414,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 5.9 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 5, ledger check extensions, iPhone test from `ios-latest` (open a business, upgrade, play an event, bubbles).
 - **Checkpoint: Phase 5 go/no-go review.**
+- **As built:** docs updated per step; `docs/KNOWN_ISSUES.md` Phase 5 rows; `ledger_check.ts` also reports `rate_drift` (stored income/cap vs the catalog formula), `business_owner`, `event_over_limit` and `event_unbooked` (`src/economy/check.ts`, PostGIS test). Kaan was away at this checkpoint (his instruction: finish all phases, apply my recommendations, report at the end); the iPhone test of `ios-latest` and the go/no-go are in the final report.
 
 ### Phase 5 Definition of Done
 | # | Item |
