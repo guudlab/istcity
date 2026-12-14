@@ -1,4 +1,4 @@
-# CLAUDE.md — working rules for AI agents on ISTCITY
+# CLAUDE.md — working rules for AI agents on Kentora
 
 Read `TECHNICAL_ARCHITECTURE.md`, `ROADMAP.md` and `GDD.md` before changing code. They are the source of truth; if code and docs disagree, fix one of them in the same change.
 

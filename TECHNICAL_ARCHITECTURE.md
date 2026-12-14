@@ -1,4 +1,4 @@
-# ISTCITY — Technical Architecture
+# Kentora — Technical Architecture
 
 Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 is a draft awaiting approval** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 

@@ -1,4 +1,4 @@
-# ISTCITY — Roadmap
+# Kentora — Roadmap
 
 Status: **v1.0, approved 14 Dec 2026; Phase 2 plan is a draft awaiting approval.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 

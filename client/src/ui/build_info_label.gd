@@ -27,6 +27,6 @@ static func read_commit(path: String) -> String:
 	return "dev"
 
 
-## Formats the label text, e.g. "ISTCITY 0.1.0 (abc1234)".
+## Formats the label text, e.g. "Kentora 0.1.0 (abc1234)".
 static func format_info(version: String, commit: String) -> String:
-	return "ISTCITY %s (%s)" % [version, commit]
+	return "Kentora %s (%s)" % [version, commit]
