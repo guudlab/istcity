@@ -52,14 +52,20 @@ var has_chunk: bool = false
 ## Server data (Phase 3, §14.8): "none" (no server configured), "loading", "ok",
 ## "offline" (server unreachable) or "unknown" (the server does not know this building).
 var server_state: String = "none"
-## Server listing: "for_sale", "not_for_sale", "landmark" or "zone_closed" ("" until known).
+## Server listing: "for_sale", "not_for_sale", "landmark", "zone_closed" or "owned" ("" until known).
 var listing: String = ""
+## Phase 4 (§15.6): list price and hourly income in Akçe (-1 = none), and the owner.
+var price: int = -1
+var income_per_hour: int = -1
+## True when the server says someone owns it; [member owned_by_me] when that is this player.
+var owned: bool = false
+var owned_by_me: bool = false
 var zone_name: String = ""
 var mahalle_name: String = ""
 
-## Panel lines per server listing (GDD §3). Buying opens in Phase 4.
+## Panel lines per server listing (GDD §3).
 const LISTING_LINES: Dictionary = {
-	"for_sale": "Satılık · satın alma yakında açılacak",
+	"for_sale": "Satılık",
 	"not_for_sale": "Satışa kapalı",
 	"landmark": "Simge yapı · satılık değil",
 	"zone_closed": "Bu bölge yakında satışa açılacak",
@@ -126,6 +132,8 @@ func facts_line() -> String:
 func sale_line() -> String:
 	match server_state:
 		"ok":
+			if owned:
+				return "Sahibi: Sen" if owned_by_me else "Sahibi: bir oyuncu · satılık değil"
 			return str(LISTING_LINES.get(listing, "Satış durumu bilinmiyor"))
 		"loading":
 			return "Satış durumu sunucudan alınıyor…"
@@ -138,11 +146,16 @@ func sale_line() -> String:
 	return "Satışa uygun tür (karar sunucuda)" if eligible else "Bu tür satışa kapalı"
 
 
-## Applies the server's PropertyInfo JSON (§14.7). Facts stay map-derived; the server
-## adds the property id, listing, zone and mahalle. Owner and price stay unknown (Phase 4).
+## Applies the server's PropertyInfo JSON (§14.7, §15.6). Facts stay map-derived; the
+## server adds the property id, listing, zone, mahalle, price, income and owner.
 func apply_server(d: Dictionary) -> void:
 	property_id = str(d.get("property_id", ""))
 	listing = str(d.get("listing", "")) if d.get("listing") != null else ""
+	price = int(d["price"]) if d.get("price") != null else -1
+	income_per_hour = int(d["income_per_hour"]) if d.get("income_per_hour") != null else -1
+	var o: Variant = d.get("owner")
+	owned = o is Dictionary or listing == "owned"
+	owned_by_me = o is Dictionary and bool((o as Dictionary).get("is_me", false))
 	var z: Variant = d.get("zone")
 	zone_name = str((z as Dictionary).get("name", "")) if z is Dictionary else ""
 	var m: Variant = d.get("mahalle")
@@ -150,6 +163,45 @@ func apply_server(d: Dictionary) -> void:
 	if listing == "landmark":
 		landmark = true
 	server_state = "ok"
+
+
+## True when the server offers this building for sale at a known price.
+func can_buy() -> bool:
+	return server_state == "ok" and listing == "for_sale" and not owned and price > 0
+
+
+## Marks the building as bought by this player (after the server said so).
+func mark_bought(income: int) -> void:
+	owned = true
+	owned_by_me = true
+	listing = "owned"
+	price = -1
+	income_per_hour = income
+
+
+## "Fiyat 21.600 Akçe · saatte 102 Akçe" for sale, "Saatte 102 Akçe kazandırıyor" when
+## it is mine, "" otherwise.
+func price_line() -> String:
+	if server_state != "ok":
+		return ""
+	if owned_by_me and income_per_hour > 0:
+		return "Saatte %s Akçe kazandırıyor" % group_thousands(income_per_hour)
+	if can_buy():
+		var line: String = "Fiyat %s Akçe" % group_thousands(price)
+		if income_per_hour > 0:
+			line += " · saatte %s Akçe" % group_thousands(income_per_hour)
+		return line
+	return ""
+
+
+## "21.600" style grouping (Turkish thousands separator).
+static func group_thousands(n: int) -> String:
+	var s: String = str(absi(n))
+	var out: String = ""
+	while s.length() > 3:
+		out = "." + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
 
 
 ## "Sultanahmet bölgesi · Alemdar Mahallesi" from the server, or "".

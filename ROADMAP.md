@@ -325,10 +325,12 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.6 Buying in the panel
 - Price and income lines, enabled "Satın al", confirm sheet, error messages, owner lines; idempotency key kept across retries.
 - **Tests:** panel state per listing/owner, each error, retry reuses the key.
+- **As built:** `PropertyInfo` reads `price`, `income_per_hour`, `owner` (`can_buy`, `price_line`: "Fiyat 21.600 Akçe · saatte 102 Akçe" / "Saatte 102 Akçe kazandırıyor", sale line "Sahibi: Sen" / "Sahibi: bir oyuncu"); `PurchaseService` (POST with `expected_price` + key, key kept per property while the answer never arrived, Turkish message per error code); panel: price line, "Satın al" → "Onayla"/"Vazgeç" → "Satın alınıyor…" → "Senin", server message under it, wallet balance updated from the answer, the chunk overlay cache dropped so the next tap sees the owner. 5 GUT tests; client suite 199/199.
 
 ### 4.7 "Mülklerim" and owned markers
 - Owned-properties sheet with income and "Odakla"; map markers for mine vs others' next to the for-sale tint.
 - **Tests:** list mapping, marker sets update after a purchase.
+- **As built:** `BackendPropertyLookup.marker_sets` / `sets_of` split each chunk overlay into for-sale, mine and others; `ForSaleMarkers.build_marker_mesh` draws one surface per colour present (yellow for sale, green mine, slate others; still one mesh per chunk), `refresh_chunk` after the panel's `bought` signal. `OwnedPropertiesSheet` ("Mülklerim", first entry of the top bar's settings card): server list with hourly and piled-up income, "Odakla" flies to the building (or its chunk when not loaded) through `EventBus.camera_focus_requested`. 4 GUT tests; client suite 203/203.
 
 ### 4.8 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 4, ledger check script for admins, iPhone test from `ios-latest` (buy, close the app, come back, Topla).

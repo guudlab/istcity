@@ -33,12 +33,42 @@ func lookup(info: PropertyInfo) -> Dictionary:
 	return {"state": "ok", "data": data}
 
 
+## Drops the cached overlay of [param info]'s chunk (after a purchase), so the next
+## lookup fetches it fresh instead of revalidating.
+func forget(info: PropertyInfo) -> void:
+	_overlays.erase("%s:%d_%d" % [info.region, info.chunk.x, info.chunk.y])
+
+
 ## Building ids listed "for_sale" in a chunk's overlay, or null when the server cannot be reached.
 func for_sale_ids(region: String, chunk: Vector2i) -> Variant:
 	var overlay: Variant = await _overlay(region, chunk)
 	if overlay == null:
 		return null
 	return for_sale_of(overlay as Dictionary)
+
+
+## Marker sets of a chunk (Phase 4, §15.7): {"for_sale", "mine", "others"}, each a
+## Dictionary of building ids; null when the server cannot be reached.
+func marker_sets(region: String, chunk: Vector2i) -> Variant:
+	var overlay: Variant = await _overlay(region, chunk)
+	if overlay == null:
+		return null
+	return sets_of(overlay as Dictionary)
+
+
+## Pure: splits overlay [param items] into for-sale, owned by me and owned by others.
+static func sets_of(items: Dictionary) -> Dictionary:
+	var out: Dictionary = {"for_sale": {}, "mine": {}, "others": {}}
+	for id: Variant in items:
+		var it: Variant = items[id]
+		if not (it is Dictionary):
+			continue
+		match str((it as Dictionary).get("listing", "")):
+			"for_sale":
+				(out["for_sale"] as Dictionary)[str(id)] = true
+			"owned":
+				(out["mine" if bool((it as Dictionary).get("mine", false)) else "others"] as Dictionary)[str(id)] = true
+	return out
 
 
 ## Pure: the "for_sale" building ids of overlay [param items] (building id -> item).

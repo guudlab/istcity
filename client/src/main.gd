@@ -13,6 +13,7 @@ var _auth: AuthService
 var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
+var _owned: OwnedPropertiesSheet
 
 
 func _ready() -> void:
@@ -65,6 +66,19 @@ func _connect_backend() -> void:
 	wallet.api = _api
 	add_child(wallet)
 	_wallet = wallet
+	var panel: PropertyPanel = $UI/PropertyPanel
+	panel.purchases = PurchaseService.new(_api)
+	panel.wallet = wallet
+	panel.lookup = lookup
+	panel.bought.connect(func(p: PropertyInfo) -> void:
+		if p.has_chunk:
+			markers.refresh_chunk(p.chunk))
+	var owned := OwnedPropertiesSheet.new()
+	owned.name = "OwnedPropertiesSheet"
+	owned.api = _api
+	owned.map_manager = map_manager
+	$UI.add_child(owned)
+	_owned = owned
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 
@@ -79,7 +93,7 @@ func _build_top_hud() -> void:
 	hud.wallet = _wallet
 	hud.locator = MahalleLocator.load_region(map_manager.region_id)
 	if _account != null:
-		hud.settings_entries = [["account", "Hesap"], ["graphics", "Grafik"], ["perf", "Perf testi"]]
+		hud.settings_entries = [["properties", "Mülklerim"], ["account", "Hesap"], ["graphics", "Grafik"], ["perf", "Perf testi"]]
 	$UI.add_child(hud)
 	$UI.move_child(hud, 0)  # under the cards and the property panel
 	perf_test.set_button_visible(false)
@@ -93,6 +107,9 @@ func _build_top_hud() -> void:
 ## Opens what the top bar's settings card picked.
 func _on_settings_picked(entry: String) -> void:
 	match entry:
+		"properties":
+			if _owned != null:
+				_owned.toggle()
 		"account":
 			if _account != null:
 				_account.toggle()
