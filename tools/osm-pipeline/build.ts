@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { buildRegion, type RegionConfig } from "./src/pipeline.ts";
 import { checkBudgets } from "./src/budgets.ts";
 import { encodeChunk } from "./src/binary.ts";
+import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -37,6 +38,18 @@ for (const [key, doc] of chunks) {
   writeFileSync(join(outDir, "chunks", `${key}.bin`), b);
 }
 for (const c of manifest.chunks) c.bytes = sizes.get(`${c.i}_${c.j}`);
+rmSync(join(outDir, "lod"), { recursive: true, force: true });
+mkdirSync(join(outDir, "lod"), { recursive: true });
+const tiles = buildLodTiles(chunks);
+let lodBytes = 0;
+manifest.lod = { tile_chunks: TILE_CHUNKS, tiles: [] };
+for (const key of [...tiles.keys()].sort()) {
+  const t = tiles.get(key)!;
+  const b = encodeLodTile(t, cfg.chunk_size_m);
+  lodBytes += b.length;
+  writeFileSync(join(outDir, "lod", `${key}.bin`), b);
+  manifest.lod.tiles.push({ i: t.tile[0], j: t.tile[1], buildings: t.buildings.length, dropped: t.dropped, triangles: t.triangles, bytes: b.length });
+}
 const m = JSON.stringify(manifest, null, 2) + "\n";
 writeFileSync(join(outDir, "manifest.json"), m);
 
@@ -47,6 +60,8 @@ console.log(`  vertices ${s.vertices_in} -> ${s.vertices_out}; max/chunk: ${s.ma
 console.log(`  heights: ${JSON.stringify(s.height_source)}; self-intersecting ${s.self_intersecting}`);
 console.log(`  dropped: ${JSON.stringify(s.dropped)}`);
 console.log(`  categories: ${JSON.stringify(s.categories)}`);
+const maxTile = Math.max(0, ...manifest.lod.tiles.map((t) => t.triangles));
+console.log(`  lod: ${manifest.lod.tiles.length} tiles, ${(lodBytes / 1024).toFixed(0)} KiB, max ${maxTile} triangles/tile, dropped ${manifest.lod.tiles.reduce((a, t) => a + t.dropped, 0)}`);
 const problems = checkBudgets(manifest, bytes);
 for (const p of problems) console.warn(`  BUDGET: ${p}`);
 process.exit(problems.length ? 1 : 0);

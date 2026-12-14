@@ -22,3 +22,8 @@ func load_manifest() -> Dictionary:
 ## Returns the content of one chunk, or null if it does not exist.
 func load_chunk(_coord: Vector2i) -> ChunkContent:
 	return null
+
+
+## Far LOD tile [param _coord] (§13.4), or null when the source has none.
+func load_lod_tile(_coord: Vector2i) -> LodTileReader.LodTile:
+	return null

@@ -34,7 +34,7 @@ export function quantise(v: number, centre: number): number {
   return q;
 }
 
-class Writer {
+export class Writer {
   private buf = Buffer.alloc(4096);
   private len = 0;
   private ensure(n: number) {

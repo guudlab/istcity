@@ -142,6 +142,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - Pipeline builds `lod/<I>_<J>.bin` (1 km tiles, coloured prisms with simple roofs, no props); `ChunkStreamer` near radius follows zoom; far tiles fill the view; props only on near chunks; max zoom width ~6000 m.
 - **Tests:** LOD simplification (hull ≤ 8 vertices, minimum area), streamer policy (near ≤ 25, tiles ≤ 40) at every zoom, near chunk hides its tile part.
 - **Done when:** resident near chunks ≤ 25 at full zoom-out on the PoC region; budget §11 back to 25.
+- **As built:** pipeline `lod.ts` (convex hull ≤ 8 corners, 25 m² minimum, 12 k triangles per tile, sub-chunk index per record), client `LodTileReader` + `LodMeshBuilder` + `lod_tiles.gdshader` hide mask, zoom-driven near radius 450–500 m (no near chunks above 2000 m), max zoom width 6000 m with a camera distance that follows zoom, far-view tap zooms in. Sultanahmet: 22 near chunks at the default zoom, 0 at full zoom-out (6 tiles, 29 k triangles). 9 new client tests, 6 pipeline tests.
 
 ### 2.6 Whole Historical Peninsula data (§13.1, §13.6 ground layers)
 - Region file with mask; Overpass query adds coastline, water, green areas and trees; coastline → land polygon per chunk; sea plane.
