@@ -215,7 +215,7 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 - Zoom to cursor / pinch midpoint: the world point under the cursor stays fixed while zooming.
 - Bounds: focus clamped to the region bounds from `manifest.json` (with margin); distance and pitch clamped.
 - `focus_on_aabb(aabb)`: moves the focus to the building centre and picks a zoom width that frames it (3× its largest side + 60 m).
-- Tap vs drag (`TapClassifier`): a touch is a **tap** only if it moves < 14 px (in the 720-wide reference space) and lasts < 450 ms, with no second finger; otherwise it is camera input. Touches that start on a UI panel never reach the world (`MapInputBlockers`). Tune both on device.
+- Tap vs drag (`TapClassifier`): a touch is a **tap** only if it moves < 14 px (in the 720-wide reference space) and lasts < 450 ms, with no second finger; otherwise it is camera input. Touches that start on a UI panel never reach the world (`MapInputBlockers`). Tune both on device. Finger counting and touch releases are tracked in `_input` (before the GUI), because the GUI can consume a release over a panel; a swallowed release once left a stale finger and every later tap was treated as a two-finger gesture (fixed 14 Dec 2026).
 
 ## 7. Events (EventBus signals)
 ```
