@@ -33,3 +33,7 @@
 | Rounding (Phase 4) | Topla pays whole Akçe and moves the collect time to now, so less than 1 Akçe per property is lost per collect. | Negligible at current rates; carry fractions if rates drop. |
 | Live economy check (Phase 4) | The cloud dev environment cannot reach `*.supabase.co`, so the live purchase/Topla check runs on Kaan's iPhone, not from a script. | `DATABASE_URL=… node server/ledger_check.ts` from any machine with access checks the live ledger. |
 | Retired owned buildings (Phase 4) | A re-import that retires an owned building keeps the ownership and logs `retired_review`; nothing in the app shows it yet. | Manual review via `ledger_check.ts`; a merge/split rule for owners later. |
+| Localisation (UI pass) | All UI strings are Turkish literals, not `tr()` keys. | Move to a translation table before a second language. |
+| Tab bar (UI pass) | Offline builds (no `backend.json`) show only Harita and Ayarlar. Profil opens the existing Hesap card; there is no separate profile screen yet. | Grows with later phases (profile, market). |
+| Reduce motion (UI pass) | `UiFx.reduce_motion` exists but has no switch in the app, and iOS "Reduce Motion" is not read. | Add to Ayarlar. |
+| Loading time (UI pass) | The loading screen shows real progress, but first-view chunks are still built on the phone (45 ms each on the worker, §13 notes). | Bake building meshes in the pipeline so the first view appears faster. |

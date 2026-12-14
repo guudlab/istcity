@@ -7,14 +7,22 @@ extends Control
 ## yet); the online count comes from the server's /v1/me heartbeat, "—" offline.
 ## A "Topla" button collects offline income when the player owns buildings.
 ## Joins [MapInputBlockers] so taps on it never select a building.
+##
+## Responsive (UI/UX pass): the rows sit inside the safe area and are re-laid out when
+## the window changes; the location pill hugs its text but never grows past the room
+## left by the online pill and "Topla" (long names end in "…"), so the settings and
+## Topla buttons can never be pushed off screen. Styles come from [UiTheme].
 
 ## Emitted when the avatar is tapped (opens the account card).
 signal avatar_pressed
 ## Emitted when one of the settings entries is picked: "graphics", "account" or "perf".
 signal settings_picked(entry: String)
 
-const NAVY := Color(0.12, 0.23, 0.43)
-const TEXT := Color(0.12, 0.16, 0.30)
+const NAVY := UiTheme.NAVY
+const TEXT := UiTheme.TEXT
+## Avatar and settings button size (above the 44 pt touch minimum).
+const ROUND_BUTTON: int = 84
+const ROW_GAP: int = UiTheme.SPACE_S
 const HEARTBEAT_S: float = 60.0
 const LOCATION_S: float = 0.5
 const NO_VALUE: String = "—"
@@ -26,14 +34,19 @@ var locator: MahalleLocator
 var wallet: WalletService
 ## Entries offered in the settings card, in order: [id, label].
 var settings_entries: Array = [["graphics", "Grafik"], ["perf", "Perf testi"]]
+## False when the bottom tab bar opens the settings card instead of the gear.
+var show_settings_button: bool = true
 
 var _avatar: Button
 var _akce: Label
 var _lale: Label
 var _location: Label
+var _location_pill: Control
 var _online: Label
 var _collect: Button
 var _menu: PanelContainer
+var _rows: VBoxContainer
+var _row2: HBoxContainer
 var _loc_timer: float = 0.0
 var _beat_timer: float = 0.0
 var _online_count: int = -1
@@ -43,6 +56,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
+	get_viewport().size_changed.connect(_apply_insets)
+	_apply_insets()
 	if auth != null:
 		auth.session_changed.connect(func(_s: AuthSession) -> void: _refresh_avatar())
 	_refresh_avatar()
@@ -97,9 +112,17 @@ static func group_thousands(n: int) -> String:
 	return ("-" if n < 0 else "") + s + out
 
 
-## Text of the online pill for [param n] players (-1 = unknown).
-static func online_text(n: int) -> String:
-	return (NO_VALUE if n < 0 else group_thousands(n)) + " çevrimiçi"
+## Text of the online pill for [param n] players (-1 = unknown); [param compact]
+## drops the word when "Topla" needs the room.
+static func online_text(n: int, compact: bool = false) -> String:
+	var count: String = NO_VALUE if n < 0 else group_thousands(n)
+	return count if compact else count + " çevrimiçi"
+
+
+## Width for the location text: its natural width, but never more than [param room]
+## (what the row has left), so the label ellipsises instead of widening the row.
+static func location_width(text_w: float, room: float) -> float:
+	return clampf(text_w, 0.0, maxf(room, 0.0))
 
 
 ## Akçe pill text for a wallet (null = unknown).
@@ -121,14 +144,18 @@ func _refresh_collect() -> void:
 	if _collect == null:
 		return
 	var w: WalletState = wallet.state if wallet != null else null
-	_collect.visible = w != null and w.properties > 0
-	if not _collect.visible:
+	var show: bool = w != null and w.properties > 0
+	if _collect.visible != show:
+		_collect.visible = show
+		_refresh_online()
+	if not show:
 		return
 	var now: float = wallet.clock.call()
 	var pending: int = w.pending_at(now)
 	var text: String = collect_text(pending, w.is_full(now))
 	if _collect.text != text:
 		_collect.text = text
+		_fit_location.call_deferred()
 	_collect.disabled = pending <= 0 or wallet.collecting
 
 
@@ -139,7 +166,12 @@ func _heartbeat() -> void:
 		_online_count = int((d as Dictionary)["online"])
 	elif res.status == 0:
 		_online_count = -1
-	_online.text = online_text(_online_count)
+	_refresh_online()
+
+
+func _refresh_online() -> void:
+	_online.text = online_text(_online_count, _collect.visible)
+	_fit_location.call_deferred()
 
 
 func _refresh_location() -> void:
@@ -149,183 +181,213 @@ func _refresh_location() -> void:
 	var text: String = locator.label_at(map_manager.focus_xz(), fallback) if locator != null else fallback
 	if _location.text != text:
 		_location.text = text
+		_location.tooltip_text = text
+		_fit_location()
 
 
 func _refresh_avatar() -> void:
 	_avatar.text = initials_for(auth.current() if auth != null else null)
 
 
+## Keeps the rows and the settings card inside the safe area (notch, rounded corners).
+func _apply_insets() -> void:
+	var ins: Vector4 = UiTheme.current_insets(self)
+	_rows.offset_left = ins.x + UiTheme.SPACE_M + 4
+	_rows.offset_right = -(ins.z + UiTheme.SPACE_M + 4)
+	_rows.offset_top = ins.y + UiTheme.SPACE_M
+	_fit_location.call_deferred()
+
+
+## Gives the location label the width it needs, capped by what row 2 has left.
+func _fit_location() -> void:
+	if _row2 == null:
+		return
+	# The row's slot, not its current size: an overflowing row is already too wide.
+	var slot: float = size.x + _rows.offset_right - _rows.offset_left
+	if slot <= 0.0:
+		return
+	var used: float = 0.0
+	var visible_children: int = 0
+	for c: Node in _row2.get_children():
+		var ctl := c as Control
+		if ctl == null or not ctl.visible:
+			continue
+		visible_children += 1
+		if ctl != _location_pill:
+			used += ctl.get_combined_minimum_size().x
+	used += float(ROW_GAP * maxi(visible_children - 1, 0))
+	var chrome: float = _location_pill.get_combined_minimum_size().x - _location.custom_minimum_size.x
+	var font: Font = _location.get_theme_font("font")
+	var px: int = _location.get_theme_font_size("font_size")
+	var text_w: float = ceilf(font.get_string_size(_location.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 2.0
+	var w: float = location_width(text_w, slot - used - chrome)
+	if not is_equal_approx(_location.custom_minimum_size.x, w):
+		_location.custom_minimum_size.x = w
+
+
 func _build() -> void:
-	var safe_top: float = _safe_top()
-	var col := VBoxContainer.new()
-	col.name = "TopHudRows"
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	col.offset_left = 20
-	col.offset_right = -20
-	col.offset_top = safe_top + 16
-	col.add_theme_constant_override("separation", 14)
-	add_child(col)
+	_rows = VBoxContainer.new()
+	_rows.name = "TopHudRows"
+	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rows.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_rows.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	add_child(_rows)
 
 	var row1 := HBoxContainer.new()
+	row1.name = "Row1"
 	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row1.add_theme_constant_override("separation", 12)
-	col.add_child(row1)
+	row1.add_theme_constant_override("separation", ROW_GAP)
+	_rows.add_child(row1)
 	_avatar = Button.new()
 	_avatar.name = "Avatar"
-	_avatar.custom_minimum_size = Vector2(88, 88)
+	_avatar.custom_minimum_size = Vector2(ROUND_BUTTON, ROUND_BUTTON)
 	_avatar.focus_mode = Control.FOCUS_NONE
-	_avatar.add_theme_font_size_override("font_size", 32)
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+	_avatar.add_theme_font_size_override("font_size", 30)
+	_avatar.add_theme_font_override("font", UiTheme.bold_font())
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		_avatar.add_theme_color_override(state, Color.WHITE)
-	var av := _style(NAVY, 44)
+	var av := UiTheme.with_shadow(UiTheme.box(NAVY, ROUND_BUTTON / 2), 8, 0.18)
 	av.border_color = Color.WHITE
 	av.set_border_width_all(4)
-	for st in ["normal", "hover", "pressed", "focus"]:
+	var avp := av.duplicate() as StyleBoxFlat
+	avp.bg_color = NAVY.darkened(0.15)
+	for st in ["normal", "hover", "focus"]:
 		_avatar.add_theme_stylebox_override(st, av)
+	_avatar.add_theme_stylebox_override("pressed", avp)
 	_avatar.add_to_group(MapInputBlockers.GROUP)
 	_avatar.pressed.connect(func() -> void: avatar_pressed.emit())
+	UiFx.attach_press(_avatar)
 	row1.add_child(_avatar)
-	_akce = _pill(row1, HudIcon.Kind.COIN, NO_VALUE, false)
-	_lale = _pill(row1, HudIcon.Kind.TULIP, NO_VALUE, false)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row1.add_child(spacer)
+	_akce = _pill(row1, HudIcon.Kind.COIN, NO_VALUE).get_meta("label")
+	_akce.name = "Akce"
+	_lale = _pill(row1, HudIcon.Kind.TULIP, NO_VALUE).get_meta("label")
+	_lale.name = "Lale"
+	row1.add_child(_spacer())
 	var gear := Button.new()
 	gear.name = "Settings"
-	gear.custom_minimum_size = Vector2(88, 88)
+	gear.custom_minimum_size = Vector2(ROUND_BUTTON, ROUND_BUTTON)
 	gear.focus_mode = Control.FOCUS_NONE
-	var gs := _style(Color.WHITE, 44)
-	_shadow(gs)
-	for st in ["normal", "hover", "pressed", "focus"]:
+	var gs := UiTheme.with_shadow(UiTheme.box(UiTheme.SURFACE, ROUND_BUTTON / 2), 8, 0.14)
+	var gp := gs.duplicate() as StyleBoxFlat
+	gp.bg_color = UiTheme.FILL_PRESSED
+	for st in ["normal", "hover", "focus"]:
 		gear.add_theme_stylebox_override(st, gs)
-	var gi := HudIcon.new(HudIcon.Kind.SETTINGS, 48)
+	gear.add_theme_stylebox_override("pressed", gp)
+	var gi := HudIcon.new(HudIcon.Kind.SETTINGS, 44)
 	gi.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	gi.offset_left = -24
-	gi.offset_top = -24
-	gi.offset_right = 24
-	gi.offset_bottom = 24
+	gi.offset_left = -22
+	gi.offset_top = -22
+	gi.offset_right = 22
+	gi.offset_bottom = 22
 	gear.add_child(gi)
 	gear.add_to_group(MapInputBlockers.GROUP)
 	gear.pressed.connect(toggle_settings)
+	gear.visible = show_settings_button
+	UiFx.attach_press(gear)
 	row1.add_child(gear)
 
-	var row2 := HBoxContainer.new()
-	row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row2.add_theme_constant_override("separation", 12)
-	col.add_child(row2)
-	_location = _pill(row2, HudIcon.Kind.PIN, "", false)
-	_online = _pill(row2, HudIcon.Kind.ONLINE, online_text(-1), false, 26)
-	var spacer2 := Control.new()
-	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row2.add_child(spacer2)
+	_row2 = HBoxContainer.new()
+	_row2.name = "Row2"
+	_row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row2.add_theme_constant_override("separation", ROW_GAP)
+	_row2.resized.connect(_fit_location)
+	_rows.add_child(_row2)
+	_location_pill = _pill(_row2, HudIcon.Kind.PIN, "")
+	_location_pill.name = "LocationPill"
+	_location = _location_pill.get_meta("label")
+	_location.name = "Location"
+	_location.clip_text = true
+	_location.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_location.custom_minimum_size = Vector2(0, 0)
+	var online_pill: Control = _pill(_row2, HudIcon.Kind.ONLINE, online_text(-1), UiTheme.FONT_BODY)
+	online_pill.name = "OnlinePill"
+	_online = online_pill.get_meta("label")
+	_online.name = "Online"
+	_row2.add_child(_spacer())
 	_collect = Button.new()
 	_collect.name = "Collect"
 	_collect.visible = false
-	_collect.focus_mode = Control.FOCUS_NONE
-	_collect.custom_minimum_size = Vector2(0, 64)
-	_collect.add_theme_font_size_override("font_size", 28)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
-		_collect.add_theme_color_override(state, Color.WHITE)
-	var cs := _style(Color(0.20, 0.62, 0.36), 32)
-	cs.content_margin_left = 24
-	cs.content_margin_right = 24
-	_shadow(cs)
-	var cd := _style(Color(0.55, 0.62, 0.58), 32)
-	cd.content_margin_left = 24
-	cd.content_margin_right = 24
-	for st in ["normal", "hover", "pressed", "focus"]:
-		_collect.add_theme_stylebox_override(st, cs)
-	_collect.add_theme_stylebox_override("disabled", cd)
+	UiTheme.style_button(_collect, "success", UiTheme.FONT_CALLOUT - 2)
+	_collect.add_theme_font_override("font", UiTheme.bold_font())
+	for st in ["normal", "hover", "focus", "pressed", "disabled"]:
+		var sb := (_collect.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.set_corner_radius_all(UiTheme.TOUCH_MIN / 2)
+		if st != "disabled":
+			UiTheme.with_shadow(sb, 8, 0.16)
+		_collect.add_theme_stylebox_override(st, sb)
 	_collect.add_to_group(MapInputBlockers.GROUP)
-	row2.add_child(_collect)
+	UiFx.attach_press(_collect)
+	_row2.add_child(_collect)
 
 	_menu = PanelContainer.new()
 	_menu.name = "SettingsCard"
 	_menu.visible = false
 	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-	_menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_menu.offset_left = -340
-	_menu.offset_right = -20
-	_menu.offset_top = safe_top + 116
-	var ms := _style(Color(1, 1, 1, 0.98), 28)
-	ms.set_content_margin_all(20)
-	_shadow(ms)
-	_menu.add_theme_stylebox_override("panel", ms)
 	_menu.add_to_group(MapInputBlockers.GROUP)
 	add_child(_menu)
+	UiTheme.frame_card(_menu)
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
+	list.add_theme_constant_override("separation", 4)
 	_menu.add_child(list)
+	list.add_child(UiTheme.title_label("Ayarlar"))
 	for e: Array in settings_entries:
 		var b := Button.new()
+		b.name = "Entry_" + str(e[0])
 		b.text = str(e[1])
-		b.custom_minimum_size = Vector2(0, 76)
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 28)
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(state, TEXT)
-		var bs := _style(Color(0.94, 0.95, 0.97), 20)
-		var bp := _style(Color(0.86, 0.88, 0.92), 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiTheme.style_button(b, "secondary", UiTheme.FONT_CALLOUT)
+		var plain := UiTheme.box(Color(1, 1, 1, 0.0), UiTheme.RADIUS_S)
+		plain.content_margin_left = UiTheme.SPACE_M
+		plain.content_margin_right = UiTheme.SPACE_M
+		var hl := plain.duplicate() as StyleBoxFlat
+		hl.bg_color = UiTheme.FILL
 		for st in ["normal", "hover", "focus"]:
-			b.add_theme_stylebox_override(st, bs)
-		b.add_theme_stylebox_override("pressed", bp)
+			b.add_theme_stylebox_override(st, plain)
+		b.add_theme_stylebox_override("pressed", hl)
+		b.add_theme_color_override("font_color", TEXT)
 		var id: String = str(e[0])
 		b.pressed.connect(func() -> void:
+			UiFx.tick()
 			_menu.visible = false
 			settings_picked.emit(id))
 		list.add_child(b)
 
 
-func _pill(parent: Control, icon: HudIcon.Kind, text: String, wide: bool, px: int = 30) -> Label:
+func _spacer() -> Control:
+	var s := Control.new()
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return s
+
+
+## A frosted pill with an icon and a label; the label is stored as meta "label".
+func _pill(parent: Control, icon: HudIcon.Kind, text: String, px: int = UiTheme.FONT_CALLOUT) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := _style(Color(1, 1, 1, 0.97), 40)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 22
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := UiTheme.pill()
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	_shadow(sb)
 	p.add_theme_stylebox_override("panel", sb)
 	parent.add_child(p)
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_theme_constant_override("separation", 10)
+	h.add_theme_constant_override("separation", UiTheme.SPACE_XS)
 	p.add_child(h)
-	var ic := HudIcon.new(icon, 44 if icon != HudIcon.Kind.ONLINE else 26)
+	var ic := HudIcon.new(icon, 40 if icon != HudIcon.Kind.ONLINE else 22)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
 	var l := Label.new()
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", TEXT)
-	if wide:
-		l.custom_minimum_size = Vector2(130, 0)
 	h.add_child(l)
-	return l
+	p.set_meta("label", l)
+	return p
 
 
-static func _style(color: Color, radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	return sb
-
-
-static func _shadow(sb: StyleBoxFlat) -> void:
-	sb.shadow_color = Color(0, 0, 0, 0.16)
-	sb.shadow_size = 6
-	sb.shadow_offset = Vector2(0, 2)
-
-
-## Height hidden by the notch / status bar, in viewport pixels.
-func _safe_top() -> float:
-	var win: Vector2i = DisplayServer.window_get_size()
-	if win.y <= 0:
-		return 0.0
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var vp: Vector2 = get_viewport_rect().size
-	return maxf(0.0, float(safe.position.y) * vp.y / float(win.y))
+## The settings card (lets the tab bar follow whether it is open).
+func settings_card() -> Control:
+	return _menu

@@ -9,9 +9,11 @@ extends PanelContainer
 ## "Odakla" frames the building with the camera ("Vazgeç" while confirming), "✕" clears the selection.
 ## Builds its own child controls so it needs no separate scene file.
 
-const NAVY := Color(0.10, 0.16, 0.33)
-const GREY := Color(0.42, 0.44, 0.50)
-const TILE := Color(0.96, 0.94, 0.90)
+const NAVY := UiTheme.NAVY
+const GREY := UiTheme.SUBTLE
+const TILE := UiTheme.FILL
+## How far the sheet covers the tab bar's rounded top edge.
+const NAV_OVERLAP: float = 40.0
 const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değil."
 
 @export var property_service: PropertyService
@@ -46,6 +48,19 @@ var _source: Label
 var _buy: Button
 var _focus: Button
 var _close: Button
+## Height kept free at the bottom when the sheet is closed (the tab bar), so the
+## OSM credit sits above it.
+var base_lift: float = 0.0:
+	set(v):
+		base_lift = v
+		# Overlap the bar's rounded top so sheet and bar read as one white surface.
+		var dock: float = maxf(0.0, v - NAV_OVERLAP)
+		offset_bottom = -dock
+		offset_top = -dock
+		if _sheet_style != null:
+			_apply_insets()
+		_place_attribution()
+var _sheet_style: StyleBoxFlat
 var _attr_bottom: float = 0.0
 var _attr_top: float = 0.0
 
@@ -86,8 +101,24 @@ func show_info(p: PropertyInfo) -> void:
 	_price.visible = not _price.text.is_empty()
 	_message.visible = not _message.text.is_empty()
 	_refresh_buttons()
+	var was_hidden: bool = not visible
+	_collapse()
 	visible = true
+	if was_hidden:
+		_slide_in.call_deferred()
 	_place_attribution.call_deferred()
+
+
+func _slide_in() -> void:
+	if visible:
+		_collapse()
+		UiFx.slide_up(self)
+
+
+## Shrinks the sheet back to its content: a Control grown by a long text never
+## shrinks by itself, so the top offset is reset to the bottom one.
+func _collapse() -> void:
+	offset_top = offset_bottom
 
 
 ## Hides the sheet.
@@ -119,6 +150,7 @@ func _on_buy() -> void:
 		return
 	confirming = false
 	buying = true
+	UiFx.tick()
 	_refresh_buttons()
 	var p: PropertyInfo = info
 	var r: Dictionary = await purchases.purchase(p.property_id, p.price)
@@ -176,7 +208,7 @@ func _on_close() -> void:
 func _place_attribution() -> void:
 	if attribution == null:
 		return
-	var lift: float = size.y if visible else 0.0
+	var lift: float = size.y + maxf(0.0, base_lift - NAV_OVERLAP) if visible else base_lift
 	attribution.offset_bottom = _attr_bottom - lift
 	attribution.offset_top = _attr_top - lift
 
@@ -185,17 +217,10 @@ func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var sheet := StyleBoxFlat.new()
-	sheet.bg_color = Color.WHITE
-	sheet.corner_radius_top_left = 36
-	sheet.corner_radius_top_right = 36
-	sheet.content_margin_left = 36
-	sheet.content_margin_right = 36
-	sheet.content_margin_top = 18
-	sheet.content_margin_bottom = 44
-	sheet.shadow_color = Color(0, 0, 0, 0.18)
-	sheet.shadow_size = 18
-	add_theme_stylebox_override("panel", sheet)
+	_sheet_style = UiTheme.sheet()
+	add_theme_stylebox_override("panel", _sheet_style)
+	get_viewport().size_changed.connect(_apply_insets)
+	_apply_insets()
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 18)
@@ -204,7 +229,7 @@ func _build() -> void:
 	var handle := Panel.new()
 	handle.custom_minimum_size = Vector2(80, 8)
 	handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	handle.add_theme_stylebox_override("panel", _box(Color(0.82, 0.83, 0.86), 4))
+	handle.add_theme_stylebox_override("panel", _box(Color(0.12, 0.16, 0.27, 0.18), 4))
 	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(handle)
 
@@ -222,7 +247,7 @@ func _build() -> void:
 	titles.add_child(_subtitle)
 	_close = _button("✕", false)
 	_close.name = "Close"
-	_close.custom_minimum_size = Vector2(72, 72)
+	_close.custom_minimum_size = Vector2(UiTheme.TOUCH_MIN, UiTheme.TOUCH_MIN)
 	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_close.pressed.connect(_on_close)
 	head.add_child(_close)
@@ -242,7 +267,7 @@ func _build() -> void:
 	_price.name = "Price"
 	_price.visible = false
 	col.add_child(_price)
-	_message = _label(24, Color(0.75, 0.33, 0.12))
+	_message = _label(24, UiTheme.WARNING)
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.visible = false
@@ -303,41 +328,27 @@ func _label(px: int, color: Color, bold: bool = false) -> Label:
 func _button(text: String, primary: bool) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 96)
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 30)
+	b.custom_minimum_size = Vector2(0, 92)
+	UiTheme.style_button(b, "primary" if primary else "secondary", 30)
 	b.add_theme_font_override("font", _bold_font())
-	var fg: Color = Color.WHITE if primary else NAVY
-	var bg: Color = NAVY if primary else Color.WHITE
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(state, fg)
-	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.75) if primary else GREY)
-	var normal := _box(bg, 24)
-	if not primary:
-		normal.border_color = Color(0.82, 0.83, 0.86)
-		normal.set_border_width_all(3)
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = bg.darkened(0.12)
-	var disabled := normal.duplicate() as StyleBoxFlat
-	disabled.bg_color = Color(0.62, 0.65, 0.72) if primary else Color(0.95, 0.95, 0.96)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", normal)
-	b.add_theme_stylebox_override("focus", normal)
-	b.add_theme_stylebox_override("pressed", pressed)
-	b.add_theme_stylebox_override("disabled", disabled)
+	UiFx.attach_press(b)
 	return b
 
 
-static var _bold: FontVariation
-
-
-## Heavier cut of the UI font (Nunito, assets/fonts) for titles, values and buttons.
+## Heavier cut of the UI font for titles, values and buttons (shared with [UiTheme]).
 static func _bold_font() -> FontVariation:
-	if _bold == null:
-		_bold = FontVariation.new()
-		_bold.base_font = load("res://assets/fonts/Nunito.ttf") as Font
-		_bold.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 900}
-	return _bold
+	return UiTheme.bold_font()
+
+
+## Keeps the sheet's content clear of the home indicator and rounded corners, and
+## phone-width on tablets.
+func _apply_insets() -> void:
+	var ins: Vector4 = UiTheme.current_insets(self)
+	var side: float = maxf(float(UiTheme.SPACE_XL), UiTheme.card_side_margin(get_viewport_rect().size.x) - float(UiTheme.SPACE_M))
+	_sheet_style.content_margin_left = maxf(side, ins.x + UiTheme.SPACE_L)
+	_sheet_style.content_margin_right = maxf(side, ins.z + UiTheme.SPACE_L)
+	# Above the tab bar the bar already keeps the home indicator clear.
+	_sheet_style.content_margin_bottom = float(UiTheme.SPACE_L) + NAV_OVERLAP if base_lift > 0.0 else UiTheme.SPACE_XL + ins.w
 
 
 static func _box(color: Color, radius: int) -> StyleBoxFlat:

@@ -73,24 +73,14 @@ func _build() -> void:
 	_card.name = "QualityCard"
 	_card.visible = false
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_card.offset_left = -330
-	_card.offset_right = 330
-	_card.offset_top = 260
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.97)
-	sb.set_corner_radius_all(28)
-	sb.set_content_margin_all(28)
-	sb.shadow_color = Color(0, 0, 0, 0.2)
-	sb.shadow_size = 16
-	_card.add_theme_stylebox_override("panel", sb)
 	_card.add_to_group(MapInputBlockers.GROUP)
 	add_child(_card)
+	UiTheme.frame_card(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	_card.add_child(col)
-	col.add_child(_label("Grafik kalitesi", 32))
-	_status = _label("", 22)
+	col.add_child(UiTheme.title_label("Grafik kalitesi"))
+	_status = UiTheme.caption_label()
 	col.add_child(_status)
 	var group := ButtonGroup.new()
 	for k in MODES.size():
@@ -98,17 +88,20 @@ func _build() -> void:
 		b.text = MODE_LABELS[k]
 		b.toggle_mode = true
 		b.button_group = group
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 76)
-		b.add_theme_font_size_override("font_size", 26)
+		UiTheme.style_button(b, "secondary")
+		var on := UiTheme.box(UiTheme.NAVY, UiTheme.RADIUS_M)
+		b.add_theme_stylebox_override("pressed", on)
+		b.add_theme_stylebox_override("hover_pressed", on)
+		b.add_theme_color_override("font_pressed_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+		UiFx.attach_press(b)
 		b.pressed.connect(pick.bind(k))
 		col.add_child(b)
 		_choices.append(b)
 	var close := Button.new()
 	close.text = "Kapat"
-	close.focus_mode = Control.FOCUS_NONE
-	close.custom_minimum_size = Vector2(0, 76)
-	close.add_theme_font_size_override("font_size", 26)
+	UiTheme.style_button(close, "secondary")
+	UiFx.attach_press(close)
 	close.pressed.connect(func() -> void: _card.visible = false)
 	col.add_child(close)
 
@@ -120,3 +113,8 @@ func _label(text: String, px: int) -> Label:
 	l.add_theme_color_override("font_color", NAVY)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The floating card (lets the tab bar follow whether it is open).
+func card() -> Control:
+	return _card

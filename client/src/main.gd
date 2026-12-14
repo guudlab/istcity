@@ -14,6 +14,8 @@ var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
 var _owned: OwnedPropertiesSheet
+var _hud: TopHud
+var _nav: BottomNav
 
 
 func _ready() -> void:
@@ -21,6 +23,9 @@ func _ready() -> void:
 	property_service.source = MapDerivedPropertySource.new(map_manager)
 	_connect_backend()
 	_build_top_hud()
+	_build_bottom_nav()
+	_apply_theme()
+	_show_loading_screen()
 	map_manager.region_loaded.connect(_on_region_loaded)
 	if not map_manager.manifest.is_empty():
 		_on_region_loaded(map_manager.manifest)
@@ -92,8 +97,8 @@ func _build_top_hud() -> void:
 	hud.api = _api
 	hud.wallet = _wallet
 	hud.locator = MahalleLocator.load_region(map_manager.region_id)
-	if _account != null:
-		hud.settings_entries = [["properties", "Mülklerim"], ["account", "Hesap"], ["graphics", "Grafik"], ["perf", "Perf testi"]]
+	# Mülklerim and Profil live in the bottom tab bar; the settings card keeps the rest.
+	hud.show_settings_button = false
 	$UI.add_child(hud)
 	$UI.move_child(hud, 0)  # under the cards and the property panel
 	perf_test.set_button_visible(false)
@@ -102,6 +107,84 @@ func _build_top_hud() -> void:
 		_account.set_button_visible(false)
 		hud.avatar_pressed.connect(_account.toggle)
 	hud.settings_picked.connect(_on_settings_picked)
+	_hud = hud
+
+
+## Bottom tab bar (Harita, Mülklerim, Profil, Ayarlar). The active tab follows the
+## open card: closing a card (scrim, "Kapat") goes back to Harita.
+func _build_bottom_nav() -> void:
+	var nav := BottomNav.new()
+	nav.name = "BottomNav"
+	if _account == null:
+		nav.tabs = nav.tabs.filter(func(t: Array) -> bool: return t[0] in ["map", "settings"])
+	$UI.add_child(nav)  # on top: stays usable while a card is open; the sheet sits above it
+	_nav = nav
+	nav.tab_selected.connect(_on_tab)
+	var cards: Dictionary = {"settings": _hud.settings_card(), "graphics": quality_sheet.card()}
+	if _owned != null:
+		cards["properties"] = _owned.card()
+	if _account != null:
+		cards["account"] = _account.card()
+	for id: String in cards:
+		var c: Control = cards[id]
+		var tab: String = "settings" if id == "graphics" else id
+		c.visibility_changed.connect(func() -> void:
+			if c.visible:
+				nav.set_active(tab)
+			elif nav.active == tab and not _any_card_open(cards):
+				nav.set_active("map"))
+	# Keep the OSM credit and the build/debug lines above the bar.
+	var lift: float = nav.covered_height()
+	($UI/PropertyPanel as PropertyPanel).base_lift = lift
+	for path in ["BuildInfo", "DebugOverlay"]:
+		var l: Control = get_node("UI/" + path)
+		l.offset_top -= lift
+		l.offset_bottom -= lift
+
+
+func _any_card_open(cards: Dictionary) -> bool:
+	for c: Control in cards.values():
+		if c.visible:
+			return true
+	return false
+
+
+## Opens the screen behind a tab; one card at a time.
+func _on_tab(id: String) -> void:
+	_close_cards()
+	match id:
+		"properties":
+			if _owned != null:
+				_owned.toggle()
+		"account":
+			if _account != null:
+				_account.toggle()
+		"settings":
+			_hud.toggle_settings()
+
+
+func _close_cards() -> void:
+	for c: Control in [_hud.settings_card(), quality_sheet.card(), perf_test.card()]:
+		c.visible = false
+	if _owned != null and _owned.is_open():
+		_owned.toggle()
+	if _account != null:
+		_account.card().visible = false
+
+
+## One design system for every control on the UI layer (UiTheme).
+func _apply_theme() -> void:
+	var theme: Theme = UiTheme.build_theme()
+	for c: Node in $UI.get_children():
+		if c is Control and not c is LoadingScreen:
+			(c as Control).theme = theme
+
+
+## Branded loading screen until the first view of the map is ready (§16).
+func _show_loading_screen() -> void:
+	var ls := LoadingScreen.new()
+	ls.map_manager = map_manager
+	$UI.add_child(ls)
 
 
 ## Opens what the top bar's settings card picked.

@@ -139,39 +139,28 @@ func _build() -> void:
 	_card.name = "AccountCard"
 	_card.visible = false
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_card.offset_left = -330
-	_card.offset_right = 330
-	_card.offset_top = 260
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.97)
-	sb.set_corner_radius_all(28)
-	sb.set_content_margin_all(28)
-	sb.shadow_color = Color(0, 0, 0, 0.2)
-	sb.shadow_size = 16
-	_card.add_theme_stylebox_override("panel", sb)
 	_card.add_to_group(MapInputBlockers.GROUP)
 	add_child(_card)
+	UiTheme.frame_card(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	_card.add_child(col)
-	col.add_child(_label("Hesap", 32))
-	_status = _label("", 22)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(UiTheme.title_label("Hesap"))
+	_status = UiTheme.caption_label()
 	col.add_child(_status)
 	_email = _make_input("E-posta adresi", LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS)
 	col.add_child(_email)
-	_send = _action("Kod gönder", _on_send)
+	_send = _action("Kod gönder", _on_send, "primary")
 	col.add_child(_send)
 	_code = _make_input("6 haneli kod", LineEdit.KEYBOARD_TYPE_NUMBER)
 	_code.max_length = 10
 	_code.visible = false
 	col.add_child(_code)
-	_verify = _action("Doğrula", _on_verify)
+	_verify = _action("Doğrula", _on_verify, "primary")
 	_verify.visible = false
 	col.add_child(_verify)
-	_message = _label("", 22)
-	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message = UiTheme.caption_label()
+	_message.add_theme_color_override("font_color", UiTheme.WARNING)
 	col.add_child(_message)
 	col.add_child(_action("Kapat", func() -> void: _card.visible = false))
 
@@ -181,16 +170,15 @@ func _make_input(placeholder: String, keyboard: LineEdit.VirtualKeyboardType) ->
 	e.placeholder_text = placeholder
 	e.virtual_keyboard_type = keyboard
 	e.custom_minimum_size = Vector2(0, 76)
-	e.add_theme_font_size_override("font_size", 26)
+	e.add_theme_font_size_override("font_size", UiTheme.FONT_CALLOUT)
 	return e
 
 
-func _action(text: String, on_press: Callable) -> Button:
+func _action(text: String, on_press: Callable, kind: String = "secondary") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 76)
-	b.add_theme_font_size_override("font_size", 26)
+	UiTheme.style_button(b, kind)
+	UiFx.attach_press(b)
 	b.pressed.connect(on_press)
 	return b
 
@@ -202,3 +190,8 @@ func _label(text: String, px: int) -> Label:
 	l.add_theme_color_override("font_color", NAVY)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The floating card (lets the tab bar follow whether it is open).
+func card() -> Control:
+	return _card
