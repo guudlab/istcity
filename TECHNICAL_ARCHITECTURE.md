@@ -21,7 +21,7 @@ Status: **DRAFT v0.1, awaiting approval** · Scope: Phase 1 proof of concept (Po
 | Engine | Godot **4.8.x stable**, pinned exact patch in `project.godot` and CI | 4.8 shipped 10 Dec 2026. If an early 4.8 regression blocks us, fall back to the latest 4.7.x; the PoC uses nothing 4.8-specific. |
 | Language | GDScript, static typing everywhere (`var x: int`, typed arrays, `class_name`) | Typed GDScript is faster and catches errors at parse time. |
 | Renderer | **Mobile** renderer (Vulkan/Metal); verify on a low-end Android device, keep **Compatibility** (GLES3) as a fallback switch | Decide at the Phase 1 on-device checkpoint. |
-| Tests (client) | **GUT** (Godot Unit Test) as a dev-only addon, runnable headless | Only third-party addon in the PoC. |
+| Tests (client) | **GUT 9.7.1** (Godot Unit Test) as a dev-only addon, runnable headless | Only third-party addon in the PoC. 9.7.1 targets 4.7; verified on 4.8.0. Upgrade when a 4.8 GUT release ships. |
 | Data pipeline | TypeScript on Node 24, **zero npm dependencies**, `node:test` for tests | Same language as the future backend; projection/chunk code can be shared later. |
 | Map data | OpenStreetMap via Overpass API (PoC bbox) → later Geofabrik Turkey extract → PostGIS | ODbL attribution is mandatory (§10, R7). |
 

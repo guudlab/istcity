@@ -22,11 +22,12 @@ Status: **DRAFT v0.1, awaiting approval.** Each phase ends with a demo and a go/
 
 Each step is a small, reviewable increment with its own tests. I stop and report after steps 1.1, 1.4, 1.6 and 1.8.
 
-### 1.0 Repository and project skeleton
+### 1.0 Repository and project skeleton: ✅ done
 - Monorepo: `client/` (Godot), `tools/osm-pipeline/`, `docs/`, root docs, `.gitignore`, `.gitattributes` (LFS not needed yet).
 - `project.godot` pinned to Godot 4.8.x, Mobile renderer, stretch mode for phones, input map actions.
 - GUT addon, headless test command, GitHub Actions workflow running pipeline tests + GUT.
 - **Done when:** project opens in the editor; `godot --headless` runs a trivial GUT test; CI green.
+- **As built:** Godot 4.8.0 stable, GUT 9.7.1 (officially for 4.7.x, verified working on 4.8.0: 6/6 tests pass and a failing test exits non-zero), Mobile renderer, Jolt physics, sensor-landscape orientation, camera input actions (WASD/arrows pan, Q/E rotate, R/F tilt, +/- zoom, Home recentre). Android export preset moves to step 1.8.
 
 ### 1.1 OSM data pipeline
 - `fetch` (Overpass, saves raw snapshot), `build` (normalise, project, simplify, heights, chunk, manifest, stats).
