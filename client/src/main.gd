@@ -30,6 +30,7 @@ func _ready() -> void:
 	_connect_backend()
 	_build_top_hud()
 	_build_bottom_nav()
+	add_child(KeyboardHelper.new())
 	_apply_theme()
 	_show_loading_screen()
 	_show_welcome()
@@ -39,6 +40,7 @@ func _ready() -> void:
 
 
 func _on_region_loaded(manifest: Dictionary) -> void:
+	_prebuild_pages.call_deferred()
 	var bounds: Rect2 = map_manager.bounds_xz()
 	camera_rig.set_bounds(bounds)
 	camera_rig.set_view_bounds(map_manager.view_bounds_xz())
@@ -281,15 +283,44 @@ func _show_map() -> void:
 ## animates the change: PUSH/POP slide (sub-pages), FADE crossfades (tabs, map).
 func _sync_pages(how: UiPage.Transition = UiPage.Transition.NONE) -> void:
 	var top: String = _stack.top()
-	if _pages.has(top) and how != UiPage.Transition.POP:
-		_raise_page(_pages[top])
+	var incoming: UiPage = _pages.get(top)
+	# A see-through page (İşletme over the map) never slides: crossfade both ways.
+	if how == UiPage.Transition.PUSH or how == UiPage.Transition.POP:
+		for p: UiPage in _pages.values():
+			if p.see_through and (p == incoming or (p.visible and not p.closing)):
+				how = UiPage.Transition.FADE
+	if incoming != null and how != UiPage.Transition.POP:
+		_raise_page(incoming)
+	var fade_out: bool = incoming == null or incoming.see_through
 	for id: String in _pages:
 		var page: UiPage = _pages[id]
 		if id == top:
 			page.open(how)
 		else:
-			page.close(how, top.is_empty())
+			page.close(how, fade_out)
 	_nav.set_active(_stack.tab())
+	_show_hud(top.is_empty())
+
+
+## Builds the pages one per frame after the map is in, so a first open only refreshes.
+func _prebuild_pages() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for page: UiPage in _pages.values():
+		if not is_instance_valid(page):
+			return
+		page.prebuild()
+		await get_tree().process_frame
+
+
+## The top bar belongs to the map: pages (some see-through, like İşletme) hide it.
+func _show_hud(on: bool) -> void:
+	if _hud == null or _hud.visible == on:
+		return
+	if on:
+		_hud.visible = true
+		UiFx.fade_in(_hud, 0.2)
+	else:
+		_hud.visible = false
 
 
 ## Draws [param page] above the other pages (an incoming page covers the old one).

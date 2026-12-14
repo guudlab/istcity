@@ -660,6 +660,24 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
 - **Motion and haptics** (`UiFx`): press squish + light haptic tick, card pop-in, sheet slide-up, all
   ≤ 0.3 s, never blocking input; `UiFx.reduce_motion` skips them. The sheet slides by moving its
   offsets, not `position`, so it keeps fitting its content.
+- **Navigation motion** (PR 62): `UiPage.open/close(Transition)`. Sub-pages PUSH in from the right
+  while the page below drifts 30 % left and dims; Geri POPs them out to the right; tab changes
+  crossfade (incoming page raised on top); the map fades in/out. Slides 0.36 s quint-out. Pages
+  with a back button take an edge swipe (first 36 px) with the page below revealed underneath
+  (`PageStack.below()`); it completes past 40 % of the width or on a quick flick. The tab bar's
+  amber pill is drawn by the tab row and slides/stretches between tabs.
+- **Building sheet gestures**: follows the finger; detents full and compact (name + meta line);
+  release decided by `PropertyPanel.release_target`; pulling up rubber-bands by stretching the
+  bottom margin; dismiss slides it down and clears the selection; tapping the grabber toggles.
+- **Card exit**: `UiFx.pop_out` keeps a hidden `frame_card` drawn for 0.16 s while it shrinks and
+  fades with its scrim. The loading logo is capped at min(60 % width, 34 % height) on tablets.
+- **Keyboard and scrolling** (iPhone feedback, PR 63): `KeyboardHelper` closes the keyboard on a
+  tap outside the focused field and announces its height on `EventBus.keyboard_height_changed`;
+  pages end at the keyboard and scroll the field into view, the building sheet rides on top of
+  it. Page lists scroll under the tab bar with a tail spacer (`UiPage.tail_height`); cards and
+  buttons in a page body pass drags up to the scroll (`scroll_friendly_filter`). See-through
+  pages (İşletme: `see_through`, `fill_height`) crossfade instead of sliding, and the top bar
+  only shows on the map. Pages are prebuilt one per frame after the map loads.
 - **Start-up**: the boot splash (`application/boot_splash/*`) shows the iCityLive icon + wordmark
   (`client/assets/brand/splash.png`) on `#f4f7fb`; the iOS launch storyboard uses the same colour.
   `LoadingScreen` then repeats the same image at the same on-screen size, so the hand-over is

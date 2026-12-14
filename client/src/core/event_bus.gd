@@ -23,3 +23,7 @@ signal camera_focus_requested(world_aabb: AABB)
 
 ## Asks for a one-shot sound effect; [GameAudio] plays it. Emit through [method Sfx.play].
 signal sfx_requested(cue: StringName)
+
+## Emitted when the on-screen keyboard opens, closes or changes height.
+## [param height] is in canvas pixels (0 = closed).
+signal keyboard_height_changed(height: float)
