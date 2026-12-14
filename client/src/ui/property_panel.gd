@@ -6,7 +6,10 @@ extends PanelContainer
 ## building shows its price and hourly income, and "Satın al" asks for a second tap to
 ## confirm ("Onayla"), then lets [PurchaseService] ask the server; the panel shows the
 ## server's answer. Without a server the buy button stays disabled.
-## "Odakla" frames the building with the camera ("Vazgeç" while confirming), "✕" clears the selection.
+## Layout from Kaan's design (14 Dec 2026): name left and a status chip right, a meta
+## line (kind • floors • m² • place), three cards (Fiyat, Tahmini gelir, Turistik
+## bölge), then "Satın al" with the Akçe coin, "Teklif ver" ("Vazgeç" while
+## confirming) and an icon-only focus button. Tapping the handle closes the sheet.
 ## Builds its own child controls so it needs no separate scene file.
 
 const NAVY := UiTheme.NAVY
@@ -14,6 +17,14 @@ const GREY := UiTheme.SUBTLE
 const TILE := UiTheme.FILL
 ## How far the sheet covers the tab bar's rounded top edge.
 const NAV_OVERLAP: float = 40.0
+const COIN := preload("res://assets/icons/ui/akce_coin.svg")
+const FOCUS_ICON := preload("res://assets/icons/hugeicons/gps_01.svg")
+## Chip colours: background, text.
+const CHIP_COLORS: Dictionary = {
+	"Satılık": [Color("fcefd2"), Color("8a5a00")],
+	"Senin": [Color("dcf3e4"), Color("17733f")],
+	"Sahipli": [Color("e6e9f0"), Color("3b4256")],
+}
 const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değil."
 
 @export var property_service: PropertyService
@@ -38,9 +49,11 @@ var buying: bool = false
 
 var _title: Label
 var _subtitle: Label
-var _height_value: Label
-var _levels_value: Label
-var _area_value: Label
+var _chip: Label
+var _chip_box: PanelContainer
+var _income: Label
+var _tourist: Label
+var _offer: Button
 var _ownership: Label
 var _price: Label
 var _message: Label
@@ -48,6 +61,7 @@ var _source: Label
 var _buy: Button
 var _focus: Button
 var _close: Button
+var _cards: HBoxContainer
 ## Height kept free at the bottom when the sheet is closed (the tab bar), so the
 ## OSM credit sits above it.
 var base_lift: float = 0.0:
@@ -85,20 +99,22 @@ func show_info(p: PropertyInfo) -> void:
 		_message.text = ""
 	info = p
 	_title.text = p.title()
-	_subtitle.text = p.subtitle()
-	_height_value.text = "~%d m" % roundi(p.height_m)
-	_levels_value.text = str(p.levels) if p.levels > 0 else "—"
-	_area_value.text = "%d m²" % roundi(p.footprint_m2)
-	# Descriptive facts only (§13.8); ownership and price come from the server later.
-	var lines: PackedStringArray = [p.facts_line(), p.sale_line()]
-	if not p.place_line().is_empty():
-		lines.append(p.place_line())
-	if p.server_state == "none" and not p.ownership_available and not p.landmark:
-		lines.append(OWNERSHIP_TEXT)
+	_subtitle.text = p.meta_line()
+	_set_chip(p.status_chip())
+	_price.text = p.price_value()
+	_income.text = p.income_value()
+	_tourist.text = p.tourist_value()
+	# Money cards only where the server knows a price or income (§15.7).
+	_cards.visible = p.server_state == "ok" or p.landmark_dist_m >= 0.0
+	# Without a server answer say why nothing can be bought; never invent ownership.
+	var lines: PackedStringArray = []
+	if p.server_state != "ok":
+		lines.append(p.sale_line())
+		if p.server_state == "none" and not p.ownership_available and not p.landmark:
+			lines.append(OWNERSHIP_TEXT)
 	_ownership.text = "\n".join(lines)
+	_ownership.visible = not lines.is_empty()
 	_source.text = "Kaynak: %s" % p.source_label
-	_price.text = p.price_line()
-	_price.visible = not _price.text.is_empty()
 	_message.visible = not _message.text.is_empty()
 	_refresh_buttons()
 	var was_hidden: bool = not visible
@@ -130,11 +146,20 @@ func hide_panel() -> void:
 	_place_attribution()
 
 
-func _on_focus() -> void:
+## "Teklif ver": cancels a pending confirm; offers between players come with trading
+## (Phase 6), so until then it says so instead of pretending.
+func _on_offer() -> void:
 	if confirming:
 		confirming = false
 		_refresh_buttons()
 		return
+	_set_message("Teklif verme, oyuncular arası ticaretle gelecek.")
+
+
+func _on_focus() -> void:
+	if confirming:
+		confirming = false
+		_refresh_buttons()
 	if camera != null and info != null:
 		camera.focus_on_aabb(info.bounds)
 
@@ -193,9 +218,36 @@ func _refresh_buttons() -> void:
 		_buy.text = "Senin"
 	else:
 		_buy.text = "Satın al"
-	_focus.text = "Vazgeç" if confirming and can else "Odakla"
+	_offer.text = "Vazgeç" if confirming and can else "Teklif ver"
+	_center_buy()
 	if not confirming and _message.text.ends_with("satın alınsın mı?"):
 		_set_message("")
+
+
+## Centres the coin and the label together (Button centres only the text).
+func _center_buy() -> void:
+	var font: Font = _buy.get_theme_font("font")
+	var px: int = _buy.get_theme_font_size("font_size")
+	var group: float = 40.0 + float(UiTheme.SPACE_S) + font.get_string_size(_buy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var left: float = maxf(float(UiTheme.SPACE_M), (_buy.size.x - group) * 0.5)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:  # its own boxes (style_button)
+		var sb := _buy.get_theme_stylebox(st) as StyleBoxFlat
+		if sb != null:
+			sb.content_margin_left = left
+			sb.content_margin_right = float(UiTheme.SPACE_M)
+
+
+func _set_chip(text: String) -> void:
+	_chip.text = text
+	_chip_box.visible = not text.is_empty()
+	var c: Array = CHIP_COLORS.get(text, [UiTheme.FILL, UiTheme.SUBTLE])
+	var sb := _box(c[0], 18)
+	sb.content_margin_left = UiTheme.SPACE_M
+	sb.content_margin_right = UiTheme.SPACE_M
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	_chip_box.add_theme_stylebox_override("panel", sb)
+	_chip.add_theme_color_override("font_color", c[1])
 
 
 func _on_close() -> void:
@@ -226,68 +278,104 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 18)
 	add_child(col)
 
+	_close = Button.new()
+	_close.name = "Close"
+	_close.flat = true
+	_close.focus_mode = Control.FOCUS_NONE
+	_close.tooltip_text = "Kapat"
+	_close.custom_minimum_size = Vector2(160, 28)
+	_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_close.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_close.pressed.connect(_on_close)
+	col.add_child(_close)
 	var handle := Panel.new()
-	handle.custom_minimum_size = Vector2(80, 8)
-	handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	handle.add_theme_stylebox_override("panel", _box(Color(0.12, 0.16, 0.27, 0.18), 4))
 	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(handle)
+	handle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	handle.offset_left = -40
+	handle.offset_right = 40
+	handle.offset_top = -4
+	handle.offset_bottom = 4
+	_close.add_child(handle)
 
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", UiTheme.SPACE_S)
 	col.add_child(head)
-	var titles := VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override("separation", 4)
-	head.add_child(titles)
-	_title = _label(40, NAVY, true)
+	_title = _label(UiTheme.FONT_LARGE, NAVY, true)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	titles.add_child(_title)
-	_subtitle = _label(24, GREY)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_title)
+	_chip_box = PanelContainer.new()
+	_chip_box.name = "Status"
+	_chip_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_chip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(_chip_box)
+	_chip = _label(UiTheme.FONT_BODY - 2, NAVY, true)
+	_chip_box.add_child(_chip)
+
+	_subtitle = _label(UiTheme.FONT_BODY, GREY)
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	titles.add_child(_subtitle)
-	_close = _button("✕", false)
-	_close.name = "Close"
-	_close.custom_minimum_size = Vector2(UiTheme.TOUCH_MIN, UiTheme.TOUCH_MIN)
-	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_close.pressed.connect(_on_close)
-	head.add_child(_close)
+	col.add_child(_subtitle)
 
-	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 14)
-	col.add_child(stats)
-	_height_value = _stat(stats, "Yükseklik")
-	_levels_value = _stat(stats, "Kat")
-	_area_value = _stat(stats, "Taban alanı")
+	_cards = HBoxContainer.new()
+	_cards.name = "Cards"
+	_cards.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	col.add_child(_cards)
+	_price = _stat(_cards, "Fiyat")
+	_price.name = "Price"
+	_income = _stat(_cards, "Tahmini gelir")
+	_income.name = "Income"
+	_tourist = _stat(_cards, "Turistik bölge")
+	_tourist.name = "Tourist"
 
-	_ownership = _label(22, GREY)
+	_ownership = _label(UiTheme.FONT_CAPTION + 2, GREY)
 	_ownership.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_ownership)
-
-	_price = _label(30, NAVY, true)
-	_price.name = "Price"
-	_price.visible = false
-	col.add_child(_price)
-	_message = _label(24, UiTheme.WARNING)
+	_message = _label(UiTheme.FONT_BODY, UiTheme.WARNING)
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.visible = false
 	col.add_child(_message)
 
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 14)
+	actions.add_theme_constant_override("separation", UiTheme.SPACE_S)
 	col.add_child(actions)
 	_buy = _button("Satın al", true)
 	_buy.name = "Buy"
+	_buy.icon = COIN
+	_buy.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_buy.resized.connect(_center_buy)
+	_buy.add_theme_constant_override("icon_max_width", 40)
+	_buy.add_theme_constant_override("h_separation", UiTheme.SPACE_S)
+	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		_buy.add_theme_color_override(st, Color.WHITE)
+	_buy.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.55))
 	_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buy.size_flags_stretch_ratio = 1.6
+	_buy.size_flags_stretch_ratio = 1.3
 	_buy.disabled = true
 	_buy.tooltip_text = "Satın alma için oyun sunucusu gerekiyor."
 	_buy.pressed.connect(_on_buy)
 	actions.add_child(_buy)
-	_focus = _button("Odakla", false)
+	_offer = _button("Teklif ver", false)
+	_offer.name = "Offer"
+	_offer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_offer.pressed.connect(_on_offer)
+	UiTheme.style_button(_offer, "ghost", 30)
+	_offer.add_theme_font_override("font", _bold_font())
+	actions.add_child(_offer)
+	_focus = _button("", false)
 	_focus.name = "Focus"
-	_focus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_focus.tooltip_text = "Odakla"
+	_focus.icon = FOCUS_ICON
+	_focus.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_focus.add_theme_constant_override("icon_max_width", 44)
+	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		_focus.add_theme_color_override(st, NAVY)
+	_focus.custom_minimum_size.x = 92
 	_focus.pressed.connect(_on_focus)
+	UiTheme.style_button(_focus, "ghost", 30)
+	_focus.add_theme_font_override("font", _bold_font())
 	actions.add_child(_focus)
 
 	_source = _label(18, GREY)
@@ -298,19 +386,25 @@ func _stat(parent: Container, caption: String) -> Label:
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := _box(TILE, 18)
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
+	sb.content_margin_left = UiTheme.SPACE_M
+	sb.content_margin_right = UiTheme.SPACE_S
+	sb.content_margin_top = UiTheme.SPACE_S
+	sb.content_margin_bottom = UiTheme.SPACE_S
 	tile.add_theme_stylebox_override("panel", sb)
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(tile)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(v)
-	v.add_child(_label(20, GREY))
-	(v.get_child(0) as Label).text = caption
-	var value := _label(30, NAVY, true)
+	var cap := _label(UiTheme.FONT_CAPTION, GREY)
+	cap.text = caption
+	cap.clip_text = true
+	cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(cap)
+	# Equal-width cards: values shrink with "…" instead of widening their card.
+	var value := _label(UiTheme.FONT_CALLOUT - 2, NAVY, true)
+	value.clip_text = true
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(value)
 	return value
 

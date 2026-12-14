@@ -10,3 +10,4 @@ bottom tab bar; chosen by Kaan on 14 Dec 2026. Not a code dependency: only these
 | building_03.svg | Building03Icon |
 | user.svg | UserIcon |
 | settings_02.svg | Settings02Icon |
+| gps_01.svg | Gps01Icon |

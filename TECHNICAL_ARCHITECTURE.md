@@ -634,6 +634,13 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   only, the active tab is an amber pill with its label). Icons are SVGs from the Hugeicons free
   set (MIT, `client/assets/icons/hugeicons/`, licence file alongside). The active tab follows the
   open card. The property sheet docks on top of the bar; the OSM credit is lifted above both.
+- **Building sheet** (`PropertyPanel`, Kaan's design 14 Dec): name left, status chip right
+  (Satılık / Senin / Sahipli / Simge yapı, from the server; none offline), meta line
+  (kind • floors • m² • address or mahalle), three equal cards Fiyat / Tahmini gelir / Turistik
+  bölge, then "Satın al" with the Akçe coin, "Teklif ver" and an icon-only focus button. Turistik
+  bölge is descriptive: "Evet · 120 m" within 300 m of a landmark (the price already includes the
+  landmark bonus, §15); there is no tourist income bonus in the economy. "Teklif ver" says offers
+  come with player trading (Phase 6) and doubles as "Vazgeç" while a purchase waits for "Onayla".
 - **Cards** (`UiTheme.frame_card`): modal cards under the top bar with a dimmed scrim; tapping the
   scrim closes the card. All cards, the scrim, the bars and the loading screen join
   `MapInputBlockers`.

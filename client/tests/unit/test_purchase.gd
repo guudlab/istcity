@@ -96,15 +96,19 @@ func test_panel_asks_to_confirm_then_buys_and_shows_the_answer() -> void:
 	p.server_state = "ok"
 	panel.show_info(p)
 	var buy: Button = panel.find_child("Buy", true, false)
-	var focus: Button = panel.find_child("Focus", true, false)
+	var offer: Button = panel.find_child("Offer", true, false)
 	assert_false(buy.disabled)
 	assert_eq(buy.text, "Satın al")
-	assert_eq((panel.find_child("Price", true, false) as Label).text, "Fiyat 21.600 Akçe · saatte 102 Akçe")
+	assert_eq((panel.find_child("Price", true, false) as Label).text, "21.600")
+	assert_eq((panel.find_child("Income", true, false) as Label).text, "+102/sa")
+	assert_eq((panel.find_child("Status", true, false).get_child(0) as Label).text, "Satılık")
+	assert_eq(offer.text, "Teklif ver")
+	assert_not_null(buy.icon, "Akçe coin on the buy button")
 	await panel._on_buy()
 	assert_eq(buy.text, "Onayla", "first tap only asks")
-	assert_eq(focus.text, "Vazgeç")
+	assert_eq(offer.text, "Vazgeç")
 	assert_eq(t.calls("/purchase").size(), 0)
-	panel._on_focus()
+	panel._on_offer()
 	assert_eq(buy.text, "Satın al", "Vazgeç cancels")
 	await panel._on_buy()
 	await panel._on_buy()
@@ -120,3 +124,27 @@ func test_panel_without_server_keeps_buy_disabled() -> void:
 	add_child_autofree(panel)
 	panel.show_info(_for_sale())
 	assert_true((panel.find_child("Buy", true, false) as Button).disabled)
+
+
+func test_sheet_values_for_kaans_layout() -> void:
+	var p := _for_sale()
+	p.server_state = "ok"
+	p.category = "commercial"
+	p.levels = 5
+	p.footprint_m2 = 286.0
+	p.address = "Divanyolu"
+	p.display_name = "Alemdar Cd. No. 14"
+	assert_eq(p.meta_line(), "%s • 5 kat • 286 m² • Divanyolu" % p.category_label())
+	assert_eq(p.status_chip(), "Satılık")
+	p.landmark_dist_m = 120.0
+	assert_eq(p.tourist_value(), "Evet · 120 m")
+	p.landmark_dist_m = 900.0
+	assert_eq(p.tourist_value(), "Hayır")
+	p.landmark_dist_m = -1.0
+	assert_eq(p.tourist_value(), "—")
+	p.mark_bought(102)
+	assert_eq(p.status_chip(), "Senin")
+	assert_eq(p.price_value(), "—")
+	assert_eq(p.income_value(), "+102/sa")
+	var q := PropertyInfo.new()
+	assert_eq(q.status_chip(), "", "no server, no invented status")
