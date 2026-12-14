@@ -54,16 +54,25 @@ func test_palette_spread() -> void:
 	for k in 200:
 		var r := _rec([[0, 0], [12, 0], [12, 8], [0, 8]], 9.0, "other", "w%d" % k)
 		seen[BuildingStyle.of(r, OrientedBox.of(r.outer)).facade] = true
-	assert_gt(seen.size(), BuildingStyle.FACADE_PALETTE.size() - 2, "most palette colours used")
+	var distinct := {}
+	for c in BuildingStyle.FACADE_PALETTE:
+		distinct[c] = true
+	assert_eq(seen.size(), distinct.size(), "every palette colour is used")
 
 
 func test_roof_rules() -> void:
 	var small := _rec([[0, 0], [12, 0], [12, 8], [0, 8]])
 	var box: OrientedBox = OrientedBox.of(small.outer)
 	assert_eq(BuildingStyle.roof_for(small, box, 0), BuildingStyle.Roof.FLAT, "hash bucket 0 stays flat")
-	assert_eq(BuildingStyle.roof_for(small, box, 1 << 12), BuildingStyle.Roof.HIP)
-	assert_eq(BuildingStyle.roof_for(small, box, 2 << 12), BuildingStyle.Roof.GABLE)
+	assert_eq(BuildingStyle.roof_for(small, box, 1 << 12), BuildingStyle.Roof.GABLE)
+	assert_eq(BuildingStyle.roof_for(small, box, 3 << 12), BuildingStyle.Roof.HIP)
+	var hips: int = 0
+	for k in 8:
+		if BuildingStyle.roof_for(small, box, k << 12) == BuildingStyle.Roof.HIP:
+			hips += 1
+	assert_eq(hips, 5, "hip roofs dominate, like the mockup")
 	var tall := _rec([[0, 0], [12, 0], [12, 8], [0, 8]], 25.0)
+	assert_eq(BuildingStyle.roof_for(_rec([[0, 0], [12, 0], [12, 8], [0, 8]], 20.0), box, 2 << 12), BuildingStyle.Roof.GABLE, "20 m still tiled")
 	assert_eq(BuildingStyle.roof_for(tall, box, 2 << 12), BuildingStyle.Roof.FLAT, "too tall")
 	var big := _rec([[0, 0], [40, 0], [40, 30], [0, 30]])
 	assert_eq(BuildingStyle.roof_for(big, OrientedBox.of(big.outer), 2 << 12), BuildingStyle.Roof.FLAT, "too large")

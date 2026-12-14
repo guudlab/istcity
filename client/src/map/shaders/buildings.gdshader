@@ -8,8 +8,8 @@ shader_type spatial;
 
 uniform float albedo_scale = 0.5;
 uniform float floor_h = 3.2;
-uniform float bay_w = 3.0;
-uniform vec3 glass : source_color = vec3(0.30, 0.40, 0.52);
+uniform float bay_w = 3.6;
+uniform vec3 glass : source_color = vec3(0.42, 0.47, 0.54);
 uniform vec3 shop_glass : source_color = vec3(0.22, 0.28, 0.34);
 
 float box_mask(vec2 p, vec2 lo, vec2 hi, vec2 aa) {
@@ -27,7 +27,7 @@ vec3 facade(vec3 base, float shop, vec2 uv, vec2 uv2) {
 	if (v > wall_h - 0.35) {
 		return trim;
 	}
-	vec3 c = base * mix(0.86, 1.0, smoothstep(0.0, 2.5, v));  // soft ground darkening
+	vec3 c = base * mix(0.9, 1.0, smoothstep(0.0, 2.5, v));  // soft ground darkening
 	float n_bays = floor(edge_len / bay_w);
 	if (n_bays < 1.0) {
 		return c;
@@ -37,7 +37,7 @@ vec3 facade(vec3 base, float shop, vec2 uv, vec2 uv2) {
 	float f = floor(v / floor_h);
 	float ly = v - f * floor_h;
 	// Fade windows once a metre is below ~1.5 px (far zoom): avoids shimmer.
-	float fade = 1.0 - smoothstep(0.35, 0.8, max(aa.x, aa.y));
+	float fade = 1.0 - smoothstep(0.25, 0.55, max(aa.x, aa.y));
 	if (f < 0.5 && shop > 0.5) {
 		float m = box_mask(vec2(lx, ly), vec2(0.18 * bw, 0.25), vec2(0.82 * bw, 2.6), aa);
 		float fr = box_mask(vec2(lx, ly), vec2(0.12 * bw, 0.15), vec2(0.88 * bw, 2.7), aa);
@@ -47,15 +47,12 @@ vec3 facade(vec3 base, float shop, vec2 uv, vec2 uv2) {
 	if ((f + 1.0) * floor_h > wall_h - 0.2) {
 		return c;  // no full storey left under the cornice
 	}
-	float half_w = min(0.62, bw * 0.32);
-	vec2 lo = vec2(bw * 0.5 - half_w, 0.85);
-	vec2 hi = vec2(bw * 0.5 + half_w, 2.45);
-	float frame = box_mask(vec2(lx, ly), lo - 0.12, hi + vec2(0.12, 0.0), aa);
+	// Simple small windows, no frames or reflections: reads as a clean map icon.
+	float half_w = min(0.45, bw * 0.22);
+	vec2 lo = vec2(bw * 0.5 - half_w, 1.0);
+	vec2 hi = vec2(bw * 0.5 + half_w, 2.2);
 	float win = box_mask(vec2(lx, ly), lo, hi, aa);
-	c = mix(c, trim, frame * fade);
-	// Slightly lighter top of each pane reads as a reflection.
-	vec3 g = mix(glass, glass * 1.35, smoothstep(lo.y, hi.y, ly));
-	return mix(c, g, win * fade);
+	return mix(c, glass, win * fade * 0.85);
 }
 
 void fragment() {

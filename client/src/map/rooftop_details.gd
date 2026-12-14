@@ -4,7 +4,11 @@ extends RefCounted
 ## roofs; AC units, water tanks and solar panels on flat roofs. Deterministic per
 ## building id; no extra draw calls.
 
-const CHIMNEY_COLOR := Color(0.70, 0.36, 0.30)
+## Minimal look (Kaan, 14 Dec 2026): flat roofs stay clean; only some tiled roofs get a chimney.
+const FLAT_PROPS_ENABLED: bool = false
+## Share of pitched roofs with a chimney (by the building's random value).
+const CHIMNEY_SHARE: float = 0.35
+const CHIMNEY_COLOR := Color(0.93, 0.90, 0.84)
 const AC_COLOR := Color(0.86, 0.87, 0.88)
 const TANK_COLORS: Array[Color] = [Color(0.92, 0.92, 0.90), Color(0.78, 0.32, 0.28)]
 const SOLAR_COLOR := Color(0.20, 0.32, 0.58)
@@ -16,6 +20,7 @@ const EDGE_MARGIN: float = 1.0
 
 
 ## Chimney on a gable/hip roof, set off the ridge so it reads in the 45° view.
+## Callers decide which buildings get one ([constant CHIMNEY_SHARE]).
 static func add_pitched(md: BuildingMeshBuilder.MeshData, box: OrientedBox, h: float, ridge: float,
 		style: BuildingStyle) -> void:
 	if box.half_short < 1.5:

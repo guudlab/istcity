@@ -21,7 +21,7 @@ const AWNING_DEPTH: float = 1.0
 const AWNING_DROP: float = 0.45
 const AWNING_MIN_EDGE: float = 4.0
 const AWNING_COLORS: Array[Color] = [
-	Color(0.86, 0.30, 0.30), Color(0.25, 0.62, 0.45), Color(0.28, 0.50, 0.80), Color(0.95, 0.60, 0.22),
+	Color(0.78, 0.34, 0.28), Color(0.36, 0.55, 0.45), Color(0.30, 0.42, 0.60),
 ]
 
 ## Surface kinds for the building shader, stored in the vertex colour's alpha (§13.6.1).
@@ -80,12 +80,14 @@ static func add_building(md: MeshData, b: BuildingRecord) -> void:
 	if flat:
 		_add_roof(md, b, h, _plain(style.roof))
 		_add_parapet(md, b.outer, h, _plain(style.trim))
-		RooftopDetails.add_flat(md, b, box, h, style)
+		if RooftopDetails.FLAT_PROPS_ENABLED:
+			RooftopDetails.add_flat(md, b, box, h, style)
 	else:
 		var ridge: float = RoofBuilder.ridge_height(box)
 		RoofBuilder.add_pitched(md, box, h, ridge, style.roof_kind == BuildingStyle.Roof.HIP,
 				_plain(style.roof), _plain(style.facade))
-		RooftopDetails.add_pitched(md, box, h, ridge, style)
+		if style.rand < RooftopDetails.CHIMNEY_SHARE:
+			RooftopDetails.add_pitched(md, box, h, ridge, style)
 	if style.shopfront and h >= AWNING_TOP + 0.5:
 		_add_awnings(md, b.outer, style)
 
