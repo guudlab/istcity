@@ -1,6 +1,6 @@
 # Kentora — Technical Architecture
 
-Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 is a draft awaiting approval** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -69,10 +69,10 @@ Rules that enforce the architecture principles:
 ### 4.2 Chunk grid
 - Square chunks of **250 m × 250 m** in projected metres. Key `ChunkCoord(i, j)` with `i = floor(x / 250)`, `j = floor(z / 250)`.
 - A building belongs to the chunk containing its **footprint centroid** (no splitting; a building's mesh may overhang its chunk slightly, which is fine).
-- Chunk file: `data/map/<region>/chunks/<i>_<j>.json` (Phase 1), moving to a compact binary format in Phase 2 (§10, R4).
+- Chunk file: `data/map/<region>/chunks/<i>_<j>.bin`, binary format v2 since step 2.1 (§13.2). Phase 1 used `<i>_<j>.json` (schema v1 below).
 - A `manifest.json` per region lists bounds, origin, chunk size, chunk list, data snapshot date, schema version and the OSM attribution string.
 
-### 4.3 Chunk schema (v1, JSON)
+### 4.3 Chunk schema (v1, JSON; replaced by binary v2 in step 2.1, same fields, §13.2)
 ```json
 {
   "schema": 1,
@@ -260,7 +260,7 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 | R1 | **iOS needs macOS + Xcode**; no local Mac | Slower iOS iteration; signing limits | GitHub Actions macOS runner builds an unsigned .ipa for sideloading (7-day expiry with a free Apple ID). Paid Apple Developer account + TestFlight before external testers. |
 | R2 | **OSM height/levels data is sparse** in Istanbul | Flat or uniform skyline | Category defaults + deterministic jitter; landmark override table; later manual curation in PostGIS. |
 | R3 | **Landmarks (Hagia Sophia, Blue Mosque) extrude badly** (domes, courtyards, minarets) | The district's signature look suffers | Landmark override list → hand-made or Blender-made models placed by id (Phase 2). Phase 1 accepts plain extrusions. |
-| R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Phase 1 JSON is fine for ~30 chunks; Phase 2 moves to binary (`PackedFloat32Array` blobs) and gzip, measured first. |
+| R4 | **JSON chunk parsing cost and size** at district scale | Load hitches, big APK | Done in step 2.1: binary v2 with int16 centimetre coordinates (§13.2), 61 % smaller than JSON; gzip not used. |
 | R5 | **Float precision** if the world grows beyond Istanbul's core | Jitter far from origin | Per-city origin; origin rebasing if needed. Not a Phase 1 concern. |
 | R6 | **OSM ids are not stable ownership keys** | Ownership breaks when OSM edits split or merge buildings | Game-owned `property_id` with geometry snapshot; reconciliation job on data refresh. |
 | R7 | **ODbL licence obligations** (attribution; share-alike for derivative databases) | Legal exposure if ownership DB is considered a derivative database | Always show attribution in-game; keep OSM-derived data and proprietary game data in separate tables; **get legal review before launch**. |
@@ -286,9 +286,9 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 - **Property scope** (GDD §3, 14 Dec 2026): one building = one property, only residential/retail/office purchasable, landmarks give area bonuses. The pipeline should tag `purchasable` and `landmark` per building so the server import and the client agree.
 - **Backend** (§9) stays documented only. `PropertyService` already treats answers as async, so a `BackendPropertySource` can replace `MapDerivedPropertySource` without UI changes.
 
-## 13. Phase 2 architecture: map engine at scale (DRAFT, awaiting Kaan's approval)
+## 13. Phase 2 architecture: map engine at scale (approved by Kaan 14 Dec 2026)
 
-Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders at 60 FPS on a mid-range phone, looks like an illustrated isometric city map, and carries the descriptive data that Phase 3 (server) needs. No backend, no prices and no ownership in this phase. Nothing here is implemented until Kaan approves this section.
+Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders at 60 FPS on a mid-range phone, has a colourful stylised low-poly look (§13.6), and carries the descriptive data that Phase 3 (server) needs. No backend, no prices and no ownership in this phase.
 
 ### 13.1 Region
 - New region `historical_peninsula`: bbox lat 40.990–41.040, lon 28.915–28.990, **clipped by a region polygon** (`regions/historical_peninsula.json` → `mask`: the Theodosian land walls on the west, the Golden Horn on the north, the Marmara shore on the south). Buildings whose centroid is outside the mask are dropped. Sultanahmet (the PoC region) becomes a part of it; the PoC region stays in the repo for tests until step 2.4 lands, then is removed.
@@ -300,9 +300,10 @@ Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders a
 - Coordinates: **int16 in centimetres relative to the chunk centre** (range ±327 m covers buildings that overhang the chunk). Error ≤ 5 mm, well below the 0.3 m simplification tolerance.
 - Building record: string index of id, category (u8), height (u16, decimetres), levels (u8, 0 = unknown), flags (u8: landmark, has holes, eligible, …), ring count, then per ring a vertex count (u16) and the vertices.
 - Roads: class (u8), width (u8, decimetres/2), points. Areas (§13.6): kind (u8) and rings.
-- Reader: `BinaryChunkReader` (pure `RefCounted`, `PackedByteArray.decode_*`), returning the same `BuildingRecord` / `RoadRecord` objects as today, so the mesh builder does not change. Writer: `binary.ts` in the pipeline. A shared fixture (`chunk_v2_fixture.bin` + its expected JSON) is tested on both sides, like `geo_fixtures.json`.
+- Reader: `BinaryChunkReader` (pure `RefCounted`, `PackedByteArray.decode_*`), returning the same `BuildingRecord` / `RoadRecord` objects as today, so the mesh builder does not change. Writer: `binary.ts` in the pipeline. A shared fixture (`tools/osm-pipeline/test/fixtures/chunk_v2.bin` + `chunk_v2.json`) is tested on both sides, like `geo_projection.json`.
 - No gzip at first: iOS/Android app packages are already compressed. Measure load time and package size; add `decompress_dynamic` only if the numbers ask for it.
-- The manifest stays JSON (schema 2) and gains per-chunk byte sizes and the LOD tile list.
+- The manifest stays JSON (schema 2, `"format": "bin"`) and gains per-chunk byte sizes (`bytes`); the LOD tile list comes in step 2.5.
+- **As built (step 2.1):** Sultanahmet chunk data 622 KiB JSON → **243 KiB** binary (−61 %). Reading + decoding all 42 chunks in the container: 38 ms JSON → 28 ms binary (GDScript per-point decode dominates; ~0.7 ms per chunk on a worker thread, well inside the 8 ms budget). Strings (ids, categories, names, addresses) live in a per-chunk table; road names are stored but not read by the client yet.
 
 ### 13.3 Picking without physics
 - Phase 1 measured chunk attach at 4 ms (2 ms budget), mostly the `ConcavePolygonShape3D`. Phase 2 **removes collision shapes**: the orthographic camera ray is intersected analytically with the building prisms (footprint × height) in `BuildingSpatialIndex`: walk the grid cells under the ray's ground projection, test candidate footprints with a 2D ray-vs-polygon step plus the height range, keep the nearest hit.
@@ -321,11 +322,30 @@ Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders a
 - The client builds the landmark mesh from that description (`LandmarkMeshBuilder`, pure): a low base from the footprint plus parametric domes and minarets. No external 3D assets in Phase 2; Blender-made models can replace a description later with the same id.
 - Landmark flag is descriptive map data. The info panel shows "Simge yapı · satılık değil" for landmarks, as GDD §3 decided; the server keeps the final say on purchasability (Phase 3).
 
-### 13.6 Map look (isometric map style)
-- **Ground layers**: land is the base; sea comes from `natural=coastline` assembled into a land polygon per chunk (pipeline: stitch coastline ways, close along the bbox, clip per chunk) with a sea plane under everything; parks/gardens/cemeteries and squares as flat coloured areas. Areas go into the same chunk mesh (no extra draw call).
-- **Facade shader** instead of a texture atlas: walls get UVs in metres (u along the wall, v up), the shader draws windows per floor (3.2 m) and per bay (~3 m) with a per-building variation from the id hash; roofs get a small palette (terracotta, grey, light) by category and hash. One material, no textures, cheap on mobile. A real atlas stays an option if the procedural look is not enough.
-- **Roads**: width and colour by class (main avenues wider and lighter, alleys narrow), Divanyolu/tram line as a class.
-- Colours and exposure are tuned on Kaan's iPhone screenshots (docs/RENDERING_NOTES.md).
+### 13.6 Map look (stylised low-poly, decided by Kaan 14 Dec 2026)
+Style target: Kaan's reference image (colourful toy-like low-poly city: pastel facades, gable and flat roofs with details, windows, awnings, trees, sidewalks, crosswalks, street props) on top of the orthographic 45°/30° camera. The reference is a **style target only**; none of its assets are used. Real OSM blocks are dense and attached (row houses around courtyards), so the result is "colourful attached houses", not isolated toy houses.
+
+#### 13.6.1 Buildings (procedural, from footprints)
+- **Palette**: per-building facade colour from a pastel palette by category + id hash; roofs grey-blue, terracotta or light by hash; trims (cornice, window frames) a lighter tone. Vertex colours, one material.
+- **Roof shapes**: a footprint whose area is within ~85 % of its oriented bounding box and that is small (< ~400 m², ≤ 5 levels, residential/other) gets a **gable or hip roof** built on the oriented box (ridge along the long side); everything else gets a **flat roof with a parapet** (inset ring, 0.6 m). No straight skeleton in Phase 2.
+- **Facade detail** in the shader, from wall UVs in metres (u along the wall, v up): window grid per floor (3.2 m) and bay (~3 m) with frames and sills, a darker ground-floor band with doors/shop windows, a cornice line under the roof. Walls shorter than one bay stay plain.
+- **Awnings** on retail ground floors (striped, per-building colour) as thin geometry in the chunk mesh.
+- **Rooftop details** (chimneys, AC units, water tanks, solar panels, satellite dishes) as a few `MultiMesh` instances per chunk, placed deterministically inside the roof polygon.
+- Budget: the chunk mesh stays one surface; triangles per building rise from ~20 to ~60–120; checked per chunk against §11.
+
+#### 13.6.2 Streets and ground
+- **Roads**: asphalt by class width; **sidewalks with kerbs** as a strip along each side; lane markings and dashed centre lines in the road shader; **crosswalks** at intersections found by the pipeline (shared road nodes).
+- **Ground layers**: land base; sea from `natural=coastline` assembled into a land polygon per chunk (stitch coastline ways, close along the bbox, clip per chunk) with a sea plane under everything; parks, gardens, cemeteries (green) and squares (paving) as flat areas in the chunk mesh.
+- **Greenery and props**: trees from OSM `natural=tree` plus deterministic scatter in green areas and along wide sidewalks; street lamps, benches, bus stops along roads. All drawn with one `MultiMesh` per prop type per chunk; only on near chunks; density capped per chunk.
+- Cars and people are out of Phase 2 scope (they need animation and traffic logic).
+
+#### 13.6.3 Prop source (Kaan chose A, 14 Dec 2026)
+- **A. CC0 kits** (chosen): Kenney "City Kit" packs (Roads, Suburban, Commercial) and Quaternius packs, CC0 licence, glTF, low-poly and close to the reference style. Free; credited in `THIRD_PARTY.md` although CC0 does not require it.
+- **B. Procedural props** in code (spheres/cylinders for trees, boxes for lamps and benches): no assets at all, simpler look.
+- **C. Generated or made models** (Tripo, or Blender on Kaan's PC): custom look, costs credits or time; quality varies and every model needs a low-poly check.
+- Buildings stay procedural in every option; a modular facade kit is not needed because OSM footprints are irregular.
+
+Colours and exposure are tuned on Kaan's iPhone screenshots (docs/RENDERING_NOTES.md).
 
 ### 13.7 Quality tiers
 - `QualitySettings` (pure) + `AppConfig.quality_tier` with **low / medium / high**: shadows (off / 1 cascade low-res / 1 cascade), MSAA (off / 2× / 4×), render scale (0.75 / 0.9 / 1.0), facade detail (off / on / on), near radius (smaller on low).

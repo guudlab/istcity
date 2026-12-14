@@ -2,7 +2,7 @@
  * Builds Godot map chunks for a region from its committed raw snapshot.
  *
  * Usage: node build.ts --region historical_peninsula_poc [--out ../../client/data/map]
- * Output: <out>/<region>/manifest.json and <out>/<region>/chunks/<i>_<j>.json
+ * Output: <out>/<region>/manifest.json and <out>/<region>/chunks/<i>_<j>.bin (format: src/binary.ts)
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -10,6 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildRegion, type RegionConfig } from "./src/pipeline.ts";
 import { checkBudgets } from "./src/budgets.ts";
+import { encodeChunk } from "./src/binary.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -28,11 +29,14 @@ const outDir = resolve(arg("out", join(here, "..", "..", "client", "data", "map"
 rmSync(join(outDir, "chunks"), { recursive: true, force: true });
 mkdirSync(join(outDir, "chunks"), { recursive: true });
 let bytes = 0;
+const sizes = new Map<string, number>();
 for (const [key, doc] of chunks) {
-  const s = JSON.stringify(doc);
-  bytes += s.length;
-  writeFileSync(join(outDir, "chunks", `${key}.json`), s);
+  const b = encodeChunk(doc, cfg.chunk_size_m);
+  bytes += b.length;
+  sizes.set(key, b.length);
+  writeFileSync(join(outDir, "chunks", `${key}.bin`), b);
 }
+for (const c of manifest.chunks) c.bytes = sizes.get(`${c.i}_${c.j}`);
 const m = JSON.stringify(manifest, null, 2) + "\n";
 writeFileSync(join(outDir, "manifest.json"), m);
 
