@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { Sql } from "../../src/db/client.ts";
 import { asApi } from "../../src/db/client.ts";
 import { freshDatabase, REQUIRE_DB, testDatabaseUrl } from "./pg.ts";
+import { healthy, ledgerCheck } from "../../src/economy/check.ts";
 
 const skip = testDatabaseUrl() === null && !REQUIRE_DB ? "TEST_DATABASE_URL not set (runs in CI)" : false;
 const cfg = JSON.parse(readFileSync(new URL("../../economy/config.json", import.meta.url), "utf8"));
@@ -186,4 +187,17 @@ test("the API role cannot write money tables directly; anon/authenticated reach 
       await assert.rejects(sql.begin(async (tx) => { await tx.unsafe(`set local role ${role}`); await tx.unsafe(q); }), /permission denied/, `${role}: ${q}`);
     }
   }
+});
+
+test("ledgerCheck reports a healthy ledger after all of the above, and finds drift", { skip }, async () => {
+  const r = await ledgerCheck(sql, 20);
+  assert.ok(r.transactions > 0);
+  assert.equal(healthy(r), true, JSON.stringify(r));
+  assert.equal(r.system["system:grants"], -50_000 * 5);
+  assert.equal(r.total_balance + Object.values(r.system).reduce((a, b) => a + b, 0), 0, "money is conserved");
+  await sql`update game.wallets set balance = balance + 1 where user_id = ${U1}`;
+  const bad = await ledgerCheck(sql, 20);
+  assert.equal(bad.wallet_drift, 1);
+  assert.equal(healthy(bad), false);
+  await sql`update game.wallets set balance = balance - 1 where user_id = ${U1}`;
 });
