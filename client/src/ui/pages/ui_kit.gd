@@ -213,6 +213,28 @@ static func chip(t: String, bg: Color, fg: Color, px: int = UiTheme.FONT_BODY - 
 	return p
 
 
+## Keeps the icon of [param b] next to its text, the pair centred in the button
+## (a Godot button puts a left icon at the edge). Re-centres when the button or
+## its text changes size; only touches the boxes when the margin really changes.
+static func center_icon_text(b: Button, icon_w: float) -> void:
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var fit := func() -> void:
+		var font: Font = b.get_theme_font("font")
+		var px: int = b.get_theme_font_size("font_size")
+		var gap: float = float(b.get_theme_constant("h_separation"))
+		var group: float = icon_w + gap + (font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if font != null else 0.0)
+		var left: float = roundf(maxf(float(UiTheme.SPACE_M), (b.size.x - group) * 0.5))
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			if not b.has_theme_stylebox_override(st):
+				continue
+			var sb := b.get_theme_stylebox(st) as StyleBoxFlat
+			if sb != null and (absf(sb.content_margin_left - left) > 0.5 or sb.content_margin_right != float(UiTheme.SPACE_M)):
+				sb.content_margin_left = left
+				sb.content_margin_right = float(UiTheme.SPACE_M)
+	b.resized.connect(fit)
+	b.item_rect_changed.connect(fit)
+
+
 ## White stat tile: big value over a small caption ("3 / Mülk").
 static func stat_tile(value: String, caption: String) -> PanelContainer:
 	var p := PanelContainer.new()

@@ -47,6 +47,15 @@ var bottom_inset: float = 0.0:
 var body: VBoxContainer
 ## Right side of the header row (icon buttons, balance pill).
 var header_right: HBoxContainer
+## How far the last content may slide under the tab bar's rounded top (pages
+## whose content is a sheet over the map use it so no map shows between them).
+var tail_overlap: float = 0.0
+## True for pages that let the map show through (İşletme): they crossfade instead
+## of sliding, since a sliding see-through page shows the old page behind it.
+var see_through: bool = false
+## Fills the visible height with [member body] (a sheet page that should reach
+## the tab bar even when its content is short).
+var fill_height: bool = false
 
 ## The page shown below this one during an edge swipe (set by the app).
 var under: UiPage = null
@@ -54,6 +63,10 @@ var under: UiPage = null
 var closing: bool = false
 
 var _margin: MarginContainer
+var _scroll: ScrollContainer
+var _content: VBoxContainer
+var _tail: Control
+var _keyboard: float = 0.0
 var _title_label: Label
 var _built: bool = false
 var _tween: Tween
@@ -70,6 +83,9 @@ func _ready() -> void:
 	visible = false
 	_build_frame()
 	get_viewport().size_changed.connect(_apply_insets)
+	EventBus.keyboard_height_changed.connect(_on_keyboard)
+	_keyboard = KeyboardHelper.height
+	get_tree().node_added.connect(_on_node_added)
 	_apply_insets()
 
 
@@ -138,6 +154,14 @@ func close(how: Transition = Transition.NONE, fade_out: bool = false) -> void:
 	_tween.finished.connect(_hide_now)
 
 
+## Builds the widgets ahead of the first open (spread over frames by the app) so
+## the first transition does not stutter.
+func prebuild() -> void:
+	if not _built:
+		_built = true
+		build()
+
+
 ## Override: add the page's widgets to [member body] (called once).
 func build() -> void:
 	pass
@@ -177,7 +201,7 @@ func header_button(icon_name: String, tooltip: String, on_press: Callable) -> Bu
 
 
 func _input(event: InputEvent) -> void:
-	if not has_back or not visible or closing:
+	if not has_back or see_through or not visible or closing:
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -289,7 +313,46 @@ func _apply_insets() -> void:
 	_margin.add_theme_constant_override("margin_left", int(maxf(side, ins.x + UiTheme.SPACE_M)))
 	_margin.add_theme_constant_override("margin_right", int(maxf(side, ins.z + UiTheme.SPACE_M)))
 	_margin.add_theme_constant_override("margin_top", int(ins.y + UiTheme.SPACE_M))
-	_margin.add_theme_constant_override("margin_bottom", int(maxf(bottom_inset, ins.w) + UiTheme.SPACE_S))
+	# The list scrolls under the tab bar (iOS); a tail spacer lets its end rise above
+	# the bar. With the keyboard open the page ends at the keyboard instead.
+	_margin.add_theme_constant_override("margin_bottom", int(_keyboard + UiTheme.SPACE_S) if _keyboard > 0.0 else 0)
+	if _tail != null:
+		_tail.custom_minimum_size.y = float(UiTheme.SPACE_S) if _keyboard > 0.0 else tail_height(bottom_inset, ins.w, tail_overlap)
+
+
+## Space after the content so its end clears the tab bar (pure, for tests).
+static func tail_height(nav_h: float, safe_bottom: float, overlap: float) -> float:
+	return maxf(0.0, maxf(nav_h, safe_bottom) + float(UiTheme.SPACE_S) - overlap)
+
+
+func _on_keyboard(h: float) -> void:
+	_keyboard = h
+	_apply_insets()
+	if h > 0.0 and visible:
+		_reveal_focus.call_deferred()
+
+
+func _reveal_focus() -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	if f != null and is_ancestor_of(f):
+		await get_tree().process_frame  # let the shorter page lay out first
+		_scroll.ensure_control_visible(f)
+
+
+## Lets a drag that starts on a card or button scroll the page (touch): panels and
+## buttons pass their events up to the scroll container; text fields keep theirs.
+static func scroll_friendly_filter(c: Control) -> Control.MouseFilter:
+	if c is LineEdit or c is TextEdit or c is ScrollContainer or c is Slider:
+		return c.mouse_filter
+	if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+		return Control.MOUSE_FILTER_PASS
+	return c.mouse_filter
+
+
+func _on_node_added(n: Node) -> void:
+	if body != null and n is Control and body.is_ancestor_of(n):
+		var c := n as Control
+		c.mouse_filter = scroll_friendly_filter(c)
 
 
 func _build_frame() -> void:
@@ -334,8 +397,23 @@ func _build_frame() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	col.add_child(scroll)
+	_scroll = scroll
+	_content = VBoxContainer.new()
+	_content.name = "Content"
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", 0)
+	_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(_content)
 	body = VBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.mouse_filter = Control.MOUSE_FILTER_PASS
 	body.add_theme_constant_override("separation", UiTheme.SPACE_M)
-	scroll.add_child(body)
+	_content.add_child(body)
+	_tail = Control.new()
+	_tail.name = "Tail"
+	_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(_tail)
+	scroll.resized.connect(func() -> void:
+		_content.custom_minimum_size.y = scroll.size.y if fill_height else 0.0)

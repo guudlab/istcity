@@ -32,12 +32,26 @@ var _list: VBoxContainer
 var _status: Label
 
 
+## Smallest height of a property card, in canvas pixels.
+const CARD_MIN_H: int = 136
+
+
 func _init() -> void:
 	page_id = "properties"
 	title = "Mülklerim"
 
 
 ## Totals for the summary card: price paid, hourly income, pending, count.
+## Name for a building whose map chunk is not loaded yet: "Bina #8204" rather
+## than the raw OSM id (pure, for tests).
+static func fallback_name(building_id: String) -> String:
+	var digits: String = ""
+	for ch in building_id:
+		if ch >= "0" and ch <= "9":
+			digits += ch
+	return "Bina #" + digits.right(4) if not digits.is_empty() else "Bina"
+
+
 static func summary(list: Array) -> Dictionary:
 	var value: int = 0
 	var iph: int = 0
@@ -105,6 +119,8 @@ func build() -> void:
 	_collect.add_theme_stylebox_override("disabled", gold_d)
 	_collect.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.6))
 	_collect.pressed.connect(_on_collect)
+	_collect.add_theme_constant_override("h_separation", UiTheme.SPACE_S)
+	UiKit.center_icon_text(_collect, 36.0)
 	UiFx.attach_press(_collect)
 	v.add_child(_collect)
 
@@ -226,7 +242,6 @@ func _card(it: Dictionary) -> Control:
 	var b := Button.new()
 	b.name = "Property_" + str(it.get("property_id", ""))
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 150)
 	var sb := UiTheme.box(Color.WHITE, UiTheme.RADIUS_M)
 	var sp := UiTheme.box(UiTheme.FILL, UiTheme.RADIUS_M)
 	for st in ["normal", "hover", "focus"]:
@@ -238,24 +253,46 @@ func _card(it: Dictionary) -> Control:
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		m.add_theme_constant_override(side, UiTheme.SPACE_M)
 	b.add_child(m)
+	# A Button does not grow with its children: keep it as tall as its content.
+	var fit := func() -> void:
+		b.custom_minimum_size.y = maxf(float(CARD_MIN_H), m.get_combined_minimum_size().y)
+	m.minimum_size_changed.connect(fit)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", UiTheme.SPACE_M)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(h)
-	h.add_child(UiKit.icon_tile("building_03", UiTheme.NAVY, Color("e9eef7"), 104))
+	var tile := UiKit.icon_tile("building_03", UiTheme.NAVY, Color("e9eef7"), 104)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tile)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", UiTheme.SPACE_XS)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(v)
 	var info: PropertyInfo = PropertyInfo.from_building(rec) if rec != null else null
-	var name_text: String = info.title() if info != null else "Bina " + (id if not id.is_empty() else "")
+	var name_text: String = info.title() if info != null else fallback_name(id)
+	# Title row: name left, business status chip right (never under the card).
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
 	var title_l := UiKit.text(name_text, UiTheme.FONT_CALLOUT, UiTheme.NAVY, true)
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_l.clip_text = true
 	title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(title_l)
+	top.add_child(title_l)
+	var chip: PanelContainer
+	if not has_business(it):
+		chip = UiKit.chip("İşletme kur", Color("fcefd2"), Color("8a5a00"), UiTheme.FONT_CAPTION)
+	else:
+		var bz: Dictionary = it["business"]
+		chip = UiKit.chip("Seviye %d" % int(bz.get("level", 1)), Color("dcf3e4"), Color("17733f"), UiTheme.FONT_CAPTION)
+	chip.name = "Status"
+	top.add_child(chip)
 	var kind: String = info.category_label() if info != null else "Bina"
+	if has_business(it):
+		kind = str((it["business"] as Dictionary).get("name", kind))
 	var sub := UiKit.text("%s • %s Akçe'ye alındı" % [kind, PropertyInfo.group_thousands(int(it.get("price_paid", 0)))], UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
 	sub.clip_text = true
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -276,11 +313,7 @@ func _card(it: Dictionary) -> Control:
 	bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.FILL, 4))
 	bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.CORAL if bar.value >= 1.0 else Color("ffc93c"), 4))
 	v.add_child(bar)
-	if not has_business(it):
-		v.add_child(UiKit.chip("İşletme kur", Color("fcefd2"), Color("8a5a00"), UiTheme.FONT_CAPTION))
-	else:
-		var bz: Dictionary = it["business"]
-		v.add_child(UiKit.chip("%s · Seviye %d" % [str(bz.get("name", "")), int(bz.get("level", 1))], Color("dcf3e4"), Color("17733f"), UiTheme.FONT_CAPTION))
+	fit.call()
 	var pid: String = str(it.get("property_id", ""))
 	b.pressed.connect(func() -> void:
 		UiFx.tick()
