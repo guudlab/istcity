@@ -33,6 +33,12 @@ func lookup(info: PropertyInfo) -> Dictionary:
 	return {"state": "ok", "data": data}
 
 
+## Drops the cached overlay of [param info]'s chunk (after a purchase), so the next
+## lookup fetches it fresh instead of revalidating.
+func forget(info: PropertyInfo) -> void:
+	_overlays.erase("%s:%d_%d" % [info.region, info.chunk.x, info.chunk.y])
+
+
 ## Building ids listed "for_sale" in a chunk's overlay, or null when the server cannot be reached.
 func for_sale_ids(region: String, chunk: Vector2i) -> Variant:
 	var overlay: Variant = await _overlay(region, chunk)

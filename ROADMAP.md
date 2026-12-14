@@ -325,6 +325,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 4.6 Buying in the panel
 - Price and income lines, enabled "Satın al", confirm sheet, error messages, owner lines; idempotency key kept across retries.
 - **Tests:** panel state per listing/owner, each error, retry reuses the key.
+- **As built:** `PropertyInfo` reads `price`, `income_per_hour`, `owner` (`can_buy`, `price_line`: "Fiyat 21.600 Akçe · saatte 102 Akçe" / "Saatte 102 Akçe kazandırıyor", sale line "Sahibi: Sen" / "Sahibi: bir oyuncu"); `PurchaseService` (POST with `expected_price` + key, key kept per property while the answer never arrived, Turkish message per error code); panel: price line, "Satın al" → "Onayla"/"Vazgeç" → "Satın alınıyor…" → "Senin", server message under it, wallet balance updated from the answer, the chunk overlay cache dropped so the next tap sees the owner. 5 GUT tests; client suite 199/199.
 
 ### 4.7 "Mülklerim" and owned markers
 - Owned-properties sheet with income and "Odakla"; map markers for mine vs others' next to the for-sale tint.

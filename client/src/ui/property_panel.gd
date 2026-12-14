@@ -2,9 +2,11 @@ class_name PropertyPanel
 extends PanelContainer
 ## Bottom sheet showing the selected building (portrait layout, final mockup style).
 ##
-## Shows only what [PropertyService] provides. Ownership and price are shown as
-## unavailable because no backend exists yet; the buy button stays disabled.
-## "Odakla" frames the building with the camera, "✕" clears the selection.
+## Shows only what [PropertyService] provides. With a server (Phase 4, §15.7) a for-sale
+## building shows its price and hourly income, and "Satın al" asks for a second tap to
+## confirm ("Onayla"), then lets [PurchaseService] ask the server; the panel shows the
+## server's answer. Without a server the buy button stays disabled.
+## "Odakla" frames the building with the camera ("Vazgeç" while confirming), "✕" clears the selection.
 ## Builds its own child controls so it needs no separate scene file.
 
 const NAVY := Color(0.10, 0.16, 0.33)
@@ -18,7 +20,16 @@ const OWNERSHIP_TEXT := "Sahiplik bilgisi yok: oyun sunucusu henüz bağlı değ
 ## Moved above the sheet while it is open so the OSM credit stays visible.
 @export var attribution: Control
 
+## Set by main.gd when a server is configured (Phase 4); null keeps buying disabled.
+var purchases: PurchaseService
+var wallet: WalletService
+var lookup: BackendPropertyLookup
+
 var info: PropertyInfo = null
+## True between the first "Satın al" tap and "Onayla" / "Vazgeç".
+var confirming: bool = false
+## True while the purchase request is in flight.
+var buying: bool = false
 
 var _title: Label
 var _subtitle: Label
@@ -26,6 +37,8 @@ var _height_value: Label
 var _levels_value: Label
 var _area_value: Label
 var _ownership: Label
+var _price: Label
+var _message: Label
 var _source: Label
 var _buy: Button
 var _focus: Button
@@ -49,6 +62,9 @@ func _ready() -> void:
 
 ## Fills the sheet with [param p] and shows it.
 func show_info(p: PropertyInfo) -> void:
+	if info != p:
+		confirming = false
+		_message.text = ""
 	info = p
 	_title.text = p.title()
 	_subtitle.text = p.subtitle()
@@ -63,7 +79,10 @@ func show_info(p: PropertyInfo) -> void:
 		lines.append(OWNERSHIP_TEXT)
 	_ownership.text = "\n".join(lines)
 	_source.text = "Kaynak: %s" % p.source_label
-	_buy.disabled = not p.ownership_available
+	_price.text = p.price_line()
+	_price.visible = not _price.text.is_empty()
+	_message.visible = not _message.text.is_empty()
+	_refresh_buttons()
 	visible = true
 	_place_attribution.call_deferred()
 
@@ -71,13 +90,76 @@ func show_info(p: PropertyInfo) -> void:
 ## Hides the sheet.
 func hide_panel() -> void:
 	info = null
+	confirming = false
+	_message.text = ""
 	visible = false
 	_place_attribution()
 
 
 func _on_focus() -> void:
+	if confirming:
+		confirming = false
+		_refresh_buttons()
+		return
 	if camera != null and info != null:
 		camera.focus_on_aabb(info.bounds)
+
+
+## "Satın al" (first tap asks to confirm) and "Onayla" (second tap buys).
+func _on_buy() -> void:
+	if info == null or purchases == null or buying or not info.can_buy():
+		return
+	if not confirming:
+		confirming = true
+		_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
+		_refresh_buttons()
+		return
+	confirming = false
+	buying = true
+	_refresh_buttons()
+	var p: PropertyInfo = info
+	var r: Dictionary = await purchases.purchase(p.property_id, p.price)
+	buying = false
+	if p != info:
+		return  # the player moved on; the server's answer still holds
+	match str(r["result"]):
+		"ok":
+			p.mark_bought(int(r.get("income_per_hour", 0)))
+			if wallet != null:
+				wallet.apply_balance(int(r.get("balance", 0)))
+			if lookup != null:
+				lookup.forget(p)
+		"price_changed":
+			p.price = int(r.get("price", p.price))
+		"already_owned":
+			p.owned = true
+			p.listing = "owned"
+		"not_for_sale":
+			p.listing = "not_for_sale"
+	_set_message(PurchaseService.message_for(r))
+	show_info(p)
+
+
+func _set_message(text: String) -> void:
+	_message.text = text
+	_message.visible = not text.is_empty()
+
+
+func _refresh_buttons() -> void:
+	var p: PropertyInfo = info
+	var can: bool = p != null and purchases != null and p.can_buy()
+	_buy.disabled = not can or buying
+	if buying:
+		_buy.text = "Satın alınıyor…"
+	elif confirming and can:
+		_buy.text = "Onayla"
+	elif p != null and p.owned_by_me:
+		_buy.text = "Senin"
+	else:
+		_buy.text = "Satın al"
+	_focus.text = "Vazgeç" if confirming and can else "Odakla"
+	if not confirming and _message.text.ends_with("satın alınsın mı?"):
+		_set_message("")
 
 
 func _on_close() -> void:
@@ -152,6 +234,16 @@ func _build() -> void:
 	_ownership.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_ownership)
 
+	_price = _label(30, NAVY, true)
+	_price.name = "Price"
+	_price.visible = false
+	col.add_child(_price)
+	_message = _label(24, Color(0.75, 0.33, 0.12))
+	_message.name = "Message"
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message.visible = false
+	col.add_child(_message)
+
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 14)
 	col.add_child(actions)
@@ -161,6 +253,7 @@ func _build() -> void:
 	_buy.size_flags_stretch_ratio = 1.6
 	_buy.disabled = true
 	_buy.tooltip_text = "Satın alma için oyun sunucusu gerekiyor."
+	_buy.pressed.connect(_on_buy)
 	actions.add_child(_buy)
 	_focus = _button("Odakla", false)
 	_focus.name = "Focus"

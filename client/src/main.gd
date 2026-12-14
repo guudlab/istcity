@@ -65,6 +65,10 @@ func _connect_backend() -> void:
 	wallet.api = _api
 	add_child(wallet)
 	_wallet = wallet
+	var panel: PropertyPanel = $UI/PropertyPanel
+	panel.purchases = PurchaseService.new(_api)
+	panel.wallet = wallet
+	panel.lookup = lookup
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 
