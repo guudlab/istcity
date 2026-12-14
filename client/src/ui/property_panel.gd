@@ -113,6 +113,7 @@ var _last_t: int = 0
 var _full_h: float = 0.0
 var _sheet_tween: Tween
 var _margin_bottom: float = 0.0
+var _keyboard: float = 0.0
 var _attr_bottom: float = 0.0
 var _attr_top: float = 0.0
 
@@ -124,6 +125,11 @@ func _ready() -> void:
 	resized.connect(_place_attribution)
 	# Fit the content when it shrinks too (a grown Control never shrinks by itself).
 	minimum_size_changed.connect(func() -> void: _set_drag(_drag_d))
+	EventBus.keyboard_height_changed.connect(func(h: float) -> void:
+		_keyboard = h
+		if not _dragging:
+			_set_drag(_drag_d)
+		_place_attribution())
 	if attribution != null:
 		_attr_bottom = attribution.offset_bottom
 		_attr_top = attribution.offset_top
@@ -422,7 +428,8 @@ func _kill_sheet_tween() -> void:
 ## Pushes the sheet [param d] pixels below its resting place (negative = above).
 func _set_drag(d: float) -> void:
 	_drag_d = d
-	var rest: float = -maxf(0.0, base_lift - NAV_OVERLAP)
+	# With the keyboard open the sheet rides on top of it (offer amount stays visible).
+	var rest: float = -maxf(maxf(0.0, base_lift - NAV_OVERLAP), _keyboard)
 	# Pulled above its place the sheet stretches (taller bottom margin) instead of
 	# lifting off the tab bar, so no map shows between them.
 	if _sheet_style != null:

@@ -18,6 +18,8 @@ const ACTIVE_BG := Color("fcefd2")
 const ACTIVE_FG := Color("b7791f")
 const ICON_PX: int = 48
 const BAR_H: int = 112
+## Extra width for the active label so it never clips, in canvas pixels.
+const LABEL_SLACK: float = 18.0
 ## Duration of the pill slide between tabs, in seconds.
 const SLIDE_S: float = 0.34
 
@@ -188,7 +190,8 @@ func _width_for(b: Button, on: bool) -> float:
 		return tab_width(false, 0.0)
 	var f: Font = b.get_theme_font("font")
 	var fs: int = b.get_theme_font_size("font_size")
-	return tab_width(true, f.get_string_size(b.tooltip_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if f != null else 120.0)
+	# A little slack: device fonts render a few pixels wider than the measure ("Profi").
+	return tab_width(true, f.get_string_size(b.tooltip_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + LABEL_SLACK if f != null else 140.0)
 
 
 func _style_tab(b: Button, on: bool) -> void:

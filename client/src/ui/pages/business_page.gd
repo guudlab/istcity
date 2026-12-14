@@ -71,6 +71,10 @@ func _init() -> void:
 	page_id = "business"
 	title = ""
 	has_back = true
+	# The white sheet reaches down under the tab bar's rounded top: no map strip below it.
+	fill_height = true
+	tail_overlap = 40.0
+	see_through = true
 
 
 ## Opens the screen for [param pid] (call before navigating to the page).
@@ -129,7 +133,9 @@ func build() -> void:
 	sheet.name = "Sheet"
 	var sb := UiTheme.with_shadow(UiTheme.box(Color.WHITE, UiTheme.RADIUS_L), 16, 0.12)
 	sb.set_content_margin_all(UiTheme.SPACE_L)
+	sb.content_margin_bottom = UiTheme.SPACE_L + tail_overlap
 	sheet.add_theme_stylebox_override("panel", sb)
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(sheet)
 	_sheet = VBoxContainer.new()
 	_sheet.add_theme_constant_override("separation", UiTheme.SPACE_M)
