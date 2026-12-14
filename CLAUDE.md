@@ -38,6 +38,7 @@ docs/              extra design notes
 node --test "test/**/*.test.ts"
 node fetch.ts --region historical_peninsula_poc   # needs Overpass access; commit raw/*.gz
 node build.ts --region historical_peninsula_poc   # commit client/data/map output
+node build.ts --region historical_peninsula --export-buildings   # + out/<id>.buildings.ndjson.gz for the server import (not committed)
 # server (run inside server/)
 node --test "test/**/*.test.ts"
 SUPABASE_URL=https://<ref>.supabase.co node dev.ts   # local API on :8787

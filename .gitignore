@@ -20,3 +20,4 @@ Thumbs.db
 
 # Written by CI before export
 client/build_info.json
+tools/osm-pipeline/out/
