@@ -430,6 +430,7 @@
     "dropped": {
       "unresolved": 0,
       "outside_bbox": 59,
+      "outside_mask": 0,
       "too_small": 7,
       "degenerate": 0
     },
