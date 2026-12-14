@@ -267,5 +267,5 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 ## 11. Phase 1 performance budgets (mid-range Android, 1080p)
 - 60 FPS target, 30 FPS floor on low-end.
 - ≤ 100 draw calls, ≤ 300k triangles on screen.
-- ≤ 25 resident chunks; chunk build ≤ 8 ms on a worker thread, attach ≤ 2 ms on main thread.
+- ≤ 25 resident chunks (PoC exception, decided by Kaan on 14 Dec 2026: ≤ 45, because full zoom-out shows the whole 42-chunk Sultanahmet region and memory stays at 133 MB; back to 25 once far LOD lands in Phase 2); chunk build ≤ 8 ms on a worker thread, attach ≤ 2 ms on main thread.
 - Resident map memory ≤ 150 MB; APK data for the PoC region ≤ 10 MB.

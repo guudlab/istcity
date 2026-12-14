@@ -27,7 +27,7 @@ meaningful, counts are):
 |---|---|---|
 | Draw calls (max) | 86 (was 162 before merging road and building surfaces) | ≤ 100 |
 | Triangles on screen (max) | 94k | ≤ 300k |
-| Resident chunks (max) | 42 = the whole PoC region at full zoom-out | ≤ 25 |
+| Resident chunks (max) | 42 = the whole PoC region at full zoom-out | ≤ 45 for the PoC (Kaan, 14 Dec 2026); 25 after Phase 2 LOD |
 | Peak memory | 133 MB | ≤ 150 MB |
 
 iPhone numbers: pending.
