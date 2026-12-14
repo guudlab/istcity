@@ -217,3 +217,56 @@ func place_line() -> String:
 ## Turkish label for [member category].
 func category_label() -> String:
 	return CATEGORY_LABELS.get(category, CATEGORY_LABELS["other"])
+
+
+## Within this distance of a landmark the building counts as touristic (matches the
+## price model's landmark_zero_m in server/economy/config.json; display only).
+const TOURIST_RADIUS_M: float = 300.0
+
+
+## Short status for the sheet's chip: "Satılık", "Senin", "Sahipli", "Simge yapı",
+## "Satılık değil", "Yükleniyor…", or "" when the server is not connected.
+func status_chip() -> String:
+	match server_state:
+		"ok":
+			if owned:
+				return "Senin" if owned_by_me else "Sahipli"
+			if listing == "for_sale":
+				return "Satılık"
+			return "Simge yapı" if listing == "landmark" else "Satılık değil"
+		"loading":
+			return "Yükleniyor…"
+	return "Simge yapı" if landmark else ""
+
+
+## "Ticari bina • 5 kat • 286 m² • Divanyolu": kind, floors, area, then the place
+## (address, else mahalle).
+func meta_line() -> String:
+	var parts: PackedStringArray = [category_label()]
+	if levels > 0:
+		parts.append("%d kat" % levels)
+	parts.append("%d m²" % roundi(footprint_m2))
+	var place: String = address if not address.is_empty() and address != title() else mahalle_name
+	if not place.is_empty():
+		parts.append(place)
+	return " • ".join(parts)
+
+
+## Price card value: "1.850.000" when for sale, "—" otherwise.
+func price_value() -> String:
+	return group_thousands(price) if can_buy() else "—"
+
+
+## Income card value: "+2.400/sa" when the server knows it, "—" otherwise.
+func income_value() -> String:
+	return "+%s/sa" % group_thousands(income_per_hour) if server_state == "ok" and income_per_hour > 0 else "—"
+
+
+## Tourist card value: "Evet · 120 m" near a landmark (the price includes that
+## bonus), "Hayır" farther away, "—" when unknown.
+func tourist_value() -> String:
+	if landmark_dist_m < 0.0:
+		return "—"
+	if landmark_dist_m <= TOURIST_RADIUS_M:
+		return "Evet · %d m" % roundi(landmark_dist_m)
+	return "Hayır"

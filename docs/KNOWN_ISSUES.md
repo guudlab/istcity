@@ -37,3 +37,4 @@
 | Tab bar (UI pass) | Offline builds (no `backend.json`) show only Harita and Ayarlar. Profil opens the existing Hesap card; there is no separate profile screen yet. | Grows with later phases (profile, market). |
 | Reduce motion (UI pass) | `UiFx.reduce_motion` exists but has no switch in the app, and iOS "Reduce Motion" is not read. | Add to Ayarlar. |
 | Loading time (UI pass) | The loading screen shows real progress, but first-view chunks are still built on the phone (45 ms each on the worker, §13 notes). | Bake building meshes in the pipeline so the first view appears faster. |
+| Building sheet (UI pass) | "Teklif ver" only explains that offers come with trading (Phase 6). "Turistik bölge" shows landmark distance, not an income bonus: the approved economy has none. | Add offers with Phase 6; a tourist income factor needs an economy rule change (config + server). |
