@@ -22,5 +22,5 @@ as GitHub secrets, set the real Team ID in `client/export_presets.cfg`, and swit
 
 ## Notes
 - Bundle id: `com.guudlab.kentora` (was `com.guudlab.istcity` before the rename to Kentora; a new bundle id installs as a separate app, so delete the old IstCity app from the phone). Team id `UNSIGNED00` in the preset is a placeholder; signing is disabled in the build.
-- `icon.png` is a placeholder icon.
+- `client/icon.png` is the Kentora app icon (1024 px, opaque, square; iOS rounds the corners). Masters and other sizes: `docs/brand/`.
 - The export excludes `tests/` and `addons/gut/`.
