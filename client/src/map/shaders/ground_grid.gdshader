@@ -1,8 +1,9 @@
 shader_type spatial;
-// Flat ground with a faint metre grid: thin lines every 50 m, stronger at chunk
+// Flat ground. Phase 2 (minimal look): only a very faint line at chunk borders. Phase 1 drew
+// thin lines every 50 m, stronger at chunk
 // borders (250 m). Cheap on mobile: no textures, fragment math only.
 
-uniform vec3 base_color : source_color = vec3(0.58, 0.55, 0.49);
+uniform vec3 base_color : source_color = vec3(0.56, 0.55, 0.52);
 uniform vec3 line_color : source_color = vec3(0.45, 0.43, 0.38);
 uniform float minor_step = 50.0;
 uniform float major_step = 250.0;
@@ -19,8 +20,8 @@ float grid_line(vec2 p, float step_size, float width_px) {
 }
 
 void fragment() {
-	float minor = grid_line(world_pos.xz, minor_step, 1.0) * 0.35;
-	float major = grid_line(world_pos.xz, major_step, 1.5);
+	float minor = grid_line(world_pos.xz, minor_step, 1.0) * 0.0;  // minimal map look: no 50 m grid
+	float major = grid_line(world_pos.xz, major_step, 1.5) * 0.25;
 	ALBEDO = mix(base_color, line_color, max(minor, major));
 	ROUGHNESS = 1.0;
 }

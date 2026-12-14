@@ -9,11 +9,16 @@ var spatial_index := BuildingSpatialIndex.new()
 var triangle_count: int = 0
 
 
-## Creates child nodes from prepared content and mesh data.
-func setup(content: ChunkSource.ChunkContent, md: BuildingMeshBuilder.MeshData) -> void:
+## Creates child nodes from prepared content and mesh data. [param index] may be
+## prebuilt on the worker; when null it is built here.
+func setup(content: ChunkSource.ChunkContent, md: BuildingMeshBuilder.MeshData,
+		index: BuildingSpatialIndex = null) -> void:
 	coord = content.coord
 	name = "Chunk_%s" % ChunkCoord.key(coord)
-	spatial_index.build(content.buildings)
+	if index != null:
+		spatial_index = index
+	else:
+		spatial_index.build(content.buildings)
 	triangle_count = md.triangle_count() + md.road_vertices.size() / 3
 
 	var mi := MeshInstance3D.new()
