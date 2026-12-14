@@ -559,8 +559,11 @@ price     = round_3_significant(100 × size × frontage × landmark × zone)    
 - Ownership references **`property_id` only** (§14.5). A re-import that retires an owned property puts it on a manual-review list (`ownership_events.retired_review`) instead of removing it; curation never changes the listing of an owned property (it shows as `owned`).
 - **Write path through database functions only:** `game.grant_starting(user)`, `game.purchase(user, property, expected_price, key)`, `game.collect(user, key)` are `security definer` PL/pgSQL functions owned by a dedicated role. `icitylive_api` gets `execute` on them and **no** insert/update/delete on wallets, ledger or ownership. So even a bug in the TypeScript layer cannot write a balance directly, and each operation is one round trip through the transaction pooler. RLS stays on with no policies; `anon`/`authenticated` still reach nothing.
 
+- **As built (4.2):** also `game.economy_versions` (the config file copied in by the import run; functions read the newest row, never numbers from a request) and `game.rate_counters`. Functions return `{ok: true, …}` or `{ok: false, error}` instead of raising, so the rate counter survives a refused call; the API maps codes to HTTP in 4.4. `ledger_tx.user_id` is not a foreign key (the ledger outlives deleted accounts); a wallet and ownership rows go with their player.
+
 ### 15.5 Purchase (atomic and idempotent)
 `game.purchase` in one transaction:
+0. (As built) lock the buyer's wallet row first, then check the key, so two identical requests at once also replay instead of racing.
 1. If a `ledger_tx` with this (`user_id`, `idempotency_key`) exists, return its stored `result` (a retried request never charges twice; same key with a different property → `409 idempotency_conflict`).
 2. Lock the buyer's wallet row (`select … for update`), so one player's requests run one after another.
 3. The property must be `for_sale` in the current curation run, in an `open` zone and not retired → else `409 not_for_sale`.
