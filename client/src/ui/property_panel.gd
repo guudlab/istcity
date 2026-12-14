@@ -42,6 +42,10 @@ signal business_requested(property_id: String)
 var purchases: PurchaseService
 var wallet: WalletService
 var lookup: BackendPropertyLookup
+## Phase 6 (§18.10): owner card, like, offer and listing purchase for other players' buildings; null offline.
+var social: SocialService
+## Last public card of the shown building (GET /v1/properties/{id}/public), or {}.
+var public_card: Dictionary = {}
 
 ## Optional "Satın almayı onayla" card (main.gd sets it); without it the second
 ## tap on "Onayla" confirms, as before.
@@ -78,6 +82,9 @@ var _buy: Button
 var _focus: Button
 var _close: Button
 var _cards: HBoxContainer
+var _offer_box: HBoxContainer
+var _offer_edit: LineEdit
+var _offer_send: Button
 ## Height kept free at the bottom when the sheet is closed (the tab bar), so the
 ## OSM credit sits above it.
 var base_lift: float = 0.0:
@@ -113,6 +120,9 @@ func show_info(p: PropertyInfo) -> void:
 	if info != p:
 		confirming = false
 		_message.text = ""
+		public_card = {}
+		if _offer_box != null:
+			_offer_box.visible = false
 	info = p
 	_title.text = p.title()
 	_subtitle.text = p.meta_line()
@@ -128,6 +138,9 @@ func show_info(p: PropertyInfo) -> void:
 		lines.append(p.sale_line())
 		if p.server_state == "none" and not p.ownership_available and not p.landmark:
 			lines.append(OWNERSHIP_TEXT)
+	var owner_line: String = public_line(public_card)
+	if not owner_line.is_empty():
+		lines.append(owner_line)
 	_ownership.text = "\n".join(lines)
 	_ownership.visible = not lines.is_empty()
 	_source.text = "Kaynak: %s" % p.source_label
@@ -139,6 +152,34 @@ func show_info(p: PropertyInfo) -> void:
 	if was_hidden:
 		_slide_in.call_deferred()
 	_place_attribution.call_deferred()
+	if others_building(p) and public_card.is_empty() and social != null:
+		_load_public(p)
+
+
+## True when [param p] belongs to another player (Phase 6 actions apply).
+static func others_building(p: PropertyInfo) -> bool:
+	return p != null and p.owned and not p.owned_by_me and not p.property_id.is_empty()
+
+
+## "Sahibi: Ayşe · Sv 3 · Sur Kahvesi (Sv 2) · 12 beğeni" from a public card; "" without one.
+static func public_line(card: Dictionary) -> String:
+	if card.is_empty() or not (card.get("owner") is Dictionary):
+		return ""
+	var o: Dictionary = card["owner"]
+	var parts: PackedStringArray = ["Sahibi: %s · %s" % [str(o.get("name", "?")), SocialView.level_badge(int(o.get("level", 1)))]]
+	var b: Variant = card.get("business")
+	if b is Dictionary:
+		parts.append("%s (Sv %d)" % [str((b as Dictionary).get("name", "")), int((b as Dictionary).get("level", 1))])
+	parts.append("%d beğeni" % int(card.get("likes", 0)))
+	return " · ".join(parts)
+
+
+func _load_public(p: PropertyInfo) -> void:
+	var r: Dictionary = await social.public_property(p.property_id)
+	if p != info or str(r.get("result", "")) != "ok":
+		return
+	public_card = r
+	show_info(p)
 
 
 func _slide_in() -> void:
@@ -171,7 +212,23 @@ func _on_offer() -> void:
 		confirming = false
 		_refresh_buttons()
 		return
-	_set_message("Teklif verme, oyuncular arası ticaretle gelecek.")
+	if others_building(info) and social != null and not public_card.is_empty():
+		var mine: Variant = public_card.get("my_offer")
+		if mine is Dictionary:
+			_set_message("Bu binaya %s Akçe teklifin var. Profil → Teklifler'den geri çekebilirsin." % PropertyInfo.group_thousands(int((mine as Dictionary).get("amount", 0))))
+			return
+		var b: Dictionary = public_card.get("offer_bounds", {})
+		_offer_box.visible = not _offer_box.visible
+		if _offer_box.visible:
+			_offer_edit.text = str(int(b.get("min", 0)))
+			_set_message("Teklif %s – %s Akçe olabilir. Akçe, sahibi karar verene kadar emanette durur (48 saat)." % [
+				PropertyInfo.group_thousands(int(b.get("min", 0))), PropertyInfo.group_thousands(int(b.get("max", 0)))])
+		_place_attribution.call_deferred()
+		return
+	if info != null and info.owned and not info.owned_by_me:
+		_set_message("Teklif vermek için sunucuya bağlan.")
+		return
+	_set_message("Teklif, başka oyuncuların binaları için. Bu bina şehirden satılık: \"Satın al\".")
 
 
 func _on_focus() -> void:
@@ -184,6 +241,9 @@ func _on_focus() -> void:
 
 ## "Satın al" (first tap asks to confirm) and "Onayla" (second tap buys).
 func _on_buy() -> void:
+	if others_building(info) and social != null and not public_card.is_empty():
+		await _on_others_buy()
+		return
 	if info != null and info.owned_by_me and not info.property_id.is_empty():
 		UiFx.tick()
 		business_requested.emit(info.property_id)
@@ -227,6 +287,72 @@ func _on_buy() -> void:
 	show_info(p)
 
 
+## Another player's building: buy its listing (two taps) or like it.
+func _on_others_buy() -> void:
+	var p: PropertyInfo = info
+	var l: Variant = public_card.get("listing")
+	if l is Dictionary:
+		if not confirming:
+			confirming = true
+			_set_message("%s Akçe ile ilandan satın alınsın mı?" % PropertyInfo.group_thousands(int((l as Dictionary).get("price", 0))))
+			_refresh_buttons()
+			return
+		confirming = false
+		buying = true
+		_refresh_buttons()
+		var r: Dictionary = await social.buy_listing(str((l as Dictionary)["listing_id"]), int((l as Dictionary)["price"]))
+		buying = false
+		if p != info:
+			return
+		if str(r["result"]) == "ok":
+			p.mark_bought(p.income_per_hour)
+			if wallet != null and r.has("balance"):
+				wallet.apply_balance(int(r["balance"]))
+			if lookup != null:
+				lookup.forget(p)
+			public_card = {}
+			bought.emit(p)
+			_set_message("Satın alındı! Bina ve işletmesi artık senin.")
+		else:
+			_set_message(SocialService.message_for(r))
+		show_info(p)
+		return
+	if bool(public_card.get("liked_today", false)):
+		return
+	UiFx.tick()
+	var lr: Dictionary = await social.like(p.property_id)
+	if p != info:
+		return
+	if str(lr["result"]) == "ok":
+		public_card["liked_today"] = true
+		public_card["likes"] = int(lr.get("likes", int(public_card.get("likes", 0)) + 1))
+		_set_message("Beğendin! Sahibine bahşiş gitti." if int(lr.get("tip", 0)) > 0 else "Beğendin!")
+	else:
+		_set_message(SocialService.message_for(lr))
+	show_info(p)
+
+
+func _on_send_offer() -> void:
+	var p: PropertyInfo = info
+	if p == null or social == null:
+		return
+	var amount: int = int(_offer_edit.text.replace(".", "").strip_edges())
+	_offer_send.disabled = true
+	var r: Dictionary = await social.make_offer(p.property_id, amount)
+	_offer_send.disabled = false
+	if p != info:
+		return
+	if str(r["result"]) == "ok":
+		_offer_box.visible = false
+		if wallet != null and r.has("balance"):
+			wallet.apply_balance(int(r["balance"]))
+		public_card["my_offer"] = {"offer_id": r.get("offer_id"), "amount": amount}
+		_set_message("Teklifin gönderildi: %s Akçe emanette. Sahibi 48 saat içinde karar verir." % PropertyInfo.group_thousands(amount))
+	else:
+		_set_message(SocialService.message_for(r))
+	show_info(p)
+
+
 func _set_message(text: String) -> void:
 	_message.text = text
 	_message.visible = not text.is_empty()
@@ -236,7 +362,21 @@ func _refresh_buttons() -> void:
 	var p: PropertyInfo = info
 	var can: bool = p != null and purchases != null and p.can_buy()
 	var mine: bool = p != null and p.owned_by_me and not p.property_id.is_empty()
-	_buy.disabled = (not can and not mine) or buying
+	var others: bool = others_building(p) and social != null and not public_card.is_empty()
+	_buy.disabled = (not can and not mine and not others) or buying
+	_buy.icon = COIN
+	if others and not buying:
+		var l: Variant = public_card.get("listing")
+		_buy.icon = COIN if l is Dictionary else null
+		if l is Dictionary:
+			_buy.text = "Onayla" if confirming else PropertyInfo.group_thousands(int((l as Dictionary).get("price", 0)))
+		else:
+			var liked: bool = bool(public_card.get("liked_today", false))
+			_buy.text = "Beğenildi" if liked else "Beğen"
+			_buy.disabled = liked
+		_offer.text = "Teklifin var" if public_card.get("my_offer") is Dictionary else "Teklif ver"
+		_center_buy()
+		return
 	if buying:
 		_buy.text = "Satın alınıyor…"
 	elif confirming and can:
@@ -409,6 +549,22 @@ func _build() -> void:
 	UiTheme.style_button(_focus, "ghost", 30)
 	_focus.add_theme_font_override("font", _bold_font())
 	actions.add_child(_focus)
+
+	_offer_box = HBoxContainer.new()
+	_offer_box.name = "OfferBox"
+	_offer_box.visible = false
+	_offer_box.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	col.add_child(_offer_box)
+	_offer_edit = LineEdit.new()
+	_offer_edit.name = "OfferAmount"
+	_offer_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_offer_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_offer_edit.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
+	_offer_box.add_child(_offer_edit)
+	_offer_send = _button("Teklifi gönder", true)
+	_offer_send.name = "OfferSend"
+	_offer_send.pressed.connect(_on_send_offer)
+	_offer_box.add_child(_offer_send)
 
 	_source = _label(18, GREY)
 	col.add_child(_source)

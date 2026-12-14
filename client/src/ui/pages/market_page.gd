@@ -1,11 +1,25 @@
 class_name MarketPage
 extends UiPage
-## "Pazar" (all-screens mockup): search, Satılık / Açık artırma / Tekliflerim. Player
-## listings, auctions and offers come with trading (Phase 6), so each tab shows an
-## honest empty state; "Satılık" points to the map, where the server's for-sale
-## buildings already carry the yellow outline.
+## "Pazar" (all-screens mockup, architecture §18.5): player listings (sorted by newest,
+## price or income) with two-tap "Satın al", the best-yield game buildings still for sale
+## ("Şehirden", tap to see one on the map) and a link to the player's offers. Selling and
+## buying settle on the server (5 % fee, the business moves with the building).
 
-var _content: VBoxContainer
+## Emitted when the player wants to see a building on the map: region, chunk, building id.
+signal show_on_map(region: String, chunk: Vector2i, building_id: String)
+
+const SORTS: Array = ["new", "price", "income"]
+
+var social: SocialService
+var wallet: WalletService
+var sort: String = "new"
+var tab: int = 0
+
+var _list: VBoxContainer
+var _note: Label
+var _sorts: Control
+var _data: Dictionary = {}
+var _confirming: String = ""
 
 
 func _init() -> void:
@@ -13,34 +27,135 @@ func _init() -> void:
 	title = "Pazar"
 
 
-## Empty-state text for segment [param index].
-static func empty_for(index: int) -> Array:
-	match index:
-		1:
-			return ["Açık artırma yok", "Oyuncuların açık artırmaları oyuncular arası ticaretle açılacak."]
-		2:
-			return ["Teklifin yok", "Başka oyuncuların binalarına teklif verme oyuncular arası ticaretle gelecek."]
-	return ["Oyuncu ilanları yakında", "Şimdilik satılık binalar haritada sarı çerçeveyle işaretli. Birine dokun, fiyatını gör."]
-
-
 func build() -> void:
-	var search := LineEdit.new()
-	search.name = "Search"
-	search.placeholder_text = "Sokak, bina ya da oyuncu ara"
-	search.editable = false
-	search.tooltip_text = "Arama oyuncu ilanlarıyla gelecek."
-	search.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
-	search.add_theme_color_override("clear_button_color", UiTheme.SUBTLE)
-	body.add_child(search)
-	body.add_child(UiKit.segmented(["Satılık", "Açık artırma", "Tekliflerim"], _show))
-	_content = VBoxContainer.new()
-	_content.name = "Content"
-	body.add_child(_content)
-	_show(0)
+	header_right.add_child(header_button("money_safe", "Teklifler", func() -> void: navigate.emit("offers")))
+	body.add_child(UiKit.segmented(["Oyuncular", "Şehirden"], func(i: int) -> void:
+		tab = i
+		_confirming = ""
+		_sorts.visible = i == 0
+		_render()))
+	_sorts = UiKit.segmented(["Yeni", "Ucuz", "Gelirli"], func(i: int) -> void:
+		sort = str(SORTS[i])
+		refresh())
+	_sorts.name = "Sorts"
+	body.add_child(_sorts)
+	_note = UiKit.text("", UiTheme.FONT_BODY, UiTheme.SUBTLE)
+	_note.name = "Note"
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_note)
+	var card := UiKit.group_card()
+	card.name = "Listings"
+	body.add_child(card)
+	_list = UiKit.rows_of(card)
 
 
-func _show(index: int) -> void:
-	UiPage.clear(_content)
-	var t: Array = empty_for(index)
-	var action: String = "Haritada satılıkları gör" if index == 0 else ""
-	_content.add_child(UiKit.empty_state("store_01", t[0], t[1], action, func() -> void: navigate.emit("map")))
+func refresh() -> void:
+	_confirming = ""
+	if social == null:
+		_data = {}
+		_note.text = "Pazar için sunucu bağlantısı gerekli."
+		_render()
+		return
+	_note.text = "Yükleniyor…"
+	show_market(await social.market(sort))
+
+
+## Renders a GET /v1/market answer (also used by tests).
+func show_market(r: Dictionary) -> void:
+	if str(r.get("result", "ok")) != "ok":
+		_note.text = SocialService.message_for(r)
+		_data = {}
+	else:
+		_note.text = ""
+		_data = r
+	_render()
+
+
+func _render() -> void:
+	UiPage.clear(_list)
+	var items: Array = _data.get("listings" if tab == 0 else "city", [])
+	if items.is_empty():
+		if tab == 0:
+			_list.add_child(UiKit.empty_state("store_01", "Henüz ilan yok",
+				"Binanı satmak için işletme ekranında \"Pazara koy\". Satılık şehir binaları \"Şehirden\" sekmesinde.", "Şehirden",
+				func() -> void:
+					tab = 1
+					_render()))
+		else:
+			_list.add_child(UiKit.empty_state("store_01", "Şehirden satılık yok", "Açık semtlerde satılık bina kalmadı."))
+		return
+	for k in items.size():
+		if k > 0:
+			_list.add_child(UiKit.hairline())
+		_list.add_child(_listing_row(items[k]) if tab == 0 else _city_row(items[k]))
+
+
+func _listing_row(l: Dictionary) -> Control:
+	var row: Dictionary = SocialView.listing_row(l)
+	var id: String = str(l.get("listing_id", ""))
+	var h := HBoxContainer.new()
+	h.name = "Listing_" + id.substr(0, 8)
+	h.custom_minimum_size = Vector2(0, 100)
+	h.add_theme_constant_override("separation", UiTheme.SPACE_M)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(v)
+	var t := UiKit.text(str(row["title"]), UiTheme.FONT_BODY + 2, UiTheme.NAVY, true)
+	t.clip_text = true
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var line := UiKit.text(str(row["line"]), UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(line)
+	var b := Button.new()
+	b.name = "Buy"
+	b.custom_minimum_size = Vector2(200, 72)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var asking: bool = _confirming == id
+	if bool(row["mine"]):
+		b.text = "Senin ilanın"
+		b.disabled = true
+		UiTheme.style_button(b, "ghost", UiTheme.FONT_BODY)
+	else:
+		b.text = "Onayla" if asking else str(row["price"])
+		if not asking:
+			b.icon = preload("res://assets/icons/ui/akce_coin.svg")
+			b.add_theme_constant_override("icon_max_width", 30)
+		UiTheme.style_button(b, "success" if asking else "primary", UiTheme.FONT_BODY)
+		b.pressed.connect(func() -> void: _on_buy(id, int(l.get("price", 0))))
+	h.add_child(b)
+	return h
+
+
+func _city_row(c: Dictionary) -> Control:
+	var line: String = "%s · +%s/sa" % [str(c.get("mahalle", "İstanbul")) if c.get("mahalle") != null else "İstanbul",
+		PropertyInfo.group_thousands(int(c.get("income_per_hour", 0)))]
+	var b := UiKit.row(str(c.get("title", "Bina")), line, PropertyInfo.group_thousands(int(c.get("price", 0))), "building_03")
+	b.name = "City_" + str(c.get("property_id", "")).substr(0, 8)
+	var ch: Variant = c.get("chunk")
+	if ch is Array and c.get("building_id") != null:
+		b.pressed.connect(func() -> void:
+			show_on_map.emit(str(c.get("region", "")), Vector2i(int(ch[0]), int(ch[1])), str(c["building_id"])))
+	return b
+
+
+## First tap asks, second tap buys at the listed price (the server checks it again).
+func _on_buy(listing_id: String, price: int) -> void:
+	if _confirming != listing_id:
+		_confirming = listing_id
+		_render()
+		return
+	_confirming = ""
+	if social == null:
+		return
+	var r: Dictionary = await social.buy_listing(listing_id, price)
+	if str(r["result"]) == "ok":
+		if wallet != null and r.has("balance"):
+			wallet.apply_balance(int(r["balance"]))
+		show_market(await social.market(sort))
+		_note.text = "Satın alındı! Bina ve işletmesi artık senin."
+	else:
+		_note.text = SocialService.message_for(r)
+		_render()

@@ -79,11 +79,11 @@ func test_profile_helpers() -> void:
 
 
 func test_shell_pages_show_empty_states_not_fake_data() -> void:
-	for page: UiPage in [MarketPage.new(), ChatPage.new(), LeaderboardPage.new()]:
+	# Offline (no social service) each Phase 6 page says so with an empty state, never fake rows.
+	for page: UiPage in [MarketPage.new(), ChatPage.new(), LeaderboardPage.new(), OffersPage.new()]:
 		add_child_autofree(page)
 		page.open()
 		assert_not_null(page.find_child("EmptyState", true, false), page.page_id)
-	assert_string_contains(MarketPage.empty_for(2)[1], "oyuncular arası ticaret")
 
 
 func test_every_page_builds_offline_and_blocks_map_input() -> void:

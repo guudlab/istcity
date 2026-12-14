@@ -462,6 +462,8 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 6.7 Client
 - Profil name + level + Teklifler, building sheet for others' buildings (owner, Teklif ver, Ziyaret et), read-only business screen with Beğen, Pazar, Sohbet, Sıralama. **Tests:** GUT per service and page state.
 
+- **As built:** `SocialService` (`client/src/social/`, keys kept for offers/accept/buy) and pure `SocialView`; Pazar (Oyuncular with sort and two-tap buy, Şehirden → map), Sohbet (Genel/Sultanahmet, 5 s polling, Bildir), Sıralama (worth/level, own rank), new Teklifler page (Gelen: Kabul et/Reddet, Giden: Geri çek), Profil (server name, level badge, XP bar, name editor, Teklifler link), building sheet for other players' buildings (owner line, Beğen, Teklif ver with amount box, buy from listing), business screen "Pazara koy"/"İlanı kaldır". GUT: `test_social` (5), `test_pages` updated. Screenshots in the final report.
+
 ### 6.8 Wrap-up
 - Docs as built, KNOWN_ISSUES Phase 6, ledger check (escrow = open offers), two-player test on iPhones.
 

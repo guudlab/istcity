@@ -38,6 +38,10 @@
 | Bubbles after a business-screen collect (Phase 5) | A "Topla" on the business screen clears that building's map bubble only at the next list reload (≤ 90 s). | Share one owned-list cache between the screen and the bubbles. |
 | Business screen offline (Phase 5) | Without a connection the screen shows an error; nothing is cached. | Cache the last detail per building. |
 | Local GUT hang (Phase 5) | In the cloud container `test_purchase`'s panel test hangs headless (also on PR 59's head), while CI passes. | Investigate if it shows up in CI. |
+| Alt accounts (Phase 6) | Cheap sales between one person's accounts are bounded only by the 50 % minimum, the 5 % fee and email-linked accounts. | Device or phone checks in Phase 7. |
+| Chat moderation (Phase 6) | Word filter, rate limits and 3-report auto-hide only; reports have no staff screen yet. | Staff tools before a public launch (Phase 7). |
+| Chat polling (Phase 6) | Sohbet polls every 5 s while open; fine for a test group on the free plan. | Supabase Realtime when the player count grows. |
+| Map ownership colours (Phase 6) | Other players' buildings keep the slate outline; owner names show only in the building sheet. | Name tags over nearby owned buildings if wanted. |
 | Localisation (UI pass) | All UI strings are Turkish literals, not `tr()` keys. | Move to a translation table before a second language. |
 | Reduce motion (UI pass) | `UiFx.reduce_motion` exists but has no switch in the app, and iOS "Reduce Motion" is not read. | Add to Ayarlar. |
 | Loading time (UI pass) | The loading screen shows real progress, but first-view chunks are still built on the phone (45 ms each on the worker, §13 notes). | Bake building meshes in the pipeline so the first view appears faster. |
