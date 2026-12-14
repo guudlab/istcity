@@ -1,6 +1,6 @@
 # ISTCITY — Game Design Document
 
-Status: **DRAFT v0.1** · This captures the approved vision and the decisions so far. Economy numbers and monetisation are intentionally open.
+Status: **v1.0** (Phase 1 done; property scope decided 14 Dec 2026) · This captures the approved vision and the decisions so far. Economy numbers and monetisation are intentionally open.
 
 ## 1. Pitch
 ISTCITY is a mobile-first, online city simulation built on the real geography of Istanbul. Players explore a stylised-realistic 3D Istanbul, buy virtual properties at real locations, run businesses in them, earn active and offline income, and meet, visit and trade with other players in one persistent shared world.
