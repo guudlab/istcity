@@ -16,8 +16,9 @@ const POP_OUT_S: float = 0.16
 const TEXT_IN_S: float = 0.24
 
 
-## Light haptic tick on phones (no-op elsewhere).
+## Light haptic tick on phones (no-op elsewhere) and the tap sound.
 static func tick() -> void:
+	Sfx.play(&"tap")
 	if haptics and OS.has_feature("mobile"):
 		Input.vibrate_handheld(10, 0.35)
 

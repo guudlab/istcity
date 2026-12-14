@@ -90,6 +90,7 @@ func collect() -> int:
 		if w is Dictionary and state != null:
 			state.balance = int((w as Dictionary).get("balance", state.balance))
 		if amount > 0:
+			Sfx.play(&"coin")
 			collected.emit(amount)
 	await refresh()
 	return amount

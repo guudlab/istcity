@@ -136,12 +136,12 @@ func public_property(property_id: String) -> Dictionary:
 
 ## POST /v1/properties/{id}/like.
 func like(property_id: String) -> Dictionary:
-	return await _post("/v1/properties/%s/like" % property_id, {})
+	return _sounded(await _post("/v1/properties/%s/like" % property_id, {}), &"like")
 
 
 ## POST /v1/properties/{id}/offers (escrow).
 func make_offer(property_id: String, amount: int) -> Dictionary:
-	return await _keyed("offer:%s:%d" % [property_id, amount], "/v1/properties/%s/offers" % property_id, {"amount": amount})
+	return _sounded(await _keyed("offer:%s:%d" % [property_id, amount], "/v1/properties/%s/offers" % property_id, {"amount": amount}), &"notify")
 
 
 ## GET /v1/me/offers.
@@ -152,13 +152,13 @@ func my_offers() -> Dictionary:
 ## accept / reject / withdraw.
 func offer_action(offer_id: String, action: String) -> Dictionary:
 	if action == "accept":
-		return await _keyed("accept:%s" % offer_id, "/v1/offers/%s/accept" % offer_id, {})
-	return await _post("/v1/offers/%s/%s" % [offer_id, action], {})
+		return _sounded(await _keyed("accept:%s" % offer_id, "/v1/offers/%s/accept" % offer_id, {}), &"coin")
+	return _sounded(await _post("/v1/offers/%s/%s" % [offer_id, action], {}), &"notify")
 
 
 ## Lists (price > 0) or unlists (price 0) an owned building.
 func set_listing(property_id: String, price: int) -> Dictionary:
-	return await _post("/v1/me/properties/%s/listing" % property_id, {"price": price if price > 0 else null})
+	return _sounded(await _post("/v1/me/properties/%s/listing" % property_id, {"price": price if price > 0 else null}), &"notify")
 
 
 ## GET /v1/market.
@@ -168,7 +168,7 @@ func market(sort: String = "new", page: int = 0) -> Dictionary:
 
 ## POST /v1/market/{id}/buy.
 func buy_listing(listing_id: String, price: int) -> Dictionary:
-	return await _keyed("buy:%s" % listing_id, "/v1/market/%s/buy" % listing_id, {"expected_price": price})
+	return _sounded(await _keyed("buy:%s" % listing_id, "/v1/market/%s/buy" % listing_id, {"expected_price": price}), &"buy")
 
 
 ## GET /v1/chat/{channel}?after=.
@@ -178,7 +178,7 @@ func chat(channel: String, after: int = 0) -> Dictionary:
 
 ## POST /v1/chat/{channel}.
 func post_chat(channel: String, text: String) -> Dictionary:
-	return await _post("/v1/chat/%s" % channel, {"body": text})
+	return _sounded(await _post("/v1/chat/%s" % channel, {"body": text}), &"message")
 
 
 ## POST /v1/reports.
@@ -189,3 +189,9 @@ func report(kind: String, target: String, reason: String = "") -> Dictionary:
 ## GET /v1/leaderboard.
 func leaderboard(kind: String = "worth") -> Dictionary:
 	return await _get_json("/v1/leaderboard?kind=%s" % kind)
+
+
+## Plays [param cue] for an answered write (an "error" cue on refusals) and passes [param r] on.
+static func _sounded(r: Dictionary, cue: StringName) -> Dictionary:
+	Sfx.play_result(r, cue)
+	return r

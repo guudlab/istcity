@@ -431,6 +431,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 - Approval of this plan and the numbers in 5.0 (or the ones you want instead), and the tourist income decision if you want it in the formula.
 - Screenshot feedback at 5.6 and an iPhone test at 5.9.
 - **All screens (14 Dec, Kaan's request):** page framework and every screen of the all-screens mockup that has a system behind it (Mülklerim, Profil, İstanbul, Ayarlar, Şehre katıl, Satın almayı onayla), plus empty-state shells for Pazar, Sohbet and Sıralama. Architecture §16.
+- **Sound (14 Dec, Kaan's request):** background music (3 CC0 tracks in turn), Boğaz shore ambience with seagulls, effects for taps, building select, buy, Topla, business open/upgrade, events, offers, likes, chat and errors; Ayarlar → Ses (switch + Müzik/Efektler/Şehir ve deniz sliders). ElevenLabs had no credits, so Kaan chose free CC0 packs (Kenney, OpenGameArt). Architecture §19.
 
 ## Phase 6 — Detailed implementation plan (decided 14 Dec 2026 while Kaan was away)
 
