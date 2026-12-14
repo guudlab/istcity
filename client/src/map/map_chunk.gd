@@ -25,3 +25,10 @@ func setup(content: ChunkSource.ChunkContent, md: BuildingMeshBuilder.MeshData,
 	mi.name = "Mesh"
 	mi.mesh = BuildingMeshBuilder.to_array_mesh(md, MapMaterials.buildings())
 	add_child(mi)
+
+
+## Turns shadow casting of the chunk mesh on or off (quality tier, §13.7).
+func set_cast_shadows(on: bool) -> void:
+	var mi := get_node_or_null("Mesh") as MeshInstance3D
+	if mi != null:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

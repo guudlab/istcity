@@ -162,6 +162,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 2.8 Quality tiers (§13.7)
 - `QualitySettings`, tier auto-pick, small settings sheet; Perf testi reports the tier. Props and rooftop details are the first things the low tier drops.
 - **Tests:** tier → settings mapping, auto-pick thresholds.
+- **As built:** `QualitySettings` + `QualityManager` + "Grafik" sheet (Otomatik/Düşük/Orta/Yüksek), auto-pick from measured CPU/GPU frame cost on first launch, saved in `user://settings.cfg`; low drops trees, rooftop details, awnings, windows, shadow casters and MSAA and caps the near radius at 400 m (container: 112 k → 41 k triangles, 60 → 27 draw calls). Perf testi shows the tier. 9 new tests. Needs a check on a real phone (the auto thresholds are first guesses).
 
 ### 2.9 Descriptive property data (§13.8)
 - Pipeline: `use`, `frontage`, `landmark_dist`, `eligible`; panel shows use and "satışa uygun / değil" as descriptive info only.

@@ -47,6 +47,9 @@ func show_result(stats: PerfStats, text: String) -> void:
 	_button.text = "Perf testi"
 	for c in _rows.get_children():
 		c.queue_free()
+	var at: int = text.find(" | kalite ")
+	if at >= 0:
+		_rows.add_child(_label("Grafik: " + text.substr(at + 10).get_slice("\n", 0), 24, NAVY))
 	for r in stats.budget_rows():
 		var line := HBoxContainer.new()
 		var name_l := _label("%s %s" % ["✓" if r[3] else "✗", r[0]], 24, OK_COLOR if r[3] else BAD_COLOR)

@@ -34,6 +34,8 @@ var _tile_ready: Array = []  # [Vector2i, surface arrays], guarded by _mutex
 var _roof_failures: int = 0
 ## Street props, loaded once on the main thread and read-only afterwards (§13.6.2).
 var props: PropLibrary
+## Graphics tier in force (§13.7): props, rooftop details and the near radius cap.
+var quality: QualitySettings = QualitySettings.for_tier(QualitySettings.Tier.HIGH)
 ## Slowest worker-side chunk load+build and main-thread attach since the last
 ## [method reset_timing_stats], in milliseconds (budgets: §11).
 var max_build_ms: float = 0.0
@@ -123,13 +125,33 @@ func tile_hide_mask(t: Vector2i) -> int:
 	return mask
 
 
+## Switches to [param q]. When props or rooftop details change, resident chunks are
+## dropped so the streamer rebuilds them with the new settings.
+func apply_quality(q: QualitySettings) -> void:
+	var rebuild: bool = q.props != quality.props or q.rooftop_details != quality.rooftop_details
+	var shadows_changed: bool = q.shadows != quality.shadows
+	quality = q
+	if shadows_changed:
+		for chunk: MapChunk in _resident.values():
+			chunk.set_cast_shadows(q.shadows)
+		for mi: MeshInstance3D in _tiles.values():
+			mi.cast_shadow = _shadow_casting()
+	if rebuild:
+		for c: Vector2i in _resident.keys():
+			_unload(c)
+
+
+func _shadow_casting() -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality.shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _apply_zoom_policy() -> void:
 	var zoom: float = view_width_m()
 	if zoom < 0.0:
 		streamer.load_radius_m = load_radius_m
 		streamer.unload_radius_m = unload_radius_m
 		return
-	var near: float = minf(load_radius_m, ChunkStreamer.near_radius_for(zoom))
+	var near: float = minf(minf(load_radius_m, quality.near_radius_max_m), ChunkStreamer.near_radius_for(zoom))
 	# -1 (not 0) disables loading: distance 0 would still load the focus chunk.
 	streamer.load_radius_m = near if near > 0.0 else -1.0
 	streamer.unload_radius_m = near + 100.0 if near > 0.0 else -1.0
@@ -167,6 +189,7 @@ func _attach_tiles(limit: int = -1) -> void:
 			mesh.surface_set_material(0, MapMaterials.lod_tile())
 			mi.mesh = mesh
 			mi.set_meta("triangles", (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+		mi.cast_shadow = _shadow_casting()
 		add_child(mi)
 		_tiles[t] = mi
 		_update_tile_mask(t)
@@ -308,7 +331,9 @@ func _load_job(c: Vector2i) -> void:
 	if content == null:
 		content = ChunkSource.ChunkContent.new()
 		content.coord = c
-	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads, content.areas, content.points, props)
+	var q: QualitySettings = quality
+	var md: BuildingMeshBuilder.MeshData = BuildingMeshBuilder.build(content.buildings, content.roads, content.areas,
+			content.points, props if q.props else null, q.rooftop_details)
 	BuildingMeshBuilder.prepare_arrays(md)
 	var index := BuildingSpatialIndex.new()
 	index.build(content.buildings)
@@ -334,6 +359,7 @@ func _attach_ready(limit: int = -1) -> void:
 			_pending.erase(content.coord)
 		var chunk := MapChunk.new()
 		chunk.setup(content, md, item[3])
+		chunk.set_cast_shadows(quality.shadows)
 		_roof_failures += md.roof_failures
 		add_child(chunk)
 		_resident[content.coord] = chunk

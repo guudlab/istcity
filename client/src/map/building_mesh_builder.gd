@@ -59,13 +59,14 @@ class MeshData:
 
 
 ## Builds geometry for a chunk: buildings, roads and, when given, ground areas,
-## road crossings and street props from [param props] (§13.6.2).
+## road crossings and street props from [param props] (§13.6.2). [param details] false
+## leaves out rooftop details and awnings (low quality tier, §13.7).
 static func build(buildings: Array[BuildingRecord], roads: Array[RoadRecord],
 		areas: Array[AreaRecord] = [], points: Array[MapPoint] = [],
-		props: PropLibrary = null) -> MeshData:
+		props: PropLibrary = null, details: bool = true) -> MeshData:
 	var md := MeshData.new()
 	for b in buildings:
-		add_building(md, b)
+		add_building(md, b, details)
 	for a in areas:
 		StreetBuilder.add_area(md, a)
 	for r in roads:
@@ -79,7 +80,7 @@ static func build(buildings: Array[BuildingRecord], roads: Array[RoadRecord],
 
 ## Appends one stylised building: facade walls, a flat roof with parapet or a
 ## gable/hip roof, rooftop details and shop awnings (§13.6.1).
-static func add_building(md: MeshData, b: BuildingRecord) -> void:
+static func add_building(md: MeshData, b: BuildingRecord, details: bool = true) -> void:
 	var h: float = maxf(b.height, 1.0)
 	var box: OrientedBox = OrientedBox.of(b.outer)
 	var style: BuildingStyle = BuildingStyle.of(b, box)
@@ -94,15 +95,15 @@ static func add_building(md: MeshData, b: BuildingRecord) -> void:
 	if flat:
 		_add_roof(md, b, h, _plain(style.roof))
 		_add_parapet(md, b.outer, h, _plain(style.trim))
-		if RooftopDetails.FLAT_PROPS_ENABLED:
+		if details and RooftopDetails.FLAT_PROPS_ENABLED:
 			RooftopDetails.add_flat(md, b, box, h, style)
 	else:
 		var ridge: float = RoofBuilder.ridge_height(box)
 		RoofBuilder.add_pitched(md, box, h, ridge, style.roof_kind == BuildingStyle.Roof.HIP,
 				_plain(style.roof), _plain(style.facade))
-		if style.rand < RooftopDetails.CHIMNEY_SHARE:
+		if details and style.rand < RooftopDetails.CHIMNEY_SHARE:
 			RooftopDetails.add_pitched(md, box, h, ridge, style)
-	if style.shopfront and h >= AWNING_TOP + 0.5:
+	if details and style.shopfront and h >= AWNING_TOP + 0.5:
 		_add_awnings(md, b.outer, style)
 
 

@@ -9,6 +9,8 @@ signal finished(stats: PerfStats, report: String)
 
 @export var camera: CameraController
 @export var map_manager: MapManager
+## Quality tier in force, named in the report (§13.7). Optional.
+@export var quality: QualityManager
 ## Seconds skipped at the start so the first frames after the tap don't count.
 @export var warmup_s: float = 1.0
 ## Tour speed multiplier (tests use a large value to finish quickly).
@@ -68,7 +70,10 @@ func _finish() -> void:
 	if peak > 0:
 		stats.peak_memory_mb = (peak + video) / 1048576.0
 	camera.target = _saved
-	finished.emit(stats, stats.report_text(device_line()))
+	var device: String = device_line()
+	if quality != null:
+		device += " | kalite " + quality.describe()
+	finished.emit(stats, stats.report_text(device))
 
 
 ## "iPhone15,2 | mobile | Apple A16 GPU | 1179x2556 | iCityLive 0.1.0" style header.
