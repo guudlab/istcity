@@ -445,6 +445,7 @@
     "eligible": 3001,
     "with_frontage": 652,
     "poi_categorised": 906,
+    "in_site": 0,
     "dropped": {
       "unresolved": 0,
       "outside_bbox": 59,

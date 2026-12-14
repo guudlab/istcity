@@ -101,7 +101,7 @@ if (manifest.context) {
   console.log(`  context: ${c.tiles.length} tiles, ${c.buildings} buildings, ${(ctxBytes / 1024).toFixed(0)} KiB, max ${Math.max(0, ...c.tiles.map((t) => t.triangles))} triangles/tile, dropped ${c.tiles.reduce((a, t) => a + t.dropped, 0)}`);
 }
 console.log(`  landmarks: ${manifest.stats.landmarks.length} of ${Object.keys(landmarks).length} in this region`);
-console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length} of ${floors.size}; POI categories: ${manifest.stats.poi_categorised}`);
+console.log(`  İBB neighbourhoods used: ${manifest.stats.districts_used.length} of ${floors.size}; POI categories: ${manifest.stats.poi_categorised}; inside landmark grounds: ${manifest.stats.in_site}`);
 // Landmarks inside the bbox whose id is not in the data: an OSM edit changed the id.
 const missing = Object.keys(landmarks).filter((id) => !manifest.stats.landmarks.includes(id));
 if (missing.length) console.warn(`  landmarks not found (fine if outside this region): ${missing.join(", ")}`);

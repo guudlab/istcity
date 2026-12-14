@@ -43,7 +43,7 @@ jobs:
       - name: Apply migrations
         working-directory: server
         # Session pooler URL: IPv4, works from GitHub runners.
-        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+        run: supabase db push --remote="$SUPABASE_DB_URL" --include-all --yes
       - name: Deploy the api function
         working-directory: server
         run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --use-api

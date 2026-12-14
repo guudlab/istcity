@@ -17,6 +17,7 @@ import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
 import { joinChains, seaRings, type Rect } from "./coast.ts";
 import { normName, floorsFor, districtAt, type District, type FloorCounts } from "./districts.ts";
 import { useOf, isEligible, frontage, nearestDistance, SegmentGrid, MAIN_ROADS, type Use } from "./property.ts";
+import { extractSites, siteAt, siteQuery } from "./sites.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
 export const SCHEMA_VERSION = 5;
@@ -92,6 +93,8 @@ export interface BuildStats {
   districts_used: string[];
   /** Buildings whose "other" category came from a shop/office/hotel node inside them (§13.9). */
   poi_categorised: number;
+  /** Buildings that became landmarks because they stand inside landmark grounds (src/sites.ts). */
+  in_site: number;
   dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -151,7 +154,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     forms: {},
     landmarks: [],
     sea: { rings: 0, pieces: 0 },
-    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0, poi_categorised: 0,
+    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0, poi_categorised: 0, in_site: 0,
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0, district: 0 },
@@ -288,6 +291,18 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     }
   }
 
+  // Buildings inside landmark grounds (palace, museum, külliye, school, hospital areas)
+  // belong to the landmark: never for sale (§14.6).
+  {
+    const sites = extractSites(idx);
+    if (sites.length > 0) {
+      for (const c of chunks.values()) for (const b of c.buildings) {
+        if (b.use === "landmark") continue;
+        if (siteAt(centroid(b.outer), sites)) { b.use = "landmark"; stats.in_site++; }
+      }
+    }
+  }
+
   // Descriptive property facts (§13.8), once every building and main road is known.
   {
     const all = [...chunks.values()].flatMap((c) => c.buildings);
@@ -413,6 +428,7 @@ export function overpassQuery(cfg: RegionConfig): string {
     `way["natural"~"^(water|wood|scrub|grassland|coastline)$"]${bb};relation["natural"="water"]${bb};` +
     `way["amenity"="grave_yard"]${bb};way["place"="square"]${bb};way["area:highway"="pedestrian"]${bb};` +
     `relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"]${bb};` +
+    siteQuery(bb) +
     `node["shop"]${bb};node["office"]${bb};node["tourism"~"^(hotel|hostel|guest_house|motel|apartment)$"]${bb};` +
     `node["amenity"~"^(restaurant|cafe|bank|pharmacy|fast_food|bar|pub|marketplace)$"]${bb};` +
     `node["natural"="tree"]${bb};node["highway"~"^(street_lamp|crossing)$"]${bb};node["amenity"="bench"]${bb};` +

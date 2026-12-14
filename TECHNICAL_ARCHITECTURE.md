@@ -460,9 +460,11 @@ OSM ids change when mappers split, merge or redraw buildings (§10 R6), so owner
 ### 14.6 Curation: which buildings are purchasable
 GDD §3: the whole city is visible, but only a selected share is for sale, opened district by district, and landmarks are never for sale. Today 97.5 % of the peninsula is eligible by type (§13.8), so the share comes from server rules:
 - **Zones** are groups of mahalleler. A building in a `closed` zone is `zone_closed` ("Yakında açılacak"). **Proposed first zone: "Sultanahmet"** = the mahalleler of the PoC area (Sultan Ahmet, Binbirdirek, Alemdar, Cankurtaran, Küçük Ayasofya, Mollafenari, Mimar Kemalettin and neighbours; ~3 100 buildings). The rest of the peninsula is visible but closed; Kaan opens more zones by changing one row (no client update).
+- **Landmark grounds** (decided by Kaan 14 Dec 2026): buildings inside the OSM area of a palace, museum, mosque complex, school, hospital and similar (`src/sites.ts`) are landmarks too, so Topkapı's outbuildings or a külliye's medrese are never for sale.
 - **Never for sale:** `use = landmark` (mosques, churches, museums, schools, hospitals, landmarks.json), industry, footprints < 40 m² or > 5 000 m², buildings without an address-able shape (area/perimeter checks). These get `landmark` or `not_for_sale`.
 - **The rest is ranked** in each mahalle by a score that favours playable lots: main-street frontage, near-but-not-on a landmark, mid-size footprint (80–1 500 m²), a deterministic hash term so the pick looks natural; the top **`target_share` of all buildings in the mahalle** (proposed **35 %**, GDD: well under half) become `for_sale`, the others `not_for_sale`. Same input → same result.
 - **Overrides:** `server/curation/overrides.csv` (committed; `building_id,force,note`) beats the rules, for hand fixes Kaan spots on the map.
+- **As built (3.5):** zones and overrides live in `server/curation/zones.json` and `overrides.csv` (reviewed in PRs, synced into `game.zones`/`game.curation_overrides` on every import run), so opening a zone is a one-line JSON change plus a `Backend import` run. The share counts all buildings of the mahalle (landmarks included). Listing reasons: `override`, `landmark`, `no_zone`, `zone_closed`, `type`, `too_small`, `too_large`, `ranked`, `below_share`.
 - Re-running curation never takes a building away from an owner (Phase 4: owned properties keep `owned` regardless of rules).
 - Pure scoring and selection in `curation/*.ts` with unit tests; the import prints the resulting share per mahalle so the < 50 % target is checked on every run.
 
@@ -475,6 +477,8 @@ GET /v1/zones                                   → [{zone_id, name, state, for_
 GET /v1/regions/{region}/chunks/{i}_{j}         → {snapshot, items: [{building_id, property_id, listing}]}   (ETag per chunk + curation run)
 GET /v1/properties/{property_id}                → PropertyInfo
 ```
+**As built (3.6):** `/v1/health` → `{ok, version, db, snapshots: [{region, snapshot_id, osm_timestamp}]}`; `/v1/zones` → `{zones: [{zone_id, region, name, state, opened_at, for_sale, buildings}]}`; chunk overlay → `{region, chunk, snapshot, items}`; `PropertyInfo` also carries `region` and `mahalle {key, name}`, and `facts` adds `name`/`address`.
+
 `PropertyInfo` (Phase 3): `property_id`, `building_id`, `zone {id, name, state}`, `mahalle`, `listing`, `owner: null`, `price: null`, `facts {category, use, area_m2, frontage_m, landmark_dist_m, height_m}`. `owner` and `price` are present and **null** on purpose: price needs the GDD §8 formula and currency decision, ownership needs Phase 4. Errors: `401 unauthenticated`, `404 not_found`, `503 db_unavailable`.
 - **JWT verification in our code**, not only at the gateway: the key set is fetched from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` (asymmetric signing keys, which Kaan turns on, §14.10), cached 10 min, verified with WebCrypto; `aud = authenticated`, `exp`, issuer checked. Unit tests use a locally generated key pair.
 - Rate limiting: not in Phase 3 (read-only, small user base); noted in risks for Phase 4.
