@@ -390,7 +390,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
 export function overpassQuery(cfg: RegionConfig): string {
   const { south, west, north, east } = cfg.bbox;
   const bb = `(${south},${west},${north},${east})`;
-  return `[out:json][timeout:600];(` +
+  return `[out:json][timeout:300];(` +
     `way["building"]${bb};relation["building"]["type"="multipolygon"]${bb};way["highway"]${bb};` +
     `way["leisure"~"^(park|garden|playground|pitch)$"]${bb};relation["leisure"~"^(park|garden)$"]${bb};` +
     `way["landuse"~"^(grass|recreation_ground|village_green|forest|meadow|cemetery)$"]${bb};` +
