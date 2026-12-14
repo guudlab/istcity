@@ -10,7 +10,10 @@ uniform float dim = 0.0;
 const float CONTEXT_GREY = 0.75;
 const float CONTEXT_DARK = 0.12;
 
+varying float water;
+
 void vertex() {
+	water = UV2.y;
 	int sub = int(UV2.x + 0.5);
 	if (((hide_mask >> sub) & 1) == 1) {
 		VERTEX = vec3(0.0);
@@ -20,7 +23,9 @@ void vertex() {
 void fragment() {
 	vec3 c = COLOR.rgb * albedo_scale;
 	float luma = dot(c, vec3(0.299, 0.587, 0.114));
-	ALBEDO = mix(c, vec3(luma), CONTEXT_GREY * dim) * (1.0 - CONTEXT_DARK * dim);
+	// Water keeps its colour in context tiles, so the sea stays one sea across the region edge.
+	float d = dim * (1.0 - water);
+	ALBEDO = mix(c, vec3(luma), CONTEXT_GREY * d) * (1.0 - CONTEXT_DARK * d);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

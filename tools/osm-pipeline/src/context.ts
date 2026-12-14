@@ -6,7 +6,7 @@
  * the ordinary pipeline, then everything the region itself draws is removed: buildings and
  * areas whose centroid lies inside the region (bbox and mask), and the part of the sea
  * inside the region bbox (the region draws the sea up to its bbox, §13.1). What is left is
- * turned into far LOD tiles (src/lod.ts) with a smaller triangle budget.
+ * turned into far LOD tiles (src/lod.ts) of 2 km with a smaller triangle budget.
  */
 import { project } from "./geo.ts";
 import { centroid, clipRingToRect, pointInRing, roundRing, signedArea, withWinding, type Pt, type Ring } from "./geometry.ts";
@@ -15,8 +15,11 @@ import { buildRegion, type ChunkDoc, type RegionConfig, type AreaDoc } from "./p
 import { buildLodTiles, type LodTile } from "./lod.ts";
 import type { OverpassResponse } from "./osm.ts";
 
-/** Building triangles per 1 km context tile, under a third of a region far tile (§13.11). */
-export const CONTEXT_TILE_TRIANGLES = 6_000;
+/** Context tiles are 2 km (8 × 8 chunks): a quarter of the draw calls of 1 km tiles. */
+export const CONTEXT_TILE_CHUNKS = 8;
+/** Building triangles per 2 km context tile (≈ 1.2 k per km², a sixth of the region's far tiles):
+ *  keeps the whole context near 100 k triangles at full zoom-out (§13.11). */
+export const CONTEXT_TILE_TRIANGLES = 5_000;
 /** Context buildings smaller than this are left out (sheds and kiosks add nothing at that range). */
 export const MIN_CONTEXT_AREA_M2 = 40;
 const MIN_PIECE_M2 = 4;
@@ -84,7 +87,7 @@ export function buildContext(raw: OverpassResponse, cfg: RegionConfig, snapshotN
   const kept = subtractRegion(chunks, cfg);
   let buildings = 0;
   for (const d of kept.values()) buildings += d.buildings.length;
-  return { tiles: buildLodTiles(kept, CONTEXT_TILE_TRIANGLES), buildings, osmBase: raw.osm3s?.timestamp_osm_base ?? null };
+  return { tiles: buildLodTiles(kept, CONTEXT_TILE_TRIANGLES, CONTEXT_TILE_CHUNKS), buildings, osmBase: raw.osm3s?.timestamp_osm_base ?? null };
 }
 
 /** Overpass QL for a context snapshot: buildings, coastline and green/water areas only. */

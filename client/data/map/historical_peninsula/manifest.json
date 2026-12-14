@@ -4842,7 +4842,7 @@
     ]
   },
   "context": {
-    "tile_chunks": 4,
+    "tile_chunks": 8,
     "bbox": {
       "south": 40.98,
       "west": 28.895,
@@ -4857,43 +4857,27 @@
     "tiles": [
       {
         "i": -1,
+        "j": -1,
+        "buildings": 461,
+        "dropped": 316,
+        "triangles": 5026,
+        "bytes": 12920
+      },
+      {
+        "i": -1,
         "j": -2,
-        "buildings": 561,
-        "dropped": 216,
-        "triangles": 6023,
-        "bytes": 15516
+        "buildings": 405,
+        "dropped": 2726,
+        "triangles": 5287,
+        "bytes": 13979
       },
       {
         "i": -1,
         "j": -3,
-        "buildings": 525,
-        "dropped": 803,
-        "triangles": 6166,
-        "bytes": 15902
-      },
-      {
-        "i": -1,
-        "j": -4,
-        "buildings": 579,
-        "dropped": 363,
-        "triangles": 6061,
-        "bytes": 15910
-      },
-      {
-        "i": -1,
-        "j": -5,
-        "buildings": 431,
-        "dropped": 0,
-        "triangles": 4563,
-        "bytes": 12481
-      },
-      {
-        "i": -1,
-        "j": -6,
-        "buildings": 195,
-        "dropped": 0,
-        "triangles": 2063,
-        "bytes": 5626
+        "buildings": 443,
+        "dropped": 1646,
+        "triangles": 5321,
+        "bytes": 14620
       },
       {
         "i": -1,
@@ -4905,819 +4889,243 @@
       },
       {
         "i": -1,
-        "j": 2,
+        "j": 1,
         "buildings": 0,
         "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
+        "triangles": 80,
+        "bytes": 829
       },
       {
-        "i": -1,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
+        "i": -2,
+        "j": -2,
+        "buildings": 463,
+        "dropped": 1013,
+        "triangles": 5430,
+        "bytes": 15780
       },
       {
         "i": -2,
         "j": -3,
-        "buildings": 129,
-        "dropped": 0,
-        "triangles": 1417,
-        "bytes": 3606
+        "buildings": 452,
+        "dropped": 1060,
+        "triangles": 5653,
+        "bytes": 16906
       },
       {
         "i": -2,
-        "j": -4,
-        "buildings": 586,
-        "dropped": 146,
-        "triangles": 6059,
-        "bytes": 15915
-      },
-      {
-        "i": -2,
-        "j": -5,
-        "buildings": 559,
-        "dropped": 876,
-        "triangles": 6042,
-        "bytes": 15556
-      },
-      {
-        "i": -2,
-        "j": -6,
-        "buildings": 28,
-        "dropped": 0,
-        "triangles": 350,
-        "bytes": 1169
-      },
-      {
-        "i": -2,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": -2,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": -3,
-        "j": -3,
+        "j": 0,
         "buildings": 1,
         "dropped": 0,
-        "triangles": 10,
-        "bytes": 60
+        "triangles": 135,
+        "bytes": 1024
       },
       {
-        "i": -3,
-        "j": -4,
-        "buildings": 312,
-        "dropped": 0,
-        "triangles": 3221,
-        "bytes": 8542
-      },
-      {
-        "i": -3,
-        "j": -5,
-        "buildings": 576,
-        "dropped": 129,
-        "triangles": 6176,
-        "bytes": 16688
-      },
-      {
-        "i": -3,
-        "j": -6,
-        "buildings": 117,
-        "dropped": 0,
-        "triangles": 1226,
-        "bytes": 3343
-      },
-      {
-        "i": -3,
-        "j": 1,
-        "buildings": 1,
-        "dropped": 0,
-        "triangles": 134,
-        "bytes": 1008
-      },
-      {
-        "i": -3,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": -3,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": -4,
-        "j": -3,
-        "buildings": 111,
-        "dropped": 0,
-        "triangles": 1229,
-        "bytes": 3705
-      },
-      {
-        "i": -4,
-        "j": -4,
-        "buildings": 572,
-        "dropped": 480,
-        "triangles": 6297,
-        "bytes": 17538
-      },
-      {
-        "i": -4,
-        "j": -5,
-        "buildings": 581,
-        "dropped": 7,
-        "triangles": 6325,
-        "bytes": 17625
-      },
-      {
-        "i": -4,
-        "j": -6,
-        "buildings": 102,
-        "dropped": 0,
-        "triangles": 1163,
-        "bytes": 3446
-      },
-      {
-        "i": -4,
+        "i": -2,
         "j": 1,
         "buildings": 0,
         "dropped": 0,
-        "triangles": 1,
-        "bytes": 44
+        "triangles": 80,
+        "bytes": 829
       },
       {
-        "i": -4,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": -4,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": -5,
+        "i": -3,
         "j": -1,
-        "buildings": 23,
-        "dropped": 0,
-        "triangles": 265,
-        "bytes": 770
+        "buildings": 390,
+        "dropped": 436,
+        "triangles": 5398,
+        "bytes": 14642
       },
       {
-        "i": -5,
+        "i": -3,
         "j": -2,
-        "buildings": 69,
-        "dropped": 0,
-        "triangles": 942,
-        "bytes": 3342
+        "buildings": 373,
+        "dropped": 4787,
+        "triangles": 5443,
+        "bytes": 14949
       },
       {
-        "i": -5,
+        "i": -3,
         "j": -3,
-        "buildings": 59,
-        "dropped": 0,
-        "triangles": 1026,
-        "bytes": 3821
+        "buildings": 386,
+        "dropped": 3409,
+        "triangles": 5427,
+        "bytes": 14653
       },
       {
-        "i": -5,
-        "j": -4,
-        "buildings": 537,
-        "dropped": 1211,
-        "triangles": 6065,
-        "bytes": 15524
-      },
-      {
-        "i": -5,
-        "j": -5,
-        "buildings": 540,
-        "dropped": 1465,
-        "triangles": 6121,
-        "bytes": 15741
-      },
-      {
-        "i": -5,
-        "j": -6,
-        "buildings": 296,
-        "dropped": 0,
-        "triangles": 3086,
-        "bytes": 7933
-      },
-      {
-        "i": -5,
+        "i": -3,
         "j": 0,
-        "buildings": 2,
-        "dropped": 0,
-        "triangles": 21,
-        "bytes": 102
+        "buildings": 387,
+        "dropped": 2841,
+        "triangles": 5242,
+        "bytes": 13534
       },
       {
-        "i": -5,
+        "i": -3,
         "j": 1,
-        "buildings": 11,
+        "buildings": 151,
         "dropped": 0,
-        "triangles": 181,
-        "bytes": 741
+        "triangles": 1914,
+        "bytes": 6157
       },
       {
-        "i": -5,
-        "j": 2,
-        "buildings": 3,
-        "dropped": 0,
-        "triangles": 120,
-        "bytes": 805
-      },
-      {
-        "i": -5,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": -6,
+        "i": -4,
         "j": -1,
-        "buildings": 531,
-        "dropped": 0,
-        "triangles": 6080,
-        "bytes": 15681
+        "buildings": 371,
+        "dropped": 133,
+        "triangles": 5571,
+        "bytes": 15449
       },
       {
-        "i": -6,
+        "i": -4,
         "j": -2,
-        "buildings": 203,
-        "dropped": 0,
-        "triangles": 2471,
-        "bytes": 6390
+        "buildings": 327,
+        "dropped": 4608,
+        "triangles": 5185,
+        "bytes": 12349
       },
       {
-        "i": -6,
+        "i": -4,
         "j": -3,
-        "buildings": 527,
-        "dropped": 651,
-        "triangles": 6036,
-        "bytes": 15066
+        "buildings": 471,
+        "dropped": 2874,
+        "triangles": 5126,
+        "bytes": 13752
       },
       {
-        "i": -6,
-        "j": -4,
-        "buildings": 519,
-        "dropped": 1656,
-        "triangles": 6074,
-        "bytes": 15222
-      },
-      {
-        "i": -6,
-        "j": -5,
-        "buildings": 530,
-        "dropped": 491,
-        "triangles": 6290,
-        "bytes": 16928
-      },
-      {
-        "i": -6,
-        "j": -6,
-        "buildings": 473,
-        "dropped": 0,
-        "triangles": 4886,
-        "bytes": 12627
-      },
-      {
-        "i": -6,
+        "i": -4,
         "j": 0,
-        "buildings": 540,
-        "dropped": 1089,
-        "triangles": 6126,
-        "bytes": 15947
+        "buildings": 393,
+        "dropped": 5156,
+        "triangles": 5092,
+        "bytes": 12483
       },
       {
-        "i": -6,
+        "i": -4,
         "j": 1,
-        "buildings": 548,
-        "dropped": 1038,
-        "triangles": 6054,
-        "bytes": 15495
-      },
-      {
-        "i": -6,
-        "j": 2,
-        "buildings": 148,
-        "dropped": 0,
-        "triangles": 1777,
-        "bytes": 5222
-      },
-      {
-        "i": -6,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 9,
-        "bytes": 113
-      },
-      {
-        "i": -7,
-        "j": -1,
-        "buildings": 236,
-        "dropped": 0,
-        "triangles": 3442,
-        "bytes": 9335
-      },
-      {
-        "i": -7,
-        "j": -2,
-        "buildings": 268,
-        "dropped": 0,
-        "triangles": 3459,
-        "bytes": 9653
-      },
-      {
-        "i": -7,
-        "j": -3,
-        "buildings": 462,
-        "dropped": 2036,
-        "triangles": 6093,
-        "bytes": 14659
-      },
-      {
-        "i": -7,
-        "j": -4,
-        "buildings": 565,
-        "dropped": 1872,
-        "triangles": 6092,
-        "bytes": 15964
-      },
-      {
-        "i": -7,
-        "j": -5,
-        "buildings": 577,
-        "dropped": 1985,
-        "triangles": 6110,
-        "bytes": 16316
-      },
-      {
-        "i": -7,
-        "j": -6,
-        "buildings": 593,
-        "dropped": 190,
-        "triangles": 6009,
-        "bytes": 15665
-      },
-      {
-        "i": -7,
-        "j": 0,
-        "buildings": 572,
-        "dropped": 2009,
-        "triangles": 6071,
-        "bytes": 15920
-      },
-      {
-        "i": -7,
-        "j": 1,
-        "buildings": 500,
-        "dropped": 2468,
-        "triangles": 6018,
-        "bytes": 14567
-      },
-      {
-        "i": -7,
-        "j": 2,
-        "buildings": 523,
-        "dropped": 1709,
-        "triangles": 6006,
-        "bytes": 14816
-      },
-      {
-        "i": -7,
-        "j": 3,
-        "buildings": 10,
-        "dropped": 0,
-        "triangles": 126,
-        "bytes": 429
+        "buildings": 421,
+        "dropped": 1821,
+        "triangles": 5012,
+        "bytes": 12292
       },
       {
         "i": 0,
         "j": -1,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": 0,
-        "j": -2,
         "buildings": 128,
         "dropped": 0,
-        "triangles": 1379,
-        "bytes": 3644
+        "triangles": 1451,
+        "bytes": 4364
+      },
+      {
+        "i": 0,
+        "j": -2,
+        "buildings": 351,
+        "dropped": 3994,
+        "triangles": 5902,
+        "bytes": 17555
       },
       {
         "i": 0,
         "j": -3,
-        "buildings": 502,
-        "dropped": 1567,
-        "triangles": 6097,
-        "bytes": 15165
-      },
-      {
-        "i": 0,
-        "j": -4,
-        "buildings": 536,
-        "dropped": 1163,
-        "triangles": 6200,
-        "bytes": 16324
-      },
-      {
-        "i": 0,
-        "j": -5,
-        "buildings": 571,
-        "dropped": 1660,
-        "triangles": 6099,
-        "bytes": 16088
-      },
-      {
-        "i": 0,
-        "j": -6,
-        "buildings": 280,
-        "dropped": 0,
-        "triangles": 2894,
-        "bytes": 7605
+        "buildings": 405,
+        "dropped": 4076,
+        "triangles": 5381,
+        "bytes": 14653
       },
       {
         "i": 0,
         "j": 0,
         "buildings": 1,
         "dropped": 0,
-        "triangles": 18,
-        "bytes": 141
+        "triangles": 90,
+        "bytes": 861
       },
       {
         "i": 0,
         "j": 1,
         "buildings": 0,
         "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": 0,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 34,
-        "bytes": 369
-      },
-      {
-        "i": 0,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
+        "triangles": 82,
+        "bytes": 849
       },
       {
         "i": 1,
         "j": -1,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
+        "buildings": 430,
+        "dropped": 962,
+        "triangles": 5650,
+        "bytes": 16702
       },
       {
         "i": 1,
         "j": -2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
+        "buildings": 456,
+        "dropped": 236,
+        "triangles": 5459,
+        "bytes": 16094
       },
       {
         "i": 1,
         "j": -3,
-        "buildings": 60,
-        "dropped": 0,
-        "triangles": 807,
-        "bytes": 2568
-      },
-      {
-        "i": 1,
-        "j": -4,
-        "buildings": 517,
-        "dropped": 0,
-        "triangles": 6086,
-        "bytes": 17506
-      },
-      {
-        "i": 1,
-        "j": -5,
-        "buildings": 546,
-        "dropped": 1088,
-        "triangles": 6258,
-        "bytes": 16802
-      },
-      {
-        "i": 1,
-        "j": -6,
-        "buildings": 336,
-        "dropped": 0,
-        "triangles": 3491,
-        "bytes": 9062
-      },
-      {
-        "i": 1,
-        "j": 0,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": 1,
-        "j": 1,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": 1,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": 1,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": 2,
-        "j": -1,
-        "buildings": 221,
-        "dropped": 0,
-        "triangles": 2424,
-        "bytes": 6746
-      },
-      {
-        "i": 2,
-        "j": -2,
-        "buildings": 428,
-        "dropped": 0,
-        "triangles": 4644,
-        "bytes": 12667
-      },
-      {
-        "i": 2,
-        "j": -3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 37,
-        "bytes": 369
-      },
-      {
-        "i": 2,
-        "j": -4,
-        "buildings": 318,
-        "dropped": 0,
-        "triangles": 3536,
-        "bytes": 9594
-      },
-      {
-        "i": 2,
-        "j": -5,
         "buildings": 395,
-        "dropped": 0,
-        "triangles": 4594,
-        "bytes": 12409
+        "dropped": 758,
+        "triangles": 5498,
+        "bytes": 15257
       },
       {
-        "i": 2,
-        "j": -6,
-        "buildings": 101,
-        "dropped": 0,
-        "triangles": 1144,
-        "bytes": 3176
-      },
-      {
-        "i": 2,
+        "i": 1,
         "j": 0,
-        "buildings": 9,
-        "dropped": 0,
-        "triangles": 151,
-        "bytes": 730
+        "buildings": 445,
+        "dropped": 68,
+        "triangles": 5551,
+        "bytes": 16508
       },
       {
-        "i": 2,
+        "i": 1,
         "j": 1,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
+        "buildings": 453,
+        "dropped": 656,
+        "triangles": 5247,
+        "bytes": 14356
       },
       {
         "i": 2,
-        "j": 2,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 32,
-        "bytes": 349
-      },
-      {
-        "i": 2,
-        "j": 3,
-        "buildings": 0,
-        "dropped": 0,
-        "triangles": 8,
-        "bytes": 109
-      },
-      {
-        "i": 3,
         "j": -1,
-        "buildings": 244,
+        "buildings": 321,
         "dropped": 0,
-        "triangles": 2803,
-        "bytes": 8103
+        "triangles": 3404,
+        "bytes": 9117
       },
       {
-        "i": 3,
+        "i": 2,
         "j": -2,
-        "buildings": 499,
+        "buildings": 340,
         "dropped": 0,
-        "triangles": 5399,
-        "bytes": 14487
+        "triangles": 3622,
+        "bytes": 9900
       },
       {
-        "i": 3,
+        "i": 2,
         "j": -3,
-        "buildings": 370,
+        "buildings": 199,
         "dropped": 0,
-        "triangles": 4129,
-        "bytes": 11606
+        "triangles": 2123,
+        "bytes": 5620
       },
       {
-        "i": 3,
-        "j": -4,
-        "buildings": 4,
-        "dropped": 0,
-        "triangles": 117,
-        "bytes": 837
-      },
-      {
-        "i": 3,
-        "j": -5,
-        "buildings": 526,
-        "dropped": 0,
-        "triangles": 5815,
-        "bytes": 15575
-      },
-      {
-        "i": 3,
-        "j": -6,
-        "buildings": 131,
-        "dropped": 0,
-        "triangles": 1525,
-        "bytes": 4059
-      },
-      {
-        "i": 3,
+        "i": 2,
         "j": 0,
-        "buildings": 134,
-        "dropped": 0,
-        "triangles": 1888,
-        "bytes": 5570
+        "buildings": 482,
+        "dropped": 721,
+        "triangles": 5100,
+        "bytes": 13761
       },
       {
-        "i": 3,
+        "i": 2,
         "j": 1,
-        "buildings": 370,
-        "dropped": 0,
-        "triangles": 4160,
-        "bytes": 11793
-      },
-      {
-        "i": 3,
-        "j": 2,
-        "buildings": 558,
-        "dropped": 472,
-        "triangles": 6175,
-        "bytes": 16406
-      },
-      {
-        "i": 3,
-        "j": 3,
-        "buildings": 79,
-        "dropped": 0,
-        "triangles": 872,
-        "bytes": 2386
-      },
-      {
-        "i": 4,
-        "j": -1,
-        "buildings": 128,
-        "dropped": 0,
-        "triangles": 1381,
-        "bytes": 3807
-      },
-      {
-        "i": 4,
-        "j": -2,
-        "buildings": 193,
-        "dropped": 0,
-        "triangles": 2023,
-        "bytes": 5382
-      },
-      {
-        "i": 4,
-        "j": -3,
-        "buildings": 269,
-        "dropped": 0,
-        "triangles": 2845,
-        "bytes": 7759
-      },
-      {
-        "i": 4,
-        "j": -4,
-        "buildings": 71,
-        "dropped": 0,
-        "triangles": 777,
-        "bytes": 2203
-      },
-      {
-        "i": 4,
-        "j": -5,
-        "buildings": 101,
-        "dropped": 0,
-        "triangles": 1102,
-        "bytes": 2974
-      },
-      {
-        "i": 4,
-        "j": -6,
-        "buildings": 98,
-        "dropped": 0,
-        "triangles": 1021,
-        "bytes": 2690
-      },
-      {
-        "i": 4,
-        "j": 0,
-        "buildings": 69,
-        "dropped": 0,
-        "triangles": 818,
-        "bytes": 2492
-      },
-      {
-        "i": 4,
-        "j": 1,
-        "buildings": 588,
-        "dropped": 546,
-        "triangles": 6032,
-        "bytes": 15882
-      },
-      {
-        "i": 4,
-        "j": 2,
-        "buildings": 575,
-        "dropped": 239,
-        "triangles": 6069,
-        "bytes": 15932
-      },
-      {
-        "i": 4,
-        "j": 3,
-        "buildings": 21,
-        "dropped": 0,
-        "triangles": 264,
-        "bytes": 799
+        "buildings": 472,
+        "dropped": 363,
+        "triangles": 5093,
+        "bytes": 13450
       }
     ]
   }

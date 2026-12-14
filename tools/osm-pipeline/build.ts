@@ -14,7 +14,7 @@ import { encodeChunk } from "./src/binary.ts";
 import { parseLandmarks } from "./src/landmarks.ts";
 import { parseFloorCsv } from "./src/districts.ts";
 import { buildLodTiles, encodeLodTile, TILE_CHUNKS } from "./src/lod.ts";
-import { buildContext } from "./src/context.ts";
+import { buildContext, CONTEXT_TILE_CHUNKS } from "./src/context.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -68,7 +68,7 @@ if (cfg.context && existsSync(ctxPath)) {
   const ctxRaw = JSON.parse(gunzipSync(readFileSync(ctxPath)).toString("utf8"));
   const ctx = buildContext(ctxRaw, cfg, ctxSnapshot);
   mkdirSync(join(outDir, "context"), { recursive: true });
-  manifest.context = { tile_chunks: TILE_CHUNKS, bbox: cfg.context.bbox, source: { osm_base: ctx.osmBase, snapshot: ctxSnapshot }, buildings: ctx.buildings, tiles: [] };
+  manifest.context = { tile_chunks: CONTEXT_TILE_CHUNKS, bbox: cfg.context.bbox, source: { osm_base: ctx.osmBase, snapshot: ctxSnapshot }, buildings: ctx.buildings, tiles: [] };
   for (const key of [...ctx.tiles.keys()].sort()) {
     const t = ctx.tiles.get(key)!;
     const b = encodeLodTile(t, cfg.chunk_size_m);
