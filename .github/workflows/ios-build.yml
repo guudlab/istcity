@@ -23,7 +23,9 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-15   # arm64; Godot 4.8 ships separate arm64/x86_64 macOS editors
+    # Godot 4.8 iOS templates link Metal 4 / iOS 26 SDK symbols, so Xcode 26 is required.
+    # arm64 runner; Godot 4.8 ships separate arm64/x86_64 macOS editors.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +59,16 @@ jobs:
           $GODOT --headless --path client --export-release "iOS" ../build/ios/istcity.ipa
           test -d build/ios/istcity.xcodeproj
 
+      - name: Select Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n1)
+          test -n "$x" || { echo "Xcode 26 not found"; ls /Applications; exit 1; }
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
       - name: Build unsigned app
         run: |
+          set -o pipefail
           xcodebuild -project build/ios/istcity.xcodeproj -scheme istcity \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build/dd \
@@ -70,6 +80,10 @@ jobs:
         run: |
           app=$(find build/dd/Build/Products -maxdepth 2 -name "*.app" -type d | head -n1)
           test -n "$app"
+          # Guard against packaging a half-built app: the Godot binary is tens of MB.
+          size=$(stat -f%z "$app/istcity")
+          echo "app binary: $size bytes"
+          test "$size" -gt 5000000
           mkdir -p build/pkg/Payload
           cp -R "$app" build/pkg/Payload/
           name="istcity-${GITHUB_SHA::7}-unsigned.ipa"
