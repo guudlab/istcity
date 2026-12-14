@@ -6,7 +6,9 @@ extends Node
 ## chunks ([method MapManager.raycast_building], §13.3; no physics). Emits
 ## [signal EventBus.building_selected] or [signal EventBus.selection_cleared].
 ## It reads map data only; it never reads or writes ownership.
-## Runs in _unhandled_input, so taps on UI controls never reach the map.
+## Taps start in _unhandled_input, so taps on UI controls never reach the map; finger
+## counting and tap release run in _input, because the GUI can swallow a release
+## (Kaan, 14 Dec 2026: taps stopped working after pinching with the panel open).
 
 ## Emitted locally with the full record (EventBus carries only the id).
 signal selection_changed(record: BuildingRecord)
@@ -18,22 +20,34 @@ signal selection_changed(record: BuildingRecord)
 var selected: BuildingRecord = null
 
 var _tap := TapClassifier.new()
-var _touch_count: int = 0
+## Touch indices currently down, tracked in [method _input] so releases that the GUI
+## consumes (e.g. over the property panel) still count.
+var _down: Dictionary = {}
+
+
+## Sees every touch before the GUI: keeps the set of fingers down and ends taps.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch:
+		return
+	var t := event as InputEventScreenTouch
+	if t.pressed:
+		_down[t.index] = true
+		if _down.size() > 1:
+			_tap.cancel()  # a second finger turns any tap into a gesture
+	else:
+		_down.erase(t.index)
+		if not t.canceled and _tap.release(t.position, Time.get_ticks_msec()):
+			select_at_screen(t.position)
+		elif t.canceled:
+			_tap.cancel()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
-		if t.pressed:
-			_touch_count += 1
-			if _touch_count == 1 and not MapInputBlockers.blocks(get_tree(), t.position):
-				_tap.press(t.position, Time.get_ticks_msec())
-			else:
-				_tap.cancel()
-		else:
-			_touch_count = maxi(_touch_count - 1, 0)
-			if _tap.release(t.position, Time.get_ticks_msec()):
-				select_at_screen(t.position)
+		# Only the press starts a tap, and only when the GUI did not take it.
+		if t.pressed and _down.size() == 1 and not MapInputBlockers.blocks(get_tree(), t.position):
+			_tap.press(t.position, Time.get_ticks_msec())
 	elif event is InputEventScreenDrag:
 		_tap.move((event as InputEventScreenDrag).position)
 	elif event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -48,6 +62,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			select_at_screen(mb.position)
 	elif event is InputEventMouseMotion and _tap.is_active():
 		_tap.move((event as InputEventMouseMotion).position)
+
+
+## Number of touches currently down (tests and debugging).
+func touches_down() -> int:
+	return _down.size()
 
 
 ## Selects the building under [param screen_pos], or clears the selection when

@@ -11,6 +11,15 @@ var _touches: Dictionary = {}  # index -> Vector2
 var _blocked: Dictionary = {}  # index -> true for touches that began on UI
 
 
+## Releases are tracked here, before the GUI, so a release it swallows (e.g. over
+## the property panel) cannot leave a stale finger that turns pans into pinches.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
+		var t := event as InputEventScreenTouch
+		_touches.erase(t.index)
+		_blocked.erase(t.index)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if controller == null:
 		return

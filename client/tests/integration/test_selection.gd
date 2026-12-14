@@ -74,3 +74,53 @@ func test_tap_on_empty_ground_clears() -> void:
 	assert_null(_sel.selected)
 	assert_signal_emitted(EventBus, "selection_cleared")
 	assert_false(_hl.visible)
+
+
+func _touch(index: int, pos: Vector2, pressed: bool, gui_swallows: bool = false) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = index
+	t.position = pos
+	t.pressed = pressed
+	_sel._input(t)
+	if not gui_swallows:
+		_sel._unhandled_input(t)
+
+
+func _drag(index: int, pos: Vector2) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = index
+	d.position = pos
+	_sel._unhandled_input(d)
+
+
+func test_touch_tap_selects_after_a_pinch_with_swallowed_releases() -> void:
+	# Regression (Kaan, 14 Dec 2026): after selecting and pinching, taps stopped
+	# selecting because the GUI swallowed a release and the finger count got stuck.
+	var rec: BuildingRecord = _sample_building()
+	var screen: Vector2 = _look_at_xz(PolygonUtils.centroid(rec.outer))
+	_touch(0, screen, true)
+	_touch(0, screen, false)
+	assert_eq(_sel.selected.id if _sel.selected else "", rec.id, "first tap selects")
+	_sel.clear()
+	# Pinch: both releases land on the panel and the GUI consumes them.
+	_touch(0, screen + Vector2(-50, 0), true)
+	_touch(1, screen + Vector2(50, 0), true)
+	_drag(0, screen + Vector2(-80, 0))
+	_drag(1, screen + Vector2(80, 0))
+	_touch(1, screen + Vector2(80, 0), false, true)
+	_touch(0, screen + Vector2(-80, 0), false, true)
+	assert_eq(_sel.touches_down(), 0)
+	assert_null(_sel.selected, "a pinch never selects")
+	_touch(0, screen, true)
+	_touch(0, screen, false)
+	assert_not_null(_sel.selected, "tap after the pinch selects again")
+
+
+func test_second_finger_cancels_tap() -> void:
+	var rec: BuildingRecord = _sample_building()
+	var screen: Vector2 = _look_at_xz(PolygonUtils.centroid(rec.outer))
+	_touch(0, screen, true)
+	_touch(1, screen + Vector2(100, 0), true)
+	_touch(1, screen + Vector2(100, 0), false)
+	_touch(0, screen, false)
+	assert_null(_sel.selected)
