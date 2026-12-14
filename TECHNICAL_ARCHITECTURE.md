@@ -476,6 +476,8 @@ GET /v1/zones                                   → [{zone_id, name, state, for_
 GET /v1/regions/{region}/chunks/{i}_{j}         → {snapshot, items: [{building_id, property_id, listing}]}   (ETag per chunk + curation run)
 GET /v1/properties/{property_id}                → PropertyInfo
 ```
+**As built (3.6):** `/v1/health` → `{ok, version, db, snapshots: [{region, snapshot_id, osm_timestamp}]}`; `/v1/zones` → `{zones: [{zone_id, region, name, state, opened_at, for_sale, buildings}]}`; chunk overlay → `{region, chunk, snapshot, items}`; `PropertyInfo` also carries `region` and `mahalle {key, name}`, and `facts` adds `name`/`address`.
+
 `PropertyInfo` (Phase 3): `property_id`, `building_id`, `zone {id, name, state}`, `mahalle`, `listing`, `owner: null`, `price: null`, `facts {category, use, area_m2, frontage_m, landmark_dist_m, height_m}`. `owner` and `price` are present and **null** on purpose: price needs the GDD §8 formula and currency decision, ownership needs Phase 4. Errors: `401 unauthenticated`, `404 not_found`, `503 db_unavailable`.
 - **JWT verification in our code**, not only at the gateway: the key set is fetched from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` (asymmetric signing keys, which Kaan turns on, §14.10), cached 10 min, verified with WebCrypto; `aud = authenticated`, `exp`, issuer checked. Unit tests use a locally generated key pair.
 - Rate limiting: not in Phase 3 (read-only, small user base); noted in risks for Phase 4.

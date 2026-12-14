@@ -1,14 +1,16 @@
 /**
- * Node entry for local runs: `SUPABASE_URL=https://<ref>.supabase.co node dev.ts`.
+ * Node entry for local runs: `SUPABASE_URL=https://<ref>.supabase.co [DATABASE_URL=postgres://...] node dev.ts`.
  * Adapts node:http to the web-standard handler in src/app.ts.
  */
 import { createServer } from "node:http";
 import { createApp } from "./src/app.ts";
 import { loadConfig } from "./src/config.ts";
 import { JwksKeyResolver } from "./src/auth/jwt.ts";
+import { connect } from "./src/db/client.ts";
 
 const config = loadConfig((n) => process.env[n]);
-const handle = createApp({ config, keys: new JwksKeyResolver(config.jwksUrl) });
+const dbUrl = process.env.DATABASE_URL;
+const handle = createApp({ config, keys: new JwksKeyResolver(config.jwksUrl), db: dbUrl ? connect(dbUrl) : null });
 const port = Number(process.env.PORT ?? 8787);
 
 createServer(async (req, res) => {
