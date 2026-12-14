@@ -288,7 +288,7 @@ Server rules: purchases run in a DB transaction with row locks, idempotency keys
 
 ## 13. Phase 2 architecture: map engine at scale (approved by Kaan 14 Dec 2026)
 
-Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders at 60 FPS on a mid-range phone, has a colourful stylised low-poly look (§13.6), and carries the descriptive data that Phase 3 (server) needs. No backend, no prices and no ownership in this phase. 
+Goal (ROADMAP Phase 2): the **whole Historical Peninsula** streams and renders at 60 FPS on a mid-range phone, has a colourful stylised low-poly look (§13.6), and carries the descriptive data that Phase 3 (server) needs. No backend, no prices and no ownership in this phase.
 
 ### 13.1 Region
 - New region `historical_peninsula`: bbox lat 40.990–41.040, lon 28.915–28.990, **clipped by a region polygon** (`regions/historical_peninsula.json` → `mask`: the Theodosian land walls on the west, the Golden Horn on the north, the Marmara shore on the south). Buildings whose centroid is outside the mask are dropped. Sultanahmet (the PoC region) becomes a part of it; the PoC region stays in the repo for tests until step 2.4 lands, then is removed.
