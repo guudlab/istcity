@@ -1,8 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/ui/attribution_label.gd" id="1_attr"]
 [ext_resource type="Shader" path="res://src/map/shaders/ground_grid.gdshader" id="2_grid"]
 [ext_resource type="Script" path="res://src/ui/build_info_label.gd" id="3_info"]
+[ext_resource type="Script" path="res://src/map/map_manager.gd" id="4_map"]
+[ext_resource type="Script" path="res://src/ui/debug_overlay.gd" id="5_dbg"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.42, 0.6, 0.82, 1)
@@ -48,6 +50,10 @@ directional_shadow_max_distance = 800.0
 
 [node name="Ground" type="MeshInstance3D" parent="World"]
 mesh = SubResource("ground_mesh")
+
+[node name="MapManager" type="Node3D" parent="World" node_paths=PackedStringArray("focus_node")]
+script = ExtResource("4_map")
+focus_node = NodePath("../../CameraRig")
 
 [node name="CameraRig" type="Node3D" parent="."]
 
@@ -95,3 +101,15 @@ theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
 script = ExtResource("3_info")
+
+[node name="DebugOverlay" type="Label" parent="UI" node_paths=PackedStringArray("map_manager")]
+offset_left = 12.0
+offset_top = 34.0
+offset_right = 600.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.12, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
+script = ExtResource("5_dbg")
+map_manager = NodePath("../../World/MapManager")

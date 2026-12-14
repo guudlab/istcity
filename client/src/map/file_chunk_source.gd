@@ -1,0 +1,41 @@
+class_name FileChunkSource
+extends ChunkSource
+## Reads pipeline output from res://data/map/<region>/ (manifest.json + chunks/<i>_<j>.json).
+
+var _root: String
+
+
+func _init(region_id: String, base_dir: String = "res://data/map") -> void:
+	_root = base_dir.path_join(region_id)
+
+
+func load_manifest() -> Dictionary:
+	var d: Variant = _read_json(_root.path_join("manifest.json"))
+	return d if d is Dictionary else {}
+
+
+func load_chunk(coord: Vector2i) -> ChunkContent:
+	var d: Variant = _read_json(_root.path_join("chunks").path_join(ChunkCoord.key(coord) + ".json"))
+	if not d is Dictionary:
+		return null
+	var c := ChunkContent.new()
+	c.coord = coord
+	for b: Variant in (d as Dictionary).get("buildings", []):
+		var rec: BuildingRecord = BuildingRecord.from_dict(b)
+		if rec != null:
+			c.buildings.append(rec)
+	for r: Variant in (d as Dictionary).get("roads", []):
+		var road: RoadRecord = RoadRecord.from_dict(r)
+		if road != null:
+			c.roads.append(road)
+	return c
+
+
+static func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		push_warning("Invalid JSON: %s" % path)
+		return null
+	return json.data

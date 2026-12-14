@@ -37,17 +37,17 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - **Checkpoint result (OSM base 2026-12-14):** 3,133 buildings, 948 roads, 42 chunks, 622 KiB chunk data, 304 KiB raw snapshot; densest chunk 286 buildings / 1,437 footprint vertices (well within budget); 0 self-intersecting; 59 dropped outside bbox, 7 too small. **Heights: 96 % default** (31 tagged height, 83 levels). **Categories: 91 % `other`** (plain `building=yes`). Both confirm risk R2: the skyline and categories need curation later.
 - **Done when:** `node tools/osm-pipeline/build.ts` deterministically produces the region's chunk files from the committed raw snapshot; stats within budget. **Checkpoint: report building count, vertex totals, data size.**
 
-### 1.2 Geo core in Godot
+### 1.2 Geo core in Godot: ✅ done
 - `GeoProjection`, `ChunkCoord`, `PolygonUtils` (area, centroid, winding, point-in-polygon).
 - **Tests:** same `geo_fixtures.json` as the pipeline; edge cases for negative coords and chunk borders.
 
-### 1.3 Building mesh builder
+### 1.3 Building mesh builder: ✅ done
 - Extrude walls per edge (flat-shaded normals), roof caps via `Geometry2D.triangulate_polygon`, holes handled (walls on inner rings; roof via hole-bridging, else outer-only with a logged warning).
 - Vertex colours by category; one shared material.
 - Collision face array produced alongside.
 - **Tests:** a square → 4 walls (8 tris) + roof (2 tris); L-shape; a footprint with a hole; normals point outward; degenerate input fails safely.
 
-### 1.4 Chunk loading and streaming
+### 1.4 Chunk loading and streaming: ✅ done (checkpoint: render in docs, desktop perf on device pending)
 - `FileChunkSource` (parse on worker thread), `MapChunk`, `ChunkStreamer` (load radius / unload radius with hysteresis), `MapManager` (≤ 1 attach per frame), `BuildingSpatialIndex`.
 - Ground plane; debug overlay showing FPS, draw calls, resident chunks.
 - **Tests:** streamer set computation; load→unload cycles leave object count stable; `building_at()` finds known ids.
