@@ -382,6 +382,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 5.3 Events
 - `game.business_events`, offer/schedule on read, `start_event`, `complete_event`, daily limit.
 - **Tests (PostGIS):** windows, `too_fast`, expiry, double complete, limit, concurrency.
+- **As built:** migration `20261214180000_phase5_events.sql`: `game.business_events` (one open event per business by a partial unique index), `game.refresh_events(user)` (closes stale offers and late starts as `missed`, offers a new event for every business whose `next_event_at` passed, returns the open events; the API calls it before showing businesses), `game.start_event(user, event)` (idempotent), `game.complete_event(user, event, key)` (timing `too_fast` / `event_expired`, `event_done`, `event_not_ready`, daily limit per **Istanbul calendar day** → `event_limit`; reward = income × 2 h × (1 + event upgrades), one `event` ledger transaction against `system:events`; next event 60–180 min later). A new business offers its first event at once. 7 PostGIS tests (`test/db/events.test.ts`) with time travel on `started_at`; the Phase 5 test world is shared in `test/db/business_fixture.ts`.
 
 ### 5.4 Business API
 - `/v1/catalog/businesses`, property detail, business/upgrade/collect-one/event endpoints, error mapping; Backend import with economy_version 2.

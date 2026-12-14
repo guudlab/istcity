@@ -744,6 +744,12 @@ The mockup's event card: "Turist kafilesi geldi · 2 dk içinde 3 sipariş hazı
   one `event` ledger transaction. ("2× gelir" in the mockup's copy becomes "+1 sa gelir", which is
   what it pays; a temporary 2× rate would break the single-rate store of §17.2.)
 - Missing the window just reschedules; there is no penalty.
+- **As built (5.3):** `game.refresh_events` / `start_event` / `complete_event` (migration
+  `20261214180000_phase5_events.sql`). Offers are made lazily when the API reads the player's
+  businesses; a new business gets its first event at once. The daily limit counts rewarded events
+  since midnight Istanbul time. A `too_fast` completion keeps the event running (the client may retry
+  with the same key); an expired one is closed as missed. Reward with the 5.1 numbers: 2 h of the
+  property's income × (1 + event upgrades).
 
 ### 17.4 Map: income bubbles and per-building "Topla"
 The first mockup phone shows "+1.240" bubbles over owned buildings. Owned buildings whose pending
