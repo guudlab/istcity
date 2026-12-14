@@ -1,0 +1,87 @@
+{
+  "_comment": "Business catalog (architecture §17.1, approved by Kaan 14 Dec 2026, PR 56; level costs and event reward tuned at the 5.1 checkpoint so a new player does not max a building on day one). Costs are shares of the property's price_paid; effects are fractions. Changes apply to a property on its next rate change, never retroactively. Icon ids are Hugeicons free-set names in snake_case.",
+  "economy_version": 2,
+  "open_cost": 0.10,
+  "base_cap_hours": 8,
+  "levels": {
+    "max": 5,
+    "cost": [0.40, 0.70, 1.00, 1.50],
+    "income_mult": [1.0, 1.25, 1.55, 1.9, 2.3],
+    "cap_hours_per_level": 1
+  },
+  "events": {
+    "reward_hours": 2.0,
+    "window_s": 120,
+    "grace_s": 15,
+    "min_s_per_task": 4,
+    "tasks_min": 3,
+    "tasks_max": 5,
+    "spacing_min_minutes": 60,
+    "spacing_max_minutes": 180,
+    "offer_expires_minutes": 30,
+    "daily_limit": 8
+  },
+  "name": { "min": 2, "max": 24, "blocked_words": ["amk", "aq", "orospu", "piç", "pic", "sik", "sikik", "yarrak", "göt", "got", "pezevenk", "kahpe", "ibne", "fuck", "shit", "bitch", "nazi"] },
+  "types": [
+    {
+      "id": "kafe", "name": "Kafe", "icon": "coffee_02", "income_factor": 1.30,
+      "categories": ["commercial", "retail", "other"], "min_area_m2": 0,
+      "event": { "id": "turist_kafilesi", "title": "Turist kafilesi geldi", "task": "sipariş" },
+      "upgrades": [
+        { "id": "teras_kati", "name": "Teras katı", "icon": "sun_03", "cost": 0.20, "effect": "income_pct", "value": 0.18, "flavour": "boğaz manzarası" },
+        { "id": "espresso_makinesi", "name": "Espresso makinesi", "icon": "coffee_01", "cost": 0.08, "effect": "event_reward_pct", "value": 0.25, "flavour": "servis hızı" },
+        { "id": "cini_tabela", "name": "Çini tabela", "icon": "image_01", "cost": 0.05, "effect": "income_pct", "value": 0.10, "flavour": "ziyaretçi" }
+      ]
+    },
+    {
+      "id": "lokanta", "name": "Lokanta", "icon": "restaurant_01", "income_factor": 1.40,
+      "categories": ["commercial", "retail", "other"], "min_area_m2": 0,
+      "event": { "id": "ogle_kalabaligi", "title": "Öğle kalabalığı", "task": "tabak" },
+      "upgrades": [
+        { "id": "ocakbasi", "name": "Ocakbaşı", "icon": "chef_hat", "cost": 0.20, "effect": "income_pct", "value": 0.20, "flavour": "usta aşçı" },
+        { "id": "bahce_masalari", "name": "Bahçe masaları", "icon": "plant_01", "cost": 0.08, "effect": "event_reward_pct", "value": 0.25, "flavour": "daha çok masa" },
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+      ]
+    },
+    {
+      "id": "hediyelik", "name": "Hediyelik eşya", "icon": "gift", "income_factor": 1.35,
+      "categories": ["commercial", "retail"], "min_area_m2": 0,
+      "event": { "id": "turist_kafilesi", "title": "Turist kafilesi geldi", "task": "paket" },
+      "upgrades": [
+        { "id": "isikli_vitrin", "name": "Işıklı vitrin", "icon": "lamp", "cost": 0.12, "effect": "income_pct", "value": 0.15, "flavour": "göz alıcı" },
+        { "id": "rehber_anlasmasi", "name": "Rehber anlaşması", "icon": "brochure", "cost": 0.08, "effect": "event_reward_pct", "value": 0.30, "flavour": "kafileler sana gelir" },
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+      ]
+    },
+    {
+      "id": "pansiyon", "name": "Pansiyon", "icon": "bed_double", "income_factor": 1.25,
+      "categories": ["residential", "hotel", "other"], "min_area_m2": 0,
+      "event": { "id": "check_in", "title": "Check-in dalgası", "task": "oda" },
+      "upgrades": [
+        { "id": "kahvalti_salonu", "name": "Kahvaltı salonu", "icon": "croissant", "cost": 0.15, "effect": "income_pct", "value": 0.15, "flavour": "serpme kahvaltı" },
+        { "id": "ucretsiz_wifi", "name": "Ücretsiz Wi-Fi", "icon": "wifi_01", "cost": 0.06, "effect": "event_reward_pct", "value": 0.25, "flavour": "iyi yorumlar" },
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+      ]
+    },
+    {
+      "id": "butik_otel", "name": "Butik otel", "icon": "hotel_01", "income_factor": 1.50,
+      "categories": ["hotel", "residential"], "min_area_m2": 300,
+      "event": { "id": "check_in", "title": "Check-in dalgası", "task": "oda" },
+      "upgrades": [
+        { "id": "teras_kati", "name": "Teras katı", "icon": "sun_03", "cost": 0.22, "effect": "income_pct", "value": 0.20, "flavour": "boğaz manzarası" },
+        { "id": "havalimani_servisi", "name": "Havalimanı servisi", "icon": "bus_01", "cost": 0.10, "effect": "event_reward_pct", "value": 0.30, "flavour": "daha çok misafir" },
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+      ]
+    },
+    {
+      "id": "ofis", "name": "Ofis / Tur acentesi", "icon": "briefcase_01", "income_factor": 1.20,
+      "categories": ["office", "commercial"], "min_area_m2": 0,
+      "event": { "id": "tur_rezervasyonu", "title": "Tur rezervasyonu", "task": "bilet" },
+      "upgrades": [
+        { "id": "toplanti_salonu", "name": "Toplantı salonu", "icon": "laptop", "cost": 0.15, "effect": "income_pct", "value": 0.15, "flavour": "kurumsal müşteri" },
+        { "id": "tur_minibusu", "name": "Tur minibüsü", "icon": "car_01", "cost": 0.10, "effect": "event_reward_pct", "value": 0.30, "flavour": "daha çok tur" },
+        { "id": "celik_kasa", "name": "Çelik kasa", "icon": "safe", "cost": 0.06, "effect": "cap_hours", "value": 2, "flavour": "kasa büyür" }
+      ]
+    }
+  ]
+}

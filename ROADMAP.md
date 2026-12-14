@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan proposed 14 Dec 2026, awaiting approval.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan approved 14 Dec 2026 (PR 56).** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -358,7 +358,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ---
 
-## Phase 5 — Detailed implementation plan (proposal, awaiting Kaan's approval)
+## Phase 5 — Detailed implementation plan (approved by Kaan 14 Dec 2026, PR 56)
 
 **Goal:** the playable core loop end to end: buy → open a business → collect → play a short event → upgrade and level up → buy more, with the business screen of the final mockup ("Sur Kahvesi"). Architecture: `TECHNICAL_ARCHITECTURE.md` §17. Server-authoritative as in Phase 4. No visits, offers, market, chat, player levels or real money (Phase 6–7).
 
@@ -366,12 +366,13 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 5.0 Phase 5 plan
 - This section, architecture §17, GDD §5/§8.
-- **Done when:** Kaan approves (or changes) the plan and the proposed numbers: 6 business types, open cost 10 % of the price paid, levels 1–5 (×1.0 → ×2.3 income, +1 h cap each), 3 upgrades per type, events every 60–180 min paying 1 h of income (max 8 a day), map income bubbles with per-building collect.
+- **Done when:** Kaan approves (or changes) the plan and the proposed numbers: 6 business types, open cost 10 % of the price paid, levels 1–5 (×1.0 → ×2.3 income, +1 h cap each), 3 upgrades per type, events every 60–180 min paying 1 h of income (max 8 a day), map income bubbles with per-building collect. ✅ approved 14 Dec 2026 (PR 56 merged).
 
 ### 5.1 Business catalog and formulas
 - `server/economy/businesses.json` (economy_version 2), `src/economy/business.ts` (validate, income, cap, costs, name rules), `economy_report.ts` extended: payback per type/level/upgrade and faucet vs sink per day for a typical player.
 - **Tests:** formula examples, clamps, catalog validation, name rules.
 - **Checkpoint:** numbers to Kaan before anything is stored.
+- **As built:** `server/economy/businesses.json` (economy_version 2; `economy/config.json` moves to 2 when 5.2 stores both), `src/economy/business.ts` (`validateCatalog`, `allowedTypes`, `openCost`/`levelCost`/`upgradeCost`, `businessIncome`, `capHours`, `eventReward`, `eventTiming`, `cleanBusinessName`, `defaultBusinessName`), `report.ts` gains `businessReport` (payback of every action over the for-sale set) and `simulatePlayer` (a player who spends on the fastest payback each session), printed by `economy_report.ts`. 10 tests. **Findings on the 1 172 for-sale Sultanahmet buildings:** every one allows at least one type (kafe/lokanta 995, pansiyon 810, hediyelik 347, ofis 336, butik otel 26). With the plan's level costs (15/25/40/60 % of the price), levelling paid back faster than buying another building (81–300 h vs 166–254 h), so the simulated player maxed their first building to level 5 within the first minute. **Tuned (pending Kaan's answer at the checkpoint):** level costs 40/70/100/150 % and event reward 2 h of income: a regular player (3 sessions, 4 events a day) owns 2 buildings on day 1, 4 on day 7, 13 on day 14 and 20 maxed buildings around day 30; events are about 3–5 % of earnings. After the 20-building limit money piles up with nothing to spend on (Phase 6 market/trading is the next sink; noted in §17.9).
 
 ### 5.2 Business schema and write functions
 - Migration: ownership columns, `game.businesses`, `game.business_upgrades`, new ledger kinds and accounts, `open_business`, `buy_upgrade` (incl. level), settle-on-change, `collect(…, property)`.

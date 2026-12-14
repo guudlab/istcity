@@ -40,3 +40,29 @@ line("income/h", r.income_per_hour);
 line("payback h", r.payback_hours);
 console.log(`affordable with the ${fmt(cfg.starting_grant)} grant: ${r.affordable_with_grant} of ${r.all.n}; total value ${fmt(r.all.sum)}`);
 for (const [k, s] of Object.entries(r.by_mahalle)) line(k, s);
+
+// ---- Phase 5: businesses (ROADMAP 5.1) ----
+import { validateCatalog } from "./src/economy/business.ts";
+import { businessReport, simulatePlayer, type ListedBuilding } from "./src/economy/report.ts";
+import { listPrice, incomePerHour } from "./src/economy/price.ts";
+
+const cat = validateCatalog(JSON.parse(readFileSync(`${here}/economy/businesses.json`, "utf8")));
+const listed: ListedBuilding[] = items.map((b) => {
+  const price = listPrice(b, cfg, b.zone_factor);
+  return { building_id: b.building_id, category: b.category, area_m2: b.area_m2, price, income_per_hour: incomePerHour(price, b.category, cfg) };
+});
+const br = businessReport(listed, cat);
+console.log(`\nbusinesses (catalog v${cat.economy_version}): buildings per type ${JSON.stringify(br.eligible_by_type)}, without any type ${br.no_type}`);
+console.log("payback in hours of accrual (median, p25–p75):");
+for (const r of br.payback) console.log(`  ${r.type.padEnd(11)} ${r.action.padEnd(18)} cost ${String(Math.round(r.cost_share * 100)).padStart(3)} %  ${String(r.payback_h.median).padStart(4)} h  (${r.payback_h.p25}–${r.payback_h.p75})`);
+for (const habits of [
+  { name: "casual (2 sessions, 2 events/day)", sessions_per_day: 2, events_per_day: 2 },
+  { name: "regular (3 sessions, 4 events/day)", sessions_per_day: 3, events_per_day: 4 },
+  { name: "keen (6 sessions, 8 events/day)", sessions_per_day: 6, events_per_day: 8 },
+]) {
+  const days = simulatePlayer(listed, cat, { ...habits, days: 60, buy_from_quantile: 0.4, max_properties: cfg.max_properties_per_player, starting_grant: cfg.starting_grant });
+  console.log(`\nsimulated player, ${habits.name}:`);
+  for (const d of days.filter((d) => [1, 2, 3, 7, 14, 30, 60].includes(d.day))) {
+    console.log(`  day ${String(d.day).padStart(2)}: ${d.buildings} buildings, ${d.businesses} businesses, levels ${d.levels}, upgrades ${d.upgrades}, ${fmt(d.income_per_hour)} Akçe/h, earned ${fmt(d.earned)} (events ${fmt(d.earned_events)}), spent ${fmt(d.spent)}, balance ${fmt(d.balance)}`);
+  }
+}
