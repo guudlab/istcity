@@ -43,3 +43,12 @@ test("area and point kinds", () => {
   assert.equal(pointKind({ highway: "crossing" }), "crossing");
   assert.equal(pointKind({ highway: "bus_stop" }), null);
 });
+
+test("a tagged node keeps its tags when out skel lists it again", async () => {
+  const { OsmIndex, extractPoints } = await import("../src/osm.ts");
+  const idx = new OsmIndex({ elements: [
+    { type: "node", id: 1, lat: 41, lon: 29, tags: { highway: "crossing" } },
+    { type: "node", id: 1, lat: 41, lon: 29 },
+  ] } as any);
+  assert.equal(extractPoints(idx).length, 1);
+});

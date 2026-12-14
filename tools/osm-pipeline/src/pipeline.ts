@@ -20,6 +20,10 @@ export const SCHEMA_VERSION = 3;
 export const AREA_TOLERANCE_M = 0.5;
 /** Ground area pieces smaller than this (after clipping to a chunk) are dropped. */
 export const MIN_AREA_M2 = 4;
+/** Buildings reaching further than this from their chunk centre are dropped: chunk
+ * coordinates are int16 cm (±327 m, §13.2). Only wall-like giants hit it (the land walls
+ * mapped as one building); real landmarks get models in step 2.7. */
+export const MAX_BUILDING_REACH_M = 320;
 /** Road classes that carry traffic: they get sidewalks and crossings (§13.6.2). */
 export const VEHICLE_ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
 export const ATTRIBUTION = "© OpenStreetMap contributors";
@@ -56,7 +60,7 @@ export interface BuildStats {
   buildings: number; roads: number; chunks: number;
   areas: Record<AreaKind, number>; points: Record<PointKind, number>;
   forms: Partial<Record<Form, number>>;
-  dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number };
+  dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
   categories: Record<Category, number>;
@@ -103,7 +107,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     areas: { park: 0, square: 0, cemetery: 0, water: 0 },
     points: { tree: 0, lamp: 0, bench: 0, crossing: 0 },
     forms: {},
-    dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0 },
+    dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
     categories: Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>,
@@ -132,6 +136,12 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       if (Math.abs(signedArea(outer)) < cfg.min_footprint_area_m2) { stats.dropped.too_small++; return; }
       outer = roundRing(withWinding(simplifyRing(outer, tol), true));
       if (outer.length < 3 || Math.abs(signedArea(outer)) < cfg.min_footprint_area_m2) { stats.dropped.degenerate++; return; }
+      {
+        const [ccx, ccz] = chunkOf(c, size).map((v) => (v + 0.5) * size);
+        if (outer.some(([x, z]) => Math.abs(x - ccx) > MAX_BUILDING_REACH_M || Math.abs(z - ccz) > MAX_BUILDING_REACH_M)) {
+          stats.dropped.oversize++; return;
+        }
+      }
       if (isSelfIntersecting(outer)) stats.self_intersecting++;
 
       const holes: Ring[] = [];

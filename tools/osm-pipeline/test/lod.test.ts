@@ -66,7 +66,7 @@ test("buildLodTiles groups chunks, drops tiny buildings and keeps green areas", 
 
 test("buildLodTiles drops the smallest buildings to fit the triangle budget", () => {
   const blds: ChunkDoc["buildings"] = [];
-  for (let k = 0; k < 1500; k++) blds.push({ id: `w${k}`, cat: "other", h: 9, lv: null, outer: rect((k % 40) * 6, Math.floor(k / 40) * 6, 5 + (k % 7) * 0.1, 6) });
+  for (let k = 0; k < 2500; k++) blds.push({ id: `w${k}`, cat: "other", h: 9, lv: null, outer: rect((k % 50) * 6, Math.floor(k / 50) * 6, 5 + (k % 7) * 0.1, 6) });
   const t = buildLodTiles(new Map([["0_0", chunk(0, 0, blds)]])).get("0_0")!;
   assert.ok(t.triangles <= MAX_TILE_TRIANGLES);
   assert.ok(t.dropped > 0);

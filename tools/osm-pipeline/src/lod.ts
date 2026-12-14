@@ -29,8 +29,8 @@ export const SMALL_HULL_VERTICES = 4;
 export const SMALL_AREA_M2 = 300;
 /** Buildings under this footprint are dropped from far tiles first. */
 export const MIN_LOD_AREA_M2 = 25;
-/** Triangle budget per tile (§13.4: ≤ 300 k on screen over ≤ 40 tiles, with headroom). */
-export const MAX_TILE_TRIANGLES = 12_000;
+/** Building triangle budget per tile: the whole peninsula (28 tiles) stays ≈ 300 k (§13.4). */
+export const MAX_TILE_TRIANGLES = 20_000;
 /** Area outlines are simplified with this tolerance (metres). */
 export const LOD_AREA_TOLERANCE_M = 3;
 const LOD_AREA_KINDS = new Set(["park", "cemetery", "water"]);

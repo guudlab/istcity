@@ -432,7 +432,8 @@
       "outside_bbox": 59,
       "outside_mask": 0,
       "too_small": 7,
-      "degenerate": 0
+      "degenerate": 0,
+      "oversize": 0
     },
     "self_intersecting": 0,
     "height_source": {
@@ -471,10 +472,10 @@
       {
         "i": -1,
         "j": 0,
-        "buildings": 1157,
-        "dropped": 323,
-        "triangles": 11999,
-        "bytes": 30745
+        "buildings": 1451,
+        "dropped": 29,
+        "triangles": 14936,
+        "bytes": 38385
       },
       {
         "i": -2,

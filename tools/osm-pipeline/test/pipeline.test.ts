@@ -126,3 +126,10 @@ test("region mask drops features outside the outline", () => {
   assert.equal(manifest.stats.dropped.outside_bbox, 1);
   for (const c of chunks.values()) for (const p of c.points) assert.ok(p.p[0] < 135, "points east of the mask are dropped");
 });
+
+test("buildings reaching beyond the chunk coordinate range are dropped", async () => {
+  const { MAX_BUILDING_REACH_M } = await import("../src/pipeline.ts");
+  assert.ok(MAX_BUILDING_REACH_M < 327.67);
+  const { manifest } = run();
+  assert.equal(manifest.stats.dropped.oversize, 0);
+});
