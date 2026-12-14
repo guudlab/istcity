@@ -59,10 +59,11 @@ Each step is a small, reviewable increment with its own tests. I stop and report
 - Touch is testable on desktop with "emulate touch from mouse" plus real device in 1.8.
 - **Tests:** clamping, damping convergence independent of frame rate, zoom-to-point keeps the anchor fixed, classifier thresholds.
 
-### 1.6 Building selection
+### 1.6 Building selection: ✅ done
 - `SelectionService` (ray → physics hit → spatial index lookup), `SelectionHighlight`, EventBus signals, UI-click blocking.
 - **Tests:** integration test ray-selects a fixture building; clicks on empty ground clear selection.
 - **Checkpoint: short screen recording of select + focus on desktop.**
+- **As built:** `TapClassifier` (pure; tap = under 14 px travel, under 450 ms, single finger) shared by touch and mouse, so drags and pinches never select. `SelectionService` raycasts the `map_buildings` layer, steps 10 cm inside the hit face and asks `MapManager.building_at()`; empty ground clears. `SelectionHighlight` draws a translucent gold shell (footprint grown 0.6 m, 0.6 m taller). Camera focus on the selected building moves to the step 1.7 panel's Focus button. 61/61 tests pass. Checkpoint evidence is an off-screen render instead of a recording (no desktop session here).
 
 ### 1.7 Property info panel
 - `PropertyInfo`, `PropertySource` interface, `MapDerivedPropertySource` (read-only OSM-derived facts), `PropertyService`, `PropertyPanel` (bottom sheet, Focus and Close buttons). Ownership fields explicitly marked unavailable.

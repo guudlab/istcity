@@ -121,7 +121,7 @@ client/
                  map_materials.gd
     camera/      camera_controller.gd, camera_state.gd,
                  desktop_camera_input.gd, touch_camera_input.gd
-    selection/   selection_service.gd, selection_highlight.gd
+    selection/   tap_classifier.gd, selection_service.gd, selection_highlight.gd
     property/    property_info.gd, property_source.gd,
                  map_derived_property_source.gd, property_service.gd
     ui/          property_panel.gd/.tscn, hud.gd/.tscn,
@@ -183,6 +183,7 @@ Autoloads (kept minimal): `EventBus` (signals only), `AppConfig` (constants, qua
 | `TouchCameraInput` | 1-finger pan, pinch zoom, 2-finger twist rotate, 2-finger vertical drag tilt; tap/drag disambiguation | controller | select buildings |
 | `SelectionService` | on a confirmed tap/click: ray from camera → physics hit on `map_buildings` layer → nudge along −normal → `MapManager.building_at()` → emit `building_selected(id)` / `selection_cleared` | camera, map manager | read ownership |
 | `SelectionHighlight` | builds highlight mesh for the selected footprint | builder | — |
+| `TapClassifier` | pure tap-vs-drag rule (travel, duration, extra finger) used by `SelectionService` | — | — |
 | `PropertySource` (abstract) | `get_property(building_id) -> PropertyInfo` (async-shaped) | — | — |
 | `MapDerivedPropertySource` | Phase 1 read-only source: OSM-derived facts only (id, category, footprint area, height, levels, name/address). Ownership fields are **"unavailable — no backend"**, not invented. | map manager | fabricate owners or prices |
 | `PropertyService` | façade the UI uses; caches; later swaps source to backend | `PropertySource` | — |
