@@ -130,7 +130,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Done when:** the Sultanahmet region reads as colourful low-poly houses, not boxes, within the §11 budgets.
 
 ### 2.4 Streets, greenery and props (§13.6.2)
-- Sidewalks with kerbs along roads, lane markings and crosswalks at intersections (road shader + pipeline intersection points), parks and squares, trees (OSM `natural=tree` + scatter in green areas), street lamps, benches, bus stops; props drawn with `MultiMesh`. Props from a CC0 kit or made procedurally (choice §13.6.3).
+- Sidewalks with kerbs along roads, lane markings and crosswalks at intersections (road shader + pipeline intersection points), parks and squares, trees (OSM `natural=tree` + scatter in green areas), street lamps, benches, bus stops; props drawn with `MultiMesh`. Props from free CC0 kits (Kenney, Quaternius; Kaan's choice, §13.6.3).
 - **Tests:** sidewalk/kerb mesh, intersection detection, crosswalk placement, prop scatter determinism and density limits.
 - **Done when:** street level matches the reference style closely enough for Kaan. **Checkpoint: iPhone screenshots vs the reference.**
 
@@ -179,6 +179,5 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ### What Kaan needs to provide for Phase 2
 - Approval of this plan (or changes).
-- Choice of prop source for step 2.4 (§13.6.3).
 - Start the `OSM snapshot` workflow for `historical_peninsula` when step 2.6 asks.
 - iPhone screenshots and Perf testi results at the checkpoints.

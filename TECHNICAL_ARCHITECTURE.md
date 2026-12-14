@@ -338,8 +338,8 @@ Style target: Kaan's reference image (colourful toy-like low-poly city: pastel f
 - **Greenery and props**: trees from OSM `natural=tree` plus deterministic scatter in green areas and along wide sidewalks; street lamps, benches, bus stops along roads. All drawn with one `MultiMesh` per prop type per chunk; only on near chunks; density capped per chunk.
 - Cars and people are out of Phase 2 scope (they need animation and traffic logic).
 
-#### 13.6.3 Prop source (choice for Kaan)
-- **A. CC0 kits** (recommended): Kenney "City Kit" packs (Roads, Suburban, Commercial) and Quaternius packs, CC0 licence, glTF, low-poly and close to the reference style. Free; credited in `THIRD_PARTY.md` although CC0 does not require it.
+#### 13.6.3 Prop source (Kaan chose A, 14 Dec 2026)
+- **A. CC0 kits** (chosen): Kenney "City Kit" packs (Roads, Suburban, Commercial) and Quaternius packs, CC0 licence, glTF, low-poly and close to the reference style. Free; credited in `THIRD_PARTY.md` although CC0 does not require it.
 - **B. Procedural props** in code (spheres/cylinders for trees, boxes for lamps and benches): no assets at all, simpler look.
 - **C. Generated or made models** (Tripo, or Blender on Kaan's PC): custom look, costs credits or time; quality varies and every model needs a low-poly check.
 - Buildings stay procedural in every option; a modular facade kit is not needed because OSM footprints are irregular.
