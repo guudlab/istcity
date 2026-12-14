@@ -79,10 +79,18 @@ func _connect_backend() -> void:
 	panel.purchases = PurchaseService.new(_api)
 	panel.wallet = wallet
 	panel.lookup = lookup
+	_business = BusinessService.new(_api)
+	var bubbles := IncomeBubbles.new()
+	bubbles.name = "IncomeBubbles"
+	bubbles.map_manager = map_manager
+	bubbles.api = _api
+	bubbles.service = _business
+	bubbles.wallet = wallet
+	add_child(bubbles)
 	panel.bought.connect(func(p: PropertyInfo) -> void:
+		bubbles.reload()
 		if p.has_chunk:
 			markers.refresh_chunk(p.chunk))
-	_business = BusinessService.new(_api)
 	auth.get_session()  # warm up: sign in now, not on the first tap
 
 

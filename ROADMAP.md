@@ -409,6 +409,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 5.8 Map income bubbles
 - Bubbles over owned buildings with pending ≥ 10 % of cap; tap collects that building; refresh after collects and purchases; hidden at far zoom; within §13.10 budgets (measured).
 - **Tests:** bubble set per chunk, tap routing vs building tap.
+- **As built:** `IncomeBubbles` (`client/src/business/income_bubbles.gd`): a pool of 6 teal "+1.240" buttons over the player's own buildings with pending ≥ 10 % of the cap, nearest first in list order, only when the view is narrower than 900 m. The list is GET /v1/me/properties (reloaded every 90 s, after a collect-all and after a purchase); amounts tick locally, capped like the server. Anchors come from resident chunks only. A tap collects that building (`BusinessService.collect_one`) and updates the wallet; bubbles join `MapInputBlockers`, so the tap never selects the building under it. Budget: at most 6 Controls, no meshes or draw calls in the 3D pass, picking every 0.5 s over at most 20 rows (property limit), no per-frame allocations. 4 GUT tests (`tests/unit/test_income_bubbles.gd`). A collect from the business screen shows in the bubbles at the next reload.
 
 ### 5.9 Wrap-up
 - Docs to as-built, `docs/KNOWN_ISSUES.md` Phase 5, ledger check extensions, iPhone test from `ios-latest` (open a business, upgrade, play an event, bubbles).
