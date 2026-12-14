@@ -31,12 +31,13 @@ func build() -> void:
 
 
 func refresh() -> void:
-	UiPage.clear(_list)
 	if social == null:
-		_mine.text = ""
+		UiPage.clear(_list)
+		UiFx.show_text(_mine, "")
 		_list.add_child(UiKit.empty_state("champion", "Sıralama için bağlantı gerekli", "Sunucuya bağlanınca en zengin ve en deneyimli oyuncular burada."))
 		return
-	_mine.text = "Yükleniyor…"
+	UiFx.show_text(_mine, "")
+	UiKit.show_skeleton(_list, 6, "line")
 	var r: Dictionary = await social.leaderboard(kind)
 	show_board(r)
 
@@ -45,10 +46,10 @@ func refresh() -> void:
 func show_board(r: Dictionary) -> void:
 	UiPage.clear(_list)
 	if str(r.get("result", "ok")) != "ok":
-		_mine.text = SocialService.message_for(r)
+		UiFx.show_text(_mine, SocialService.message_for(r))
 		return
 	var me: Variant = r.get("me")
-	_mine.text = "Senin sıran: %d." % int((me as Dictionary).get("rank", 0)) if me is Dictionary else ""
+	UiFx.show_text(_mine, "Senin sıran: %d." % int((me as Dictionary).get("rank", 0)) if me is Dictionary else "")
 	var top: Array = r.get("top", [])
 	if top.is_empty():
 		_list.add_child(UiKit.empty_state("champion", "Henüz kimse yok", "İlk binayı al, listeye ilk sen gir."))

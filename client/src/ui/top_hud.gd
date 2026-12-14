@@ -192,8 +192,9 @@ func _refresh_avatar() -> void:
 ## Keeps the rows and the settings card inside the safe area (notch, rounded corners).
 func _apply_insets() -> void:
 	var ins: Vector4 = UiTheme.current_insets(self)
-	_rows.offset_left = ins.x + UiTheme.SPACE_M + 4
-	_rows.offset_right = -(ins.z + UiTheme.SPACE_M + 4)
+	var side: float = UiTheme.page_side(get_viewport_rect().size.x)
+	_rows.offset_left = maxf(side, ins.x + UiTheme.SPACE_M)
+	_rows.offset_right = -maxf(side, ins.z + UiTheme.SPACE_M)
 	_rows.offset_top = ins.y + UiTheme.SPACE_M
 	_fit_location.call_deferred()
 

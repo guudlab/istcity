@@ -156,7 +156,8 @@ func refresh() -> void:
 	if api == null:
 		_show(null)
 		return
-	_status.text = "Yükleniyor…"
+	_status.visible = false
+	UiKit.show_skeleton(_list, 3)
 	var res: HttpResult = await api.get_json("/v1/me/properties")
 	var d: Variant = res.json()
 	if res.ok() and d is Dictionary and (d as Dictionary).get("properties") is Array:
@@ -185,7 +186,7 @@ func _show(list: Variant) -> void:
 	UiPage.clear(_chips)
 	if list == null:
 		items = []
-		_status.text = "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et."
+		UiFx.show_text(_status, "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.")
 		_status.visible = true
 		_set_totals(summary([]))
 		return
@@ -207,9 +208,9 @@ func _show(list: Variant) -> void:
 	var rows: Array = filtered(items, filter)
 	_status.visible = rows.is_empty()
 	if items.is_empty():
-		_status.text = "Henüz binan yok. Haritada sarı çerçeveli bir binaya dokun ve satın al."
+		UiFx.show_text(_status, "Henüz binan yok. Haritada sarı çerçeveli bir binaya dokun ve satın al.")
 	elif rows.is_empty():
-		_status.text = "Bu filtrede bina yok."
+		UiFx.show_text(_status, "Bu filtrede bina yok.")
 	for it: Variant in rows:
 		_list.add_child(_card(it as Dictionary))
 

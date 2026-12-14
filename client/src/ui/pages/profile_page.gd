@@ -197,11 +197,11 @@ func _show_level() -> void:
 
 func _on_save_name() -> void:
 	if social == null:
-		_name_note.text = "Sunucuya bağlı değil."
+		UiFx.show_text(_name_note, "Sunucuya bağlı değil.")
 		return
 	var r: Dictionary = await social.set_name(_name_edit.text.strip_edges())
 	if str(r["result"]) == "ok":
 		_name_box.visible = false
 		show_profile(r)
 	else:
-		_name_note.text = SocialService.message_for(r)
+		UiFx.show_text(_name_note, SocialService.message_for(r))
