@@ -133,3 +133,32 @@ test("buildings reaching beyond the chunk coordinate range are dropped", async (
   const { manifest } = run();
   assert.equal(manifest.stats.dropped.oversize, 0);
 });
+
+test("a coastline turns the water side of the region into sea pieces, mask or not", () => {
+  // Coast running north along lon 28.982 (≈ 300 m east of the origin): water on the east.
+  const coast = {
+    elements: [
+      ...mini.elements,
+      { type: "node", id: 9001, lat: 41.0140, lon: 28.9820 },
+      { type: "node", id: 9002, lat: 41.0080, lon: 28.9820 },
+      { type: "node", id: 9003, lat: 41.0020, lon: 28.9820 },
+      { type: "way", id: 9101, nodes: [9003, 9002], tags: { natural: "coastline" } },
+      { type: "way", id: 9102, nodes: [9002, 9001], tags: { natural: "coastline" } },
+    ],
+  };
+  const masked: RegionConfig = { ...cfg, mask: [[41.003, 28.966], [41.013, 28.966], [41.013, 28.980], [41.003, 28.980]] };
+  const { manifest, chunks } = buildRegion(coast, masked, "coast.osm.json");
+  assert.deepEqual(manifest.stats.sea, { rings: 1, pieces: 6 }, "one ring cut into the 6 chunks of the 170 m strip (z −534…578)");
+  const sea = [...chunks.values()].flatMap((c) => c.areas.filter((a) => a.id === "sea0"));
+  assert.equal(sea.length, 6);
+  let area = 0;
+  for (const a of sea) {
+    assert.equal(a.kind, "water");
+    assert.ok(signedArea(a.ring) > 0);
+    for (const [x] of a.ring) assert.ok(x >= 297, "sea only east of the coast");
+    area += signedArea(a.ring);
+  }
+  const b = manifest.bounds_m;
+  assert.ok(Math.abs(area - (b.max_x - sea[0].ring.reduce((m, [x]) => Math.min(m, x), 1e9)) * (b.max_z - b.min_z)) < 50);
+  assert.match(overpassQuery(cfg), /coastline/);
+});

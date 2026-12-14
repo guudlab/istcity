@@ -431,6 +431,10 @@
       "r18055570",
       "w109862851"
     ],
+    "sea": {
+      "rings": 0,
+      "pieces": 0
+    },
     "dropped": {
       "unresolved": 0,
       "outside_bbox": 59,

@@ -150,7 +150,8 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Tests:** mask clipping, coastline stitching and closing, area chunking, budgets per chunk.
 - **Done when:** the whole peninsula streams in the app. **Checkpoint: report building count, chunk count, data size, densest chunk.**
 - **Part 1 done:** region file with the wall/shore mask, mask clipping in the pipeline (+1 test), Overpass timeout 600 s. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` (and again for `historical_peninsula_poc` to get parks, trees and crossings). Part 2: build, measure, switch the client default region, coastline/sea plane.
-- **Part 2 done:** snapshot taken by Kaan; 30 911 buildings, 319 chunks, 2.3 MB, 28 far tiles (292 k triangles at full zoom-out); client default region switched; fixes for the land walls (oversize building broke the build) and for lost crossing/lamp tags. Open: coastline and sea plane; near triangles at the default zoom rose to ~200 k with park trees (watch on the iPhone).
+- **Part 3 (sea):** coastline → sea pieces as water areas in the pipeline (`coast.ts`, 6 tests + 1 pipeline test); snapshot workflow stops committing on a failed build. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` again so the coastline is in the data.
+- **Part 2 done:** snapshot taken by Kaan; 30 911 buildings, 319 chunks, 2.3 MB, 28 far tiles (292 k triangles at full zoom-out); client default region switched; fixes for the land walls (oversize building broke the build) and for lost crossing/lamp tags. Open: near triangles at the default zoom rose to ~200 k with park trees (watch on the iPhone).
 
 ### 2.7 Landmark overrides (§13.5)
 - `landmarks.json` with procedural descriptions; `LandmarkMeshBuilder`; landmark flag in the data; panel shows "Simge yapı · satılık değil".

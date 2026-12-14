@@ -184,3 +184,13 @@ export function extractRoads(idx: OsmIndex): OsmLine[] {
   }
   return out;
 }
+
+/**
+ * Coastline chains (TECHNICAL_ARCHITECTURE.md §13.1): `natural=coastline` ways joined
+ * end to start, as lat/lon polylines in OSM direction (land left, water right).
+ */
+export function extractCoastlines(idx: OsmIndex, join: (ways: number[][]) => number[][]): LatLonRing[] {
+  const ways: number[][] = [];
+  for (const w of idx.ways.values()) if (w.tags?.natural === "coastline") ways.push(w.nodes);
+  return join(ways).map((c) => idx.coords(c)).filter((c): c is LatLonRing => c !== null && c.length >= 2);
+}

@@ -8,12 +8,13 @@ import {
   simplifyLine, simplifyRing, withWinding, type Pt, type Ring,
 } from "./geometry.ts";
 import {
-  OsmIndex, extractBuildings, extractRoads, extractAreas, extractPoints, ROAD_WIDTHS_M,
+  OsmIndex, extractBuildings, extractRoads, extractAreas, extractPoints, extractCoastlines, ROAD_WIDTHS_M,
   type OverpassResponse, type LatLonRing, type AreaKind, type PointKind,
 } from "./osm.ts";
 import { classify, formatAddress, formOf, resolveHeight, CATEGORIES, type Category, type Form, type HeightSource } from "./classify.ts";
 import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
+import { joinChains, seaRings, type Rect } from "./coast.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
 export const SCHEMA_VERSION = 4;
@@ -65,6 +66,8 @@ export interface BuildStats {
   forms: Partial<Record<Form, number>>;
   /** Landmark ids found in this region (sorted), from landmarks.json (§13.5). */
   landmarks: string[];
+  /** Sea rings built from coastlines and the chunk pieces they were cut into. */
+  sea: { rings: number; pieces: number };
   dropped: { unresolved: number; outside_bbox: number; outside_mask: number; too_small: number; degenerate: number; oversize: number };
   self_intersecting: number;
   height_source: Record<HeightSource, number>;
@@ -113,6 +116,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     points: { tree: 0, lamp: 0, bench: 0, crossing: 0 },
     forms: {},
     landmarks: [],
+    sea: { rings: 0, pieces: 0 },
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0 },
@@ -226,6 +230,29 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     if (kept) stats.areas[area.kind]++;
   }
 
+  // Sea (§13.1): coastlines closed along the region rectangle become water areas. The
+  // mask does not apply: the sea is what lies outside it.
+  {
+    const rect: Rect = { minX, minZ, maxX, maxZ };
+    const chains = extractCoastlines(idx, joinChains).map((c) => c.map(([lat, lon]) => project(lat, lon)));
+    seaRings(chains, rect).forEach((sea, si) => {
+      const ring = withWinding(simplifyRing(sea, AREA_TOLERANCE_M), true);
+      const id = `sea${si}`;
+      let pieces = 0;
+      for (let i = Math.floor(minX / size); i * size < maxX; i++) {
+        for (let j = Math.floor(minZ / size); j * size < maxZ; j++) {
+          const cx0 = Math.max(i * size, minX), cz0 = Math.max(j * size, minZ);
+          const cx1 = Math.min((i + 1) * size, maxX), cz1 = Math.min((j + 1) * size, maxZ);
+          const piece = roundRing(clipRingToRect(ring, cx0, cz0, cx1, cz1));
+          if (piece.length < 3 || Math.abs(signedArea(piece)) < MIN_AREA_M2) continue;
+          getChunk([i, j]).areas.push({ id, kind: "water", ring: withWinding(piece, true) });
+          pieces++;
+        }
+      }
+      if (pieces) { stats.sea.rings++; stats.sea.pieces += pieces; }
+    });
+  }
+
   // Point features; crossings take the direction and width of the road through them.
   const roadAt = roadsByNode(idx);
   for (const pt of extractPoints(idx)) {
@@ -284,7 +311,7 @@ export function overpassQuery(cfg: RegionConfig): string {
     `way["leisure"~"^(park|garden|playground|pitch)$"]${bb};relation["leisure"~"^(park|garden)$"]${bb};` +
     `way["landuse"~"^(grass|recreation_ground|village_green|forest|meadow|cemetery)$"]${bb};` +
     `relation["landuse"~"^(grass|cemetery|forest)$"]${bb};` +
-    `way["natural"~"^(water|wood|scrub|grassland)$"]${bb};relation["natural"="water"]${bb};` +
+    `way["natural"~"^(water|wood|scrub|grassland|coastline)$"]${bb};relation["natural"="water"]${bb};` +
     `way["amenity"="grave_yard"]${bb};way["place"="square"]${bb};way["area:highway"="pedestrian"]${bb};` +
     `node["natural"="tree"]${bb};node["highway"~"^(street_lamp|crossing)$"]${bb};node["amenity"="bench"]${bb};` +
     `);out body;>;out skel qt;`;
