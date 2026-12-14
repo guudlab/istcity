@@ -1,6 +1,6 @@
 # iCityLive — Technical Architecture
 
-Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026; §15 Phase 4 proposed 14 Dec 2026** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026; §15 Phase 4 approved 14 Dec 2026 (PR 46)** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -513,7 +513,7 @@ Everything up to step 3.6 is built and tested against a local/CI PostGIS without
 - **Edge Function limits** (CPU time per request, cold starts): endpoints are single indexed queries; if limits bite, the same code moves to a Node host (§14.1).
 - **Abuse:** no writes in Phase 3; rate limits and request signing come with purchases in Phase 4.
 
-## 15. Phase 4 architecture: ownership and economy core (proposed 14 Dec 2026, awaiting Kaan's approval)
+## 15. Phase 4 architecture: ownership and economy core (approved by Kaan 14 Dec 2026, PR 46)
 
 Goal (ROADMAP Phase 4): a player can **buy** a for-sale building with the soft currency **Akçe**, owns it alone, earns **income** that keeps accruing while the app is closed (up to a cap) and brings it in with **"Topla"**. The server is the only writer of money and ownership; every change is atomic, idempotent and recorded in a double-entry ledger. Builds on §14 (same Supabase project, same `api` Edge Function, same `icitylive_api` role). Replaces the sketch in §9.
 
@@ -536,6 +536,7 @@ price     = round_3_significant(100 × size × frontage × landmark × zone)    
 - Examples: a 120 m² back-street house ≈ 12 000; a 150 m² house with 30 m of main-street frontage 100 m from Ayasofya ≈ 15 000 × 1.5 × 1.37 ≈ 30 800; a 1 500 m² hotel on Divanyolu next to a mosque ≈ 338 000.
 - **Static in Phase 4:** prices are recomputed only when curation runs (import or config change), stored with the curation run, and quoted to the client. A purchase must send the price it showed (`expected_price`); if the server's price differs, it answers `409 price_changed` with the new price.
 - Height is not an input (GDD §3 names frontage, landmark proximity and footprint); floors arrive as upgrades in Phase 5.
+- **As built (4.1):** `src/economy/price.ts`; measured on the 1 172 for-sale Sultanahmet buildings: median 21 600 Akçe, 5 950–333 000 (ROADMAP 4.1). `node economy_report.ts <export>` prints the distribution for any config change.
 - All constants live in **`server/economy/config.json`** (versioned, reviewed in PRs, `economy_version` stored on every price and ledger row), so Kaan tunes numbers without code changes.
 
 ### 15.3 Income and "Topla" (GDD §8.5, proposal)

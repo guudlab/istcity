@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan proposed 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46).** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -285,7 +285,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ---
 
-## Phase 4 — Detailed implementation plan (proposed 14 Dec 2026, awaiting Kaan's approval)
+## Phase 4 — Detailed implementation plan (approved by Kaan 14 Dec 2026, PR 46)
 
 **Goal:** buy a building with Akçe, own it alone, earn income while the app is closed (8 h cap) and collect it with "Topla". Server-authoritative, atomic, idempotent, double-entry ledger. Architecture: `TECHNICAL_ARCHITECTURE.md` §15. No businesses, trading, selling back, premium currency or real money (Phases 5–7).
 
@@ -293,12 +293,13 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 
 ### 4.0 Phase 4 plan
 - This section, architecture §15, GDD §8 proposals.
-- **Done when:** Kaan approves (or changes) the plan and the economy numbers: one currency Akçe, 50 000 starting grant, 100 Akçe/m² with frontage and landmark factors, 0.5 %/h income, 8 h cap, 20 properties per player.
+- **Done when:** Kaan approves (or changes) the plan and the economy numbers: one currency Akçe, 50 000 starting grant, 100 Akçe/m² with frontage and landmark factors, 0.5 %/h income, 8 h cap, 20 properties per player. ✅ approved 14 Dec 2026 (PR 46 merged, numbers unchanged).
 
 ### 4.1 Economy config and formulas
 - `server/economy/config.json` (versioned), `server/src/economy/price.ts`, `income.ts` (pure, integer maths); `zones.json` gains `price_factor`.
 - **Tests:** formula examples from §15.2/§15.3, clamps, rounding, config validation.
 - **Checkpoint:** price and income distribution for the 1 172 for-sale Sultanahmet buildings (min/median/max, per mahalle), so Kaan can adjust numbers before anything is stored.
+- **As built:** `server/economy/config.json` (economy_version 1), `src/economy/config.ts` (`validateEconomy`), `price.ts` (`listPrice`, `incomePerHour`, `pendingIncome`, `fullAt`; prices rounded to 3 significant digits), `report.ts` + CLI `server/economy_report.ts` (runs the same curation on a pipeline export, no database). `zones.json` has `price_factor` (Sultanahmet 1.0). 9 tests. **Distribution (peninsula snapshot 14 Dec, 1 172 for sale):** price min 5 950, p25 14 500, median 21 600, p75 37 400, p90 62 700, max 333 000 Akçe (total 39.0 M); income median 102 Akçe/h (24–1 938); payback 166–254 h (7–10.5 days); **1 001 of 1 172 cost ≤ 50 000**, so the grant buys one median building and leaves room for a second. Medians per mahalle 18 200 (Küçükayasofya) – 35 300 (Alemdar).
 
 ### 4.2 Wallet, ledger and ownership schema
 - Migration with the tables and write functions of §15.4/§15.5 (`grant_starting`, `purchase`, `collect`), the zero-sum constraint trigger, grants (API role: execute only), rate counters.

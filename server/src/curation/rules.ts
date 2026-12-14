@@ -15,7 +15,7 @@ export interface CurationInput {
   frontage_m: number | null; landmark_dist_m: number | null; eligible: boolean; mahalle_key: string | null;
 }
 /** One zone (from curation/zones.json). */
-export interface Zone { zone_id: string; region: string; name: string; state: "open" | "closed"; opened_at: string | null; target_share: number; mahalle_keys: string[] }
+export interface Zone { zone_id: string; region: string; name: string; state: "open" | "closed"; opened_at: string | null; target_share: number; mahalle_keys: string[]; price_factor?: number }
 /** A manual decision for one building. */
 export type OverrideForce = "for_sale" | "not_for_sale" | "landmark";
 /** Curation result for one property. */
@@ -61,6 +61,7 @@ export function validateZones(zones: readonly Zone[]): void {
     if (ids.has(z.zone_id)) throw new Error(`duplicate zone ${z.zone_id}`);
     ids.add(z.zone_id);
     if (!(z.target_share >= 0 && z.target_share < MAX_SHARE)) throw new Error(`zone ${z.zone_id}: target_share must be in [0, ${MAX_SHARE})`);
+    if (z.price_factor !== undefined && !(z.price_factor > 0 && z.price_factor <= 5)) throw new Error(`zone ${z.zone_id}: price_factor must be in (0, 5]`);
     if (z.state !== "open" && z.state !== "closed") throw new Error(`zone ${z.zone_id}: bad state`);
     if (z.state === "open" && !z.opened_at) throw new Error(`zone ${z.zone_id}: open zones need opened_at`);
     for (const k of z.mahalle_keys) {

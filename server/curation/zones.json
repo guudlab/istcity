@@ -1,5 +1,5 @@
 {
-  "_comment": "Zones for sale (architecture §14.6). A zone groups mahalleler (keys = normalised OSM names). Only 'open' zones have buildings for sale; target_share is the share of ALL buildings in each mahalle that goes on sale (must stay under 0.5, GDD §3). Changes take effect on the next 'Backend import' run.",
+  "_comment": "Zones for sale (architecture §14.6). A zone groups mahalleler (keys = normalised OSM names). Only 'open' zones have buildings for sale; target_share is the share of ALL buildings in each mahalle that goes on sale (must stay under 0.5, GDD §3). price_factor multiplies list prices in the zone (architecture §15.2, default 1). Changes take effect on the next 'Backend import' run.",
   "zones": [
     {
       "zone_id": "sultanahmet",
@@ -8,6 +8,7 @@
       "state": "open",
       "opened_at": "2026-12-14",
       "target_share": 0.35,
+      "price_factor": 1.0,
       "mahalle_keys": ["SULTANAHMET", "ALEMDAR", "BİNBİRDİREK", "CANKURTARAN", "KÜÇÜKAYASOFYA", "MOLLAFENARİ", "EMİNSİNAN", "MİMARHAYRETTİN", "ŞEHSUVARBEY", "TAYAHATUN"]
     }
   ]
