@@ -1,6 +1,6 @@
 # Kentora — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan is a draft awaiting approval.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -104,15 +104,15 @@ About 8–12 focused working sessions for steps 1.0–1.7, plus device testing t
 
 ---
 
-## Phase 2 — Detailed implementation plan (DRAFT, awaiting Kaan's approval)
+## Phase 2 — Detailed implementation plan (approved by Kaan 14 Dec 2026; look steps added the same day)
 
-**Goal:** the whole Historical Peninsula (Fatih inside the land walls) streams and renders at 60 FPS on a mid-range phone, with the isometric map look, landmarks and the descriptive data Phase 3 needs. Architecture: `TECHNICAL_ARCHITECTURE.md` §13. No backend, prices or ownership in this phase.
+**Goal:** the whole Historical Peninsula (Fatih inside the land walls) streams and renders at 60 FPS on a mid-range phone, with a **colourful stylised low-poly look** (Kaan's reference, 14 Dec 2026: pastel facades, pitched and flat roofs with details, windows, awnings, trees, sidewalks, crosswalks, street props), landmarks, and the descriptive data Phase 3 needs. Architecture: `TECHNICAL_ARCHITECTURE.md` §13. No backend, prices or ownership in this phase.
 
-One step per PR (branch `phase2/step-X`), each with code + tests + doc update. I stop and report after steps 2.1, 2.4, 2.6 and 2.10. Kaan tests each merged step from the `ios-latest` .ipa.
+One step per PR, each with code + tests + doc update. I stop and report after steps 2.1, 2.4, 2.6 and 2.11. Kaan tests each merged step from the `ios-latest` .ipa. The look steps (2.3, 2.4) come before the district scale-up, on the Sultanahmet region, because they change what the LOD and the data must carry.
 
 ### 2.0 Phase 2 plan
 - This section and architecture §13; region definition for the peninsula.
-- **Done when:** Kaan approves (or changes) the plan.
+- **Done when:** Kaan approves (or changes) the plan. ✅ approved 14 Dec 2026.
 
 ### 2.1 Binary chunk format v2 (§13.2)
 - Pipeline `binary.ts` writer, client `BinaryChunkReader`, shared fixture tested on both sides; the PoC region switches to `.bin`.
@@ -124,40 +124,45 @@ One step per PR (branch `phase2/step-X`), each with code + tests + doc update. I
 - **Tests:** ray vs prism cases (edges, holes, tall building in front of a short one); integration tap → same `building_id` as before.
 - **Done when:** chunk attach ≤ 2 ms in the container measurement.
 
-### 2.3 Far LOD tiles and zoom-driven streaming (§13.4)
-- Pipeline builds `lod/<I>_<J>.bin` (1 km tiles); `ChunkStreamer` near radius follows zoom; far tiles fill the view; max zoom width ~6000 m.
+### 2.3 Stylised buildings (§13.6.1)
+- Pastel facade palette per building (id hash, by category), roof shapes from the footprint (gable/hip on near-rectangular small buildings, flat with parapet otherwise), cornice and ground-floor band, window/door pattern in the facade shader, shop awnings on retail ground floors, rooftop details (chimneys, AC boxes, water tanks, solar panels) as instanced meshes.
+- **Tests:** roof-shape choice and generation (oriented box, ridge direction, vertex counts), wall UVs in metres, palette determinism, rooftop prop placement inside the footprint.
+- **Done when:** the Sultanahmet region reads as colourful low-poly houses, not boxes, within the §11 budgets.
+
+### 2.4 Streets, greenery and props (§13.6.2)
+- Sidewalks with kerbs along roads, lane markings and crosswalks at intersections (road shader + pipeline intersection points), parks and squares, trees (OSM `natural=tree` + scatter in green areas), street lamps, benches, bus stops; props drawn with `MultiMesh`. Props from a CC0 kit or made procedurally (choice §13.6.3).
+- **Tests:** sidewalk/kerb mesh, intersection detection, crosswalk placement, prop scatter determinism and density limits.
+- **Done when:** street level matches the reference style closely enough for Kaan. **Checkpoint: iPhone screenshots vs the reference.**
+
+### 2.5 Far LOD tiles and zoom-driven streaming (§13.4)
+- Pipeline builds `lod/<I>_<J>.bin` (1 km tiles, coloured prisms with simple roofs, no props); `ChunkStreamer` near radius follows zoom; far tiles fill the view; props only on near chunks; max zoom width ~6000 m.
 - **Tests:** LOD simplification (hull ≤ 8 vertices, minimum area), streamer policy (near ≤ 25, tiles ≤ 40) at every zoom, near chunk hides its tile part.
 - **Done when:** resident near chunks ≤ 25 at full zoom-out on the PoC region; budget §11 back to 25.
 
-### 2.4 Whole Historical Peninsula data (§13.1, §13.6 ground layers)
-- Region file with mask; Overpass query adds coastline, water and green areas; coastline → land polygon per chunk; areas in the chunk mesh; sea plane.
+### 2.6 Whole Historical Peninsula data (§13.1, §13.6 ground layers)
+- Region file with mask; Overpass query adds coastline, water, green areas and trees; coastline → land polygon per chunk; sea plane.
 - Kaan runs the `OSM snapshot` workflow for `historical_peninsula`.
 - **Tests:** mask clipping, coastline stitching and closing, area chunking, budgets per chunk.
 - **Done when:** the whole peninsula streams in the app. **Checkpoint: report building count, chunk count, data size, densest chunk.**
 
-### 2.5 Landmark overrides (§13.5)
+### 2.7 Landmark overrides (§13.5)
 - `landmarks.json` with procedural descriptions; `LandmarkMeshBuilder`; landmark flag in the data; panel shows "Simge yapı · satılık değil".
 - **Tests:** dome/minaret mesh generation (vertex counts, bounds), override lookup by id, missing-id warning.
 - **Done when:** Ayasofya, Sultanahmet Camii and Süleymaniye are recognisable from the default camera.
 
-### 2.6 Map look: facades, roofs, roads, colours (§13.6)
-- Wall UVs in metres, facade shader with windows per floor/bay, roof palette, road classes, park/water colours.
-- **Tests:** UV generation in the mesh builder, road class table; screenshots in the PR.
-- **Done when:** Kaan is happy with the look on the iPhone. **Checkpoint: screenshots vs the reference style.**
-
-### 2.7 Quality tiers (§13.7)
-- `QualitySettings`, tier auto-pick, small settings sheet; Perf testi reports the tier.
+### 2.8 Quality tiers (§13.7)
+- `QualitySettings`, tier auto-pick, small settings sheet; Perf testi reports the tier. Props and rooftop details are the first things the low tier drops.
 - **Tests:** tier → settings mapping, auto-pick thresholds.
 
-### 2.8 Descriptive property data (§13.8)
+### 2.9 Descriptive property data (§13.8)
 - Pipeline: `use`, `frontage`, `landmark_dist`, `eligible`; panel shows use and "satışa uygun / değil" as descriptive info only.
 - **Tests:** frontage and distance math, eligibility rules from GDD §3.
 
-### 2.9 Better heights and categories (§13.9)
+### 2.10 Better heights and categories (§13.9)
 - Research spike: Overture, İBB open data, manual curation; licence check against ODbL. Output: a short recommendation in `docs/`.
 - **Done when:** Kaan picks a source (or none); an import, if any, is its own PR.
 
-### 2.10 Device performance pass and wrap-up
+### 2.11 Device performance pass and wrap-up
 - Perf testi over the whole peninsula on Kaan's iPhone (all three tiers); tune; docs to as-built; known issues.
 - **Checkpoint: Phase 2 go/no-go review.**
 
@@ -167,12 +172,13 @@ One step per PR (branch `phase2/step-X`), each with code + tests + doc update. I
 | 1 | Whole Historical Peninsula streams without hitches on a real phone |
 | 2 | 60 FPS on medium tier, ≥ 30 FPS on low tier, within the §13.10 budgets |
 | 3 | Binary chunks + far LOD in use; no collision shapes |
-| 4 | Water, green areas, road classes and facades give the isometric map look |
+| 4 | Stylised low-poly look: coloured facades, roof shapes, windows, sidewalks, crosswalks, trees and props, plus water and green areas |
 | 5 | Main landmarks are recognisable and marked not for sale |
 | 6 | Descriptive property fields exported for the Phase 3 import; no prices or ownership on the client |
 | 7 | All tests green in CI; docs updated to as-built |
 
 ### What Kaan needs to provide for Phase 2
 - Approval of this plan (or changes).
-- Start the `OSM snapshot` workflow for `historical_peninsula` when step 2.4 asks.
+- Choice of prop source for step 2.4 (§13.6.3).
+- Start the `OSM snapshot` workflow for `historical_peninsula` when step 2.6 asks.
 - iPhone screenshots and Perf testi results at the checkpoints.
