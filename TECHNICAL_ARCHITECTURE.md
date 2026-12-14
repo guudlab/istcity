@@ -657,3 +657,165 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   only signal (labels, icons and text accompany it).
 - Not done yet: `tr()` localisation (all strings are Turkish literals), a reduce-motion setting in
   the UI, Dynamic Type. See `docs/KNOWN_ISSUES.md`.
+
+## 17. Phase 5 architecture: businesses and upgrades (proposal, awaiting Kaan's approval)
+
+Goal (ROADMAP Phase 5): the **playable core loop end to end** (GDD §5): buy a building → open a
+business in it → collect offline income → play a short active event for extra income → spend on
+upgrades and levels → buy more. The business screen follows the final-game mockup (second phone,
+"Sur Kahvesi": header with type, level and street, "+3.100/sa" chip, navy "Sen yokken kazandın"
+card with the store bar and "Topla", an event card "Turist kafilesi geldi … Başla", and the
+"Geliştirmeler" list with prices). Builds on §15: same ledger, same write-through-functions rule,
+same idempotency keys, numbers in config.
+
+**Out of scope for Phase 5:** other players' businesses, visits, offers ("Teklif ver"), market
+("Pazar"), chat ("Sohbet") and public business names (Phase 6); premium currency, real money,
+player level/XP shown in the mockup's avatar badge (proposed for Phase 6, where levels matter to
+other players); dynamic prices; staff, supply chains, closing or selling a business.
+
+### 17.1 Business catalog (config, proposal)
+New file **`server/economy/businesses.json`** next to `config.json`, versioned by the same
+`economy_version` (bumped to 2) and copied into `game.economy_versions` by the import run, like
+the Phase 4 config. Nothing about businesses is hard-coded in TypeScript, SQL or GDScript; the client
+gets the catalog from the API.
+
+| Type (id) | Turkish name | Allowed building categories | Income factor | Event |
+|---|---|---|---|---|
+| `kafe` | Kafe | commercial, retail, other | 1.30 | Turist kafilesi (siparişler) |
+| `lokanta` | Lokanta | commercial, retail, other | 1.40 | Öğle kalabalığı |
+| `hediyelik` | Hediyelik eşya | commercial, retail | 1.35 | Turist kafilesi |
+| `pansiyon` | Pansiyon | residential, hotel, other | 1.25 | Check-in dalgası |
+| `butik_otel` | Butik otel | hotel, residential (≥ 300 m²) | 1.50 | Check-in dalgası |
+| `ofis` | Ofis / Tur acentesi | office, commercial | 1.20 | Tur rezervasyonu |
+
+- A building **without** a business keeps earning its Phase 4 rent (`income_per_hour` at purchase,
+  shown as "Kira"). Opening a business costs **`open_cost = 10 % × price_paid`** and multiplies the
+  income by the type's factor. One business per building; the type cannot be changed in Phase 5.
+- **Name:** the player types a name (2–24 characters, letters, digits, spaces and `'.-&`), default
+  "<street> <type>" (e.g. "Sur Kahvesi" style). Checked by the server against a small blocked-word
+  list; only the owner sees it in Phase 5, so moderation comes with Phase 6 visits.
+- **Levels 1–5 ("Seviye"):** level `n → n+1` costs `price_paid × level_cost[n]`
+  (0.15, 0.25, 0.40, 0.60) and gives the income multiplier `level_mult` (1.0, 1.25, 1.55, 1.9,
+  2.3). A level also raises the store cap by 1 h (8 → 12 h at level 5).
+- **Upgrades ("Geliştirmeler"):** 3 per type, each bought once, cost a share of `price_paid`
+  (5–20 %), with one effect each: `income_pct` (e.g. Teras katı +18 %), `event_reward_pct`
+  (Espresso makinesi +25 % event reward) or `cap_hours` (Çelik kasa +2 h); the mockup's Çini tabela becomes an `income_pct` upgrade (+10 %). Floors as upgrades
+  (GDD §3 "kat/birim") are modelled as `income_pct` upgrades named after the floor ("Teras katı",
+  "Üst kat odaları"). Each upgrade has an icon id from the Hugeicons set.
+
+**Income of an owned property:**
+```
+base      = ownership.base_income_per_hour          (the Phase 4 rate, fixed at purchase)
+business  = type.income_factor or 1.0 without a business
+level     = level_mult[level]
+upgrades  = 1 + Σ income_pct of bought upgrades
+income_per_hour = round(base × business × level × upgrades)
+cap_hours = 8 + (level − 1) + Σ cap_hours of bought upgrades
+```
+Payback targets the report in 5.1 checks: opening pays back in ≤ 1 day of accrual, each level and
+upgrade in 2–4 days, so every purchase is worth it but the next building stays attractive.
+
+### 17.2 Changing a rate without losing income
+Any change to a property's rate (open, level, upgrade) first **settles** that property: its
+pending income (old rate, capped) is paid into the wallet in the same database transaction, as an
+`income` posting of the same ledger transaction, and `last_collected_at = now()`. So the store
+never mixes two rates and the collect maths of §15.3 stays a single multiplication.
+`ownership.income_per_hour` and a new `ownership.cap_hours` are recomputed by the function and
+stored; `base_income_per_hour` keeps the purchase-time rate.
+
+### 17.3 Active income: events (server-timed, client-played)
+The mockup's event card: "Turist kafilesi geldi · 2 dk içinde 3 sipariş hazırla · ödül 2× gelir".
+- **Offer:** each business has `next_event_at`; when the server time passes it, reading the
+  business shows an event (type-specific text). After an event ends (done, missed or expired)
+  the next one is scheduled `60–180 min` later by the server (`random()` in the function, not the
+  client). An offered event expires after 30 min unseen.
+- **Play:** "Başla" → `start_event` stores `started_at`. The client runs the mini-game (tap order
+  cards; each takes a short fill animation; 3–5 orders in 120 s). "Bitir" → `complete_event`.
+- **Server checks** (the tapping itself cannot be verified, so the reward is bounded instead):
+  `now − started_at` between `tasks × 4 s` (no instant bots) and `window + 15 s` grace; one
+  completion per event; at most **8 rewarded events per player per day** (config).
+- **Reward:** a fixed Akçe payout = **`reward_hours (1.0) × income_per_hour × (1 + event_reward_pct)`**,
+  one `event` ledger transaction. ("2× gelir" in the mockup's copy becomes "+1 sa gelir", which is
+  what it pays; a temporary 2× rate would break the single-rate store of §17.2.)
+- Missing the window just reschedules; there is no penalty.
+
+### 17.4 Map: income bubbles and per-building "Topla"
+The first mockup phone shows "+1.240" bubbles over owned buildings. Owned buildings whose pending
+income is at least 10 % of their cap get a small teal bubble with the amount (one quad per
+bubble, same chunk pass as `ForSaleMarkers`, hidden at far zoom). Tapping it collects **that
+building only**: `game.collect` gains an optional `property_id` (null = all, as in Phase 4).
+The top bar's "Topla" stays the collect-all.
+
+### 17.5 Data model (new migration, schema `game`)
+| Table / change | Purpose / main columns |
+|---|---|
+| `game.ownership` + columns | `base_income_per_hour` (backfilled from `income_per_hour`), `cap_hours` (default 8) |
+| `game.businesses` | `property_id` **PK** → `game.ownership` (one business per building), `owner_id`, `type`, `name`, `level` (1–5), `opened_at`, `next_event_at`, `economy_version` |
+| `game.business_upgrades` | (`property_id`, `upgrade_id`) PK, `bought_at`, `tx_id` |
+| `game.business_events` | `event_id uuid`, `property_id`, `kind`, `offered_at`, `expires_at`, `started_at`, `completed_at`, `status` (`offered` / `started` / `done` / `missed`), `reward`, `tx_id` |
+| `game.ledger_tx.kind` | adds `business` (open), `upgrade` (level or upgrade), `event` |
+| accounts | `system:business` (open + upgrades + levels sink), `system:events` (event faucet) |
+
+- Write functions, `security definer`, same pattern as §15.4/§15.5 (lock the wallet row first, then
+  the idempotency key, return `{ok, …}`): `game.open_business(user, property, type, name, expected_cost, key)`,
+  `game.buy_upgrade(user, property, upgrade_id | 'level', expected_cost, key)`,
+  `game.start_event(user, event_id, key)`, `game.complete_event(user, event_id, key)`,
+  `game.collect(user, key, property default null)`. `expected_cost` works like `expected_price`
+  (`409 price_changed`). All count against the 30 writes/min limit.
+- Ownership rows keep `on delete restrict` for businesses; retiring an owned property (§15.4 review
+  list) now also lists its business.
+- `ledger_check.ts` gains: business only on an owned property of the same owner, stored
+  `income_per_hour` = formula of §17.1 for every property, events paid at most once.
+
+### 17.6 API additions (`/v1`, bearer token)
+```
+GET  /v1/catalog/businesses                 → types, levels, upgrades (with costs as factors), event texts; ETag = economy_version
+GET  /v1/me/properties                      + business {type, name, level, upgrades[], income_per_hour, cap_hours, event?}
+GET  /v1/me/properties/{property_id}        → one property with its business, pending, full_at, next upgrade costs in Akçe, event
+POST /v1/me/properties/{id}/business        body {type, name, expected_cost, idempotency_key}
+POST /v1/me/properties/{id}/upgrade         body {upgrade: <id>|"level", expected_cost, idempotency_key}
+POST /v1/me/properties/{id}/collect         body {idempotency_key}            (one building)
+POST /v1/me/events/{event_id}/start         body {idempotency_key}
+POST /v1/me/events/{event_id}/complete      body {idempotency_key} → {reward, wallet}
+```
+New error codes: 409 `business_exists`, `type_not_allowed`, `already_bought`, `max_level`,
+`event_not_ready` / `event_expired` / `too_fast`, 422 `bad_name`, 429 `event_limit`.
+
+### 17.7 Client
+- **`BusinessCatalog`** (pure parse + cost/income helpers that mirror §17.1 for display only),
+  **`BusinessService`** (`ApiClient`; open, upgrade, collect one, events; keeps idempotency keys per
+  action like `PurchaseService`).
+- **İşletme ekranı** (`BusinessSheet`, mockup phone 2): back button + "Mülklerim · n bina" pill and
+  the Akçe pill on top; the camera flies to the building; sheet with name, "Kafe • Seviye 3 •
+  street", rate chip, navy store card (time away, amount, store bar, "kasa dolmasına …", yellow
+  "Topla"), the event card (dashed pink, "Başla" → mini-game overlay), "Geliştirmeler" rows (icon,
+  name, effect line, navy price button; disabled with the reason when unaffordable or bought) and
+  "Seviye atla". All with `UiTheme` tokens, `UiFx` motion and the states rule of §16.
+- **İşletme aç** (owned building without business): type cards allowed for its category with
+  factor and cost, name field with the default, confirm.
+- **Mini-game** (`EventPlay`): full-screen card, order cards to tap, timer ring, "Bitir"; pure
+  `EventRun` state for the timer and order logic (GUT-tested); the server decides the reward.
+- **Entry points:** "Mülklerim" tab rows and the building sheet of an owned building open the
+  business screen; map bubbles (§17.4).
+- Offline: as §15.7, nothing economic is shown as current.
+
+### 17.8 Testing
+- **Pure (node:test):** catalog validation, income formula with every factor, cap hours, costs,
+  name rules, event timing rules; report numbers (5.1).
+- **PostGIS:** open/upgrade/level happy paths and each error; settle-on-change pays the old rate
+  exactly once; concurrent upgrade + collect on one property → consistent; same key twice → one
+  charge; event start/complete windows, `too_fast`, double complete, daily limit; ledger zero-sum
+  and wallet = postings after all of it; API role still cannot write tables.
+- **Client (GUT):** catalog parse, sheet states (no business / business / event / offline), costs
+  disabled when unaffordable, `EventRun` timer, retry keeps the key (`MockHttpTransport`).
+
+### 17.9 Risks
+- **Event botting:** taps can't be proven; bounded by the minimum duration, one reward per event,
+  60–180 min spacing and 8 per day. Worst case a bot earns 8 h of income a day more.
+- **Inflation:** levels and upgrades are the new sinks (together ≈ 1.6–2× the building's price per
+  building); the report in 5.1 shows faucet vs sink per day for a typical player before numbers are
+  stored. Upkeep is not proposed (punishes players who leave the app, against GDD pillar 3).
+- **Catalog changes** after launch: bought upgrades and levels keep working; changed effects apply
+  on the next rate change of that property (stored `income_per_hour`), never retroactively.
+- **Tourist income bonus** (Kaan's open UI question, building sheet "Turistik bölge"): if decided, it
+  becomes one more factor in §17.1 (`tourist` from landmark distance), stored like the others.

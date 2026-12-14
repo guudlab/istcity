@@ -47,7 +47,7 @@ Derived from OSM tags by the data pipeline, used for visuals now and gameplay la
 Purchasable types and landmark handling are decided (§3, 14 Dec 2026): residential, retail and office buildings can be bought; religious, historic and public buildings are landmarks that boost their surroundings. The PoC only displays the category.
 
 ## 5. Core loop (target, post-PoC)
-Explore → select a building → see its info → buy (server-validated) → open or assign a business → collect active income (tasks/customers) and offline income → upgrade → expand to more properties → visit, trade and partner with others.
+Explore → select a building → see its info → buy (server-validated) → open or assign a business → collect active income (tasks/customers) and offline income → upgrade → expand to more properties → visit, trade and partner with others. Phases 4–5 cover everything up to "expand" (architecture §15, §17); visiting and trading are Phase 6.
 
 ## 6. Phase 1 player experience (proof of concept)
 - Launch straight into a ~1.5 km² slice of the Historical Peninsula around Sultanahmet.
@@ -70,3 +70,5 @@ Explore → select a building → see its info → buy (server-validated) → op
 4. ~~Split buildings into flats?~~ Decided (§3): one building is one property; units are upgrades.
 5. Offline income cap (e.g. 8 h) and how active play boosts it. **Proposed for Phase 4 (§15.3):** 0.5 % of the price per hour (by category), 8 h cap, collected with "Topla"; active boosts come with businesses (Phase 5).
 6. Language: Turkish + English from day one?
+7. Businesses (Phase 5). **Proposed (architecture §17):** 6 types (Kafe, Lokanta, Hediyelik eşya, Pansiyon, Butik otel, Ofis/Tur acentesi) by building category; opening costs 10 % of the price paid and multiplies income ×1.2–1.5; levels 1–5 up to ×2.3; 3 one-time upgrades per type (floors such as "Teras katı" are upgrades); short server-timed events ("Turist kafilesi geldi") pay 1 h of income, up to 8 a day; no upkeep.
+8. Player level/XP (avatar badge in the mockup): proposed for Phase 6, where levels are visible to others.
