@@ -2933,6 +2933,10 @@
       "w303179753",
       "w639302102"
     ],
+    "sea": {
+      "rings": 0,
+      "pieces": 0
+    },
     "dropped": {
       "unresolved": 1,
       "outside_bbox": 159,

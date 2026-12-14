@@ -1,7 +1,8 @@
 name: OSM snapshot
 
 # Fetches a raw OpenStreetMap snapshot from the Overpass API on a GitHub runner,
-# rebuilds the map chunks, and commits both to the branch it ran on.
+# rebuilds the map chunks, and commits both to the branch it ran on. If the build
+# fails nothing is committed; the raw snapshot is uploaded as a run artifact instead.
 # Trigger: Actions tab -> "OSM snapshot" -> Run workflow (pick a branch), or push
 # a branch named osm-snapshot/<region-id>.
 
@@ -42,7 +43,16 @@ jobs:
         working-directory: tools/osm-pipeline
         run: |
           set -o pipefail
-          node build.ts --region "${{ steps.region.outputs.id }}" 2>&1 | tee "$RUNNER_TEMP/build.log" || echo "BUILD EXIT $?" >> "$RUNNER_TEMP/build.log"
+          node build.ts --region "${{ steps.region.outputs.id }}" 2>&1 | tee "$RUNNER_TEMP/build.log"
+      # A failed build commits nothing (it once left main red); the raw snapshot is kept
+      # as a run artifact so the pipeline can be fixed against it.
+      - name: Keep raw snapshot of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-raw-${{ steps.region.outputs.id }}
+          path: tools/osm-pipeline/raw/
+          retention-days: 14
       - name: Commit snapshot and chunks
         run: |
           git config user.name "github-actions[bot]"
