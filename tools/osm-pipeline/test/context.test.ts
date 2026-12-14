@@ -104,3 +104,16 @@ test("manifest carries the region mask in metres, within the client's limit", as
   const big = Array.from({ length: MAX_MASK_POINTS + 1 }, (_, k): [number, number] => [41.008 + 0.001 * Math.sin(k), 28.978 + 0.001 * Math.cos(k)]);
   assert.throws(() => buildRegion(mini, { ...cfg, mask: big }, "mini.osm.json"));
 });
+
+test("context tiles are 2 km and round-trip through ICL1", async () => {
+  const { encodeLodTile, decodeLodTile } = await import("../src/lod.ts");
+  const { CONTEXT_TILE_CHUNKS } = await import("../src/context.ts");
+  const doc = { schema: 5, chunk: [9, -3], buildings: [building("a", sq(2300, -700, 20))], roads: [], areas: [], points: [] } as ChunkDoc;
+  const tiles = buildLodTiles(new Map([["9_-3", doc]]), CONTEXT_TILE_TRIANGLES, CONTEXT_TILE_CHUNKS);
+  const t = [...tiles.values()][0];
+  assert.deepEqual(t.tile, [1, -1]);
+  assert.equal(t.buildings[0].sub, (-3 + 8) * 8 + (9 - 8));
+  const back = decodeLodTile(encodeLodTile(t, 250));
+  assert.equal(back.tileChunks, 8);
+  for (const [x, z] of back.buildings[0].ring) assert.ok(x >= 2299.9 && x <= 2320.1 && z >= -700.1 && z <= -679.9, `${x},${z}`);
+});

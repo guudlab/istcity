@@ -45,13 +45,29 @@ func set_bounds(rect: Rect2) -> void:
 	target.clamp_to_limits()
 
 
+## Keeps the whole visible ground inside [param rect] (x, z): the edge of the drawn map
+## (§13.11). Zoom-out and pan stop there.
+func set_view_bounds(rect: Rect2) -> void:
+	for s: CameraState in [target, current, home]:
+		s.view_bounds = rect
+		s.aspect = _aspect()
+		s.clamp_to_limits()
+
+
+func _aspect() -> float:
+	var vp: Vector2 = _viewport_size()
+	return vp.y / maxf(1.0, vp.x)
+
+
 ## Drag the map by a screen delta (pixels).
 func pan_screen(delta_px: Vector2) -> void:
+	target.aspect = _aspect()
 	target.pan_by_screen(delta_px, _viewport_size())
 
 
 ## Zoom by factor (< 1 zooms in) around a screen point.
 func zoom_at(factor: float, anchor_px: Vector2) -> void:
+	target.aspect = _aspect()
 	target.zoom_at(factor, anchor_px, _viewport_size())
 
 

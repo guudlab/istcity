@@ -119,7 +119,7 @@ export interface Manifest {
   /** Context tiles around the region (src/context.ts, §13.11); filled by build.ts when the
    *  region has a context snapshot. Same ICL1 format as `lod`, in context/<i>_<j>.bin. */
   context?: {
-    tile_chunks: number; bbox: RegionConfig["bbox"]; source: { osm_base: string | null; snapshot: string };
+    tile_chunks: number; bbox: RegionConfig["bbox"]; bounds_m: Manifest["bounds_m"]; source: { osm_base: string | null; snapshot: string };
     buildings: number; tiles: Array<{ i: number; j: number; buildings: number; dropped: number; triangles: number; bytes: number }>;
   };
 }

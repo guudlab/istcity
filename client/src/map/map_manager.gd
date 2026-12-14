@@ -400,6 +400,15 @@ func bounds_xz() -> Rect2:
 	return Rect2(Vector2(b["min_x"], b["min_z"]), Vector2(b["max_x"] - b["min_x"], b["max_z"] - b["min_z"]))
 
 
+## Edge of the drawn map in world (x, z): the context bounds when the region has
+## context districts (§13.11), otherwise the region bounds. The camera never shows past it.
+func view_bounds_xz() -> Rect2:
+	var b: Dictionary = (manifest.get("context", {}) as Dictionary).get("bounds_m", {})
+	if b.is_empty():
+		return bounds_xz()
+	return Rect2(Vector2(b["min_x"], b["min_z"]), Vector2(b["max_x"] - b["min_x"], b["max_z"] - b["min_z"]))
+
+
 ## Blocks until all wanted chunks and far tiles are resident (tests/tools only).
 func load_all_blocking() -> void:
 	var focus: Vector2 = focus_xz()

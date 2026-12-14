@@ -152,7 +152,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 - **Part 1 done:** region file with the wall/shore mask, mask clipping in the pipeline (+1 test), Overpass timeout 600 s. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` (and again for `historical_peninsula_poc` to get parks, trees and crossings). Part 2: build, measure, switch the client default region, coastline/sea plane.
 - **Part 3 (sea):** coastline → sea pieces as water areas in the pipeline (`coast.ts`, 6 tests + 1 pipeline test); snapshot workflow stops committing on a failed build. **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` again so the coastline is in the data.
 - **Part 3 measured** (Kaan's snapshot 14 Dec, after Overpass retries in PRs 32/33): 222 sea pieces, 471 chunks, 2.7 MB.
-- **Part 4 (context districts, §13.11, Kaan's request):** the districts around the peninsula are shown greyed, darker and not selectable instead of empty ground: light context snapshot (`fetch.ts --context`, fetched by the workflow), `src/context.ts` (8 tests), context tiles in `MapManager` with a dimmed shared material, ground dimmed outside the region mask, off on the low tier (5 client tests). **Waiting on Kaan:** run `OSM snapshot` for `historical_peninsula` once more; it now also fetches the context.
+- **Part 4 (context districts, §13.11, Kaan's request):** the districts around the peninsula are shown greyed, darker and not selectable instead of empty ground: light context snapshot (`fetch.ts --context`, fetched by the workflow), `src/context.ts` (8 tests), context tiles in `MapManager` with a dimmed shared material, ground dimmed outside the region mask, off on the low tier (5 client tests). Context snapshot taken by Kaan (14 Dec): 34 context tiles of 2 km, 136 k triangles; sea keeps its colour across the edge. Full zoom-out is 112 draw calls / 429 k triangles in the container (over §13.10, to be checked on the iPhone in 2.11). The camera now stops at the edge of the drawn map (Kaan's request): max zoom-out ~2.2 km wide on a portrait phone, 73 draw calls.
 - **Part 2 done:** snapshot taken by Kaan; 30 911 buildings, 319 chunks, 2.3 MB, 28 far tiles (292 k triangles at full zoom-out); client default region switched; fixes for the land walls (oversize building broke the build) and for lost crossing/lamp tags. Open: near triangles at the default zoom rose to ~200 k with park trees (watch on the iPhone).
 
 ### 2.7 Landmark overrides (§13.5)
@@ -179,6 +179,7 @@ One step per PR, each with code + tests + doc update. I stop and report after st
 ### 2.11 Device performance pass and wrap-up
 - Perf testi over the whole peninsula on Kaan's iPhone (all three tiers); tune; docs to as-built; known issues.
 - **Checkpoint: Phase 2 go/no-go review.**
+- **Done in the container (14 Dec):** docs to as-built (§13.1, §13.11, ROADMAP), `docs/KNOWN_ISSUES.md` extended for Phase 2. **Waiting on Kaan:** Perf testi on the iPhone from the `ios-latest` build (Grafik: Yüksek, then Düşük; also one full zoom-out). Tuning follows only if a number misses §13.10; it can run alongside Phase 3.
 
 ### Phase 2 Definition of Done
 | # | Item |

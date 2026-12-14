@@ -54,6 +54,7 @@ func test_mesh_builder_prisms_areas_and_sub_index() -> void:
 	assert_eq(uv2.size(), verts.size())
 	assert_eq(uv2[0].x, 3.0, "first building lives in sub-chunk 3")
 	assert_eq(uv2[uv2.size() - 1].x, 5.0, "the park lives in sub-chunk 5")
+	assert_eq(uv2[uv2.size() - 1].y, 0.0, "UV2.y marks water only (§13.11)")
 	var top: float = 0.0
 	for v in verts:
 		top = maxf(top, v.y)
