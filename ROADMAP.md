@@ -393,6 +393,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### 5.5 Client business services
 - `BusinessCatalog`, `BusinessState`, `BusinessService` (keys per action), `EventRun` (pure timer/order logic).
 - **Tests:** parsing, cost/affordability, retry keeps key, EventRun timing.
+- **As built:** `client/src/business/`: `BusinessCatalog` (display data only: names, icons, effect lines "Gelir +%18 · boğaz manzarası", level lines; costs always come from the server's `costs`, so the client never prices anything), `BusinessDetail` (GET /v1/me/properties/{id}; local ticking of the store capped at `income × cap_hours`, "Sen yokken" time, time to full, `apply_write` after an open/upgrade), `EventRun` (pure mini-game: one order prepares at a time in 4.2 s, so a run can never finish before the server's `tasks × 4 s`; window and failure), `BusinessService` (catalog with ETag, detail, open, upgrade/level, collect one, start/complete event; idempotency key kept per action while no answer arrived; Turkish message per error code). 7 GUT tests (`tests/unit/test_business.gd`).
 
 ### 5.6 Business screen and "İşletme aç"
 - `BusinessSheet` per mockup phone 2 (header, rate chip, store card with Topla, upgrades list, Seviye atla), open-business flow; entry from Mülklerim and the owned building's sheet.
