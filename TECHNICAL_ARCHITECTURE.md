@@ -679,16 +679,16 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   shader background (`src/ui/shaders/welcome_bg.gdshader`: gradient, drifting light, faint iso
   grid), rising Akçe coins at the sides, and a staged entrance (logo bounce + bob, wordmark
   letter by letter, card spring); all motion is skipped with reduce-motion.
-- **Welcome / sign-in** (Kaan, 14 Dec 2026): `WelcomePage` is a sky (shader + drawn clouds and
-  sun), a bouncing wordmark and `WelcomeCity`, a 2D-drawn isometric mini city that builds itself
-  (buildings rise, cars drive, trees sway, a pin hops; a tap pops a building with coins). Its
-  per-frame polygon arrays are an accepted exception to the no-allocation rule: the screen is
-  shown once per device. "E-posta ile devam et" stays on the screen: e-mail → 6-digit code →
-  verified → enter; the game is never entered from this path before the code is verified. A new
-  e-mail is linked to the guest account (`start_email_link`/`verify_email_code`, type
-  `email_change`); an e-mail that already has an account (`email_exists`) signs in to it with
-  `AuthService.start_email_login`/`verify_email_login` (`/otp` with `create_user:false`, verify
-  type `email`). The Supabase "Magic Link" template must contain `{{ .Token }}` for that code.
+- **Welcome / sign-in** (Kaan, 14 Dec 2026; a drawn mini city was rejected as "AI slop", our own
+  logo required): `WelcomePage` lies over the real game map, which drifts slowly
+  (`CameraController.rotate_by`, back to home on enter); soft gradients keep the logo
+  (`assets/brand/splash.png`: app icon + wordmark) and the join card readable; the top bar is
+  hidden until the player is in. "E-posta ile devam et" stays on the screen: e-mail → 6-digit
+  code → verified → enter; the game is never entered from this path before the code is
+  verified. A new e-mail is linked to the guest account (`start_email_link`/`verify_email_code`,
+  type `email_change`); an e-mail that already has an account (`email_exists`) signs in to it
+  with `AuthService.start_email_login`/`verify_email_login` (`/otp` with `create_user:false`,
+  verify type `email`). The Supabase "Magic Link" template must contain `{{ .Token }}`.
 - **Keyboard and scrolling** (iPhone feedback, PR 63): `KeyboardHelper` closes the keyboard on a
   tap outside the focused field and announces its height on `EventBus.keyboard_height_changed`;
   pages end at the keyboard and scroll the field into view, the building sheet rides on top of

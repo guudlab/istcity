@@ -371,6 +371,11 @@ func _show_welcome() -> void:
 	w.theme = $UI/BottomNav.theme
 	# The e-mail path is completed on the welcome screen itself (code verified there).
 	w.auth = _auth
+	w.camera = camera_rig
+	# The welcome screen owns the top of the screen until the player is in.
+	if _hud != null:
+		_hud.visible = false
+	w.picked.connect(func(_how: String) -> void: _show_hud(_stack.is_empty()))
 	$UI.add_child(w)
 	$UI.move_child(w, -2)  # under the loading screen, which fades out first
 
