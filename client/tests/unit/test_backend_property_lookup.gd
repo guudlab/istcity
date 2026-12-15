@@ -73,7 +73,8 @@ func test_sale_lines_for_each_server_state() -> void:
 	p.eligible = true
 	assert_eq(p.sale_line(), "Satışa uygun tür (karar sunucuda)", "no server: descriptive line as before")
 	p.server_state = "loading"
-	assert_string_contains(p.sale_line(), "sunucudan alınıyor")
+	assert_eq(p.sale_line(), "", "loading shows a skeleton, not text")
+	assert_eq(p.status_chip(), "", "no Yükleniyor chip either")
 	p.server_state = "offline"
 	assert_string_contains(p.sale_line(), "ulaşılamadı")
 	for listing: String in PropertyInfo.LISTING_LINES:

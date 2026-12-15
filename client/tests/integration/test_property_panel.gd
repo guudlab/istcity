@@ -44,6 +44,24 @@ func after_each() -> void:
 	UiFx.reduce_motion = false
 
 
+func test_loading_shows_skeleton_not_text() -> void:
+	var p: PropertyInfo = _src.known["w7"]
+	p.server_state = "loading"
+	_panel.show_info(p)
+	assert_false(_panel._ownership.visible, "no 'sunucudan alınıyor' text")
+	assert_false(_panel._price.visible)
+	assert_false(_panel._income.visible)
+	assert_true(_panel._price_bone.visible)
+	assert_true(_panel._income_bone.visible)
+	assert_true(_panel._sale_bone.visible)
+	assert_true(_panel._tourist.visible, "map-derived value needs no server")
+	p.apply_server({"property_id": "x", "listing": "for_sale", "price": 1000, "income_per_hour": 5})
+	_panel.show_info(p)
+	assert_true(_panel._price.visible)
+	assert_false(_panel._price_bone.visible)
+	assert_false(_panel._sale_bone.visible)
+
+
 func test_hidden_until_selection() -> void:
 	assert_false(_panel.visible)
 

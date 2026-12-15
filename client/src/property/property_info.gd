@@ -129,6 +129,7 @@ func facts_line() -> String:
 
 
 ## Descriptive sale line: landmark, a kind GDD §3 allows, or a kind that is never sold.
+## Empty while the server answer is on its way: the panel shows a skeleton line then.
 func sale_line() -> String:
 	match server_state:
 		"ok":
@@ -136,7 +137,7 @@ func sale_line() -> String:
 				return "Sahibi: Sen" if owned_by_me else "Sahibi: bir oyuncu · satılık değil"
 			return str(LISTING_LINES.get(listing, "Satış durumu bilinmiyor"))
 		"loading":
-			return "Satış durumu sunucudan alınıyor…"
+			return ""
 		"offline":
 			return "Sunucuya ulaşılamadı · satış durumu bilinmiyor"
 		"unknown":
@@ -235,7 +236,7 @@ func status_chip() -> String:
 				return "Satılık"
 			return "Simge yapı" if listing == "landmark" else "Satılık değil"
 		"loading":
-			return "Yükleniyor…"
+			return ""
 	return "Simge yapı" if landmark else ""
 
 
