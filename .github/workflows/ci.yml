@@ -35,7 +35,8 @@ jobs:
 
   server-tests:
     name: Server tests (node:test + PostGIS + Deno check)
-    runs-on: ubuntu-latest
+    # Pinned: the PostgreSQL 16 + PostGIS packages below are Ubuntu 24.04's (ubuntu-latest is 26.04 now).
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
