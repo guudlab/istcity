@@ -12,6 +12,7 @@ import * as q from "./db/queries.ts";
 import * as eco from "./db/economy.ts";
 import * as biz from "./db/business.ts";
 import * as soc from "./db/social.ts";
+import * as eng from "./db/engagement.ts";
 
 /** Dependencies injected into the app (tests pass stubs). */
 export interface AppDeps {
@@ -312,6 +313,29 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const kind = new URL(req.url).searchParams.get("kind") ?? "worth";
       if (kind !== "worth" && kind !== "level") throw new HttpError("bad_request", "kind must be worth or level");
       return json(await withDb(deps, (db) => soc.leaderboard(db, p, kind)));
+    })
+    // Phase 7 (§20.7): login streak and daily tasks. Claims are keyed by the Istanbul day on the
+    // server, so a repeated claim replays the first answer and needs no client key.
+    .on("GET", "/v1/me/daily", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => eng.daily(db, p)));
+    })
+    .on("POST", "/v1/me/daily/streak", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const r = await withDb(deps, (db) => eng.claimStreak(db, p));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/daily/tasks/:slot/claim", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const slot = Number.parseInt(params.slot, 10);
+      if (!/^[0-9]{1,2}$/.test(params.slot) || slot < 1 || slot > 10) throw new HttpError("not_found", "no such task");
+      const r = await withDb(deps, (db) => eng.claimTask(db, p, slot));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/daily/bonus", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const r = await withDb(deps, (db) => eng.claimBonus(db, p));
+      return json({ ...r, wallet: { balance: r.balance } });
     });
   return (req: Request) => router.handle(req);
 }

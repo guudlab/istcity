@@ -9,7 +9,9 @@ export type ErrorCode = "bad_request" | "unauthenticated" | "insufficient_funds"
   | "max_level" | "bad_name" | "event_not_ready" | "event_expired" | "event_done" | "too_fast" | "event_limit"
   // Phase 6 (§18.9)
   | "needs_name" | "needs_link" | "own_building" | "offer_exists" | "offer_closed" | "listing_closed" | "name_taken"
-  | "name_cooldown" | "bad_amount" | "chat_slow" | "too_many_offers" | "buyer_limit";
+  | "name_cooldown" | "bad_amount" | "chat_slow" | "too_many_offers" | "buyer_limit"
+  // Phase 7 (§20.7)
+  | "not_ready";
 
 const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
@@ -51,6 +53,7 @@ const STATUS: Record<ErrorCode, number> = {
   bad_amount: 422,
   chat_slow: 429,
   too_many_offers: 429,
+  not_ready: 409,
 };
 
 /** True when `code` is one of the API's error codes. */

@@ -1,0 +1,66 @@
+/**
+ * Daily engagement calls behind the Phase 7 endpoints (architecture §20.7). Reads run as
+ * `icitylive_api`; every reward goes through a security-definer function of migration
+ * `phase7_daily`. The day's tasks are picked here (pure `pickTasks`) from the facts the database
+ * reports and stored once by `game.ensure_daily_tasks`.
+ */
+import { asApi, type Sql, type Tx } from "./client.ts";
+import { HttpError } from "../http/responses.ts";
+import { istanbulDay, pickTasks, validateEngagement, type EngagementConfig, type TaskFacts } from "../economy/engagement.ts";
+import { unwrap } from "./economy.ts";
+import { ensureSocialPlayer } from "./social.ts";
+import type { Player } from "../app.ts";
+
+type Row = Record<string, unknown>;
+const fn = async (sql: Sql, call: (tx: Tx) => Promise<Row[]>): Promise<Row> => (await asApi(sql, call))[0].r as Row;
+
+/** The engagement block of the newest economy version, or 503 before economy v4 is imported. */
+async function config(sql: Sql): Promise<EngagementConfig> {
+  const [c] = await asApi(sql, (tx) => tx`select config -> 'engagement' as e from game.economy_versions order by economy_version desc limit 1`);
+  if (c === undefined || c.e === null || c.e === undefined) throw new HttpError("economy_unavailable", "engagement not configured");
+  return validateEngagement(c.e);
+}
+
+/** Picks and stores today's tasks if the player has none yet (§20.3). */
+async function ensureTasks(sql: Sql, p: Player, eng: EngagementConfig): Promise<void> {
+  const facts = (await fn(sql, (tx) => tx`select game.task_facts(${p.userId}) as r`)) as unknown as TaskFacts;
+  const picked = pickTasks(eng, p.userId, istanbulDay(new Date()), {
+    buildings: Number(facts.buildings), businesses: Number(facts.businesses), empty_buildings: Number(facts.empty_buildings),
+    max_properties: Number(facts.max_properties), has_name: facts.has_name === true, linked: facts.linked === true,
+  });
+  await asApi(sql, (tx) => tx`select game.ensure_daily_tasks(${p.userId}, ${picked.map((k) => k.id)}::text[], ${picked.map((k) => k.target)}::int[])`);
+}
+
+/** Streak, today's tasks with progress and the bonus (GET /v1/me/daily). */
+export async function daily(sql: Sql, p: Player): Promise<Row> {
+  await ensureSocialPlayer(sql, p);
+  const eng = await config(sql);
+  const [has] = await asApi(sql, (tx) => tx`select exists (select 1 from game.daily_tasks where user_id = ${p.userId} and day = game.istanbul_today()) as x`);
+  if (has.x !== true) await ensureTasks(sql, p, eng);
+  const { ok: _ok, ...state } = unwrap(await fn(sql, (tx) => tx`select game.daily_state(${p.userId}) as r`));
+  return state;
+}
+
+/** Shapes a claim answer: amounts as numbers, `replayed` when the claim was already booked. */
+function claimResult(r: Row): Row {
+  const { ok: _ok, ...rest } = r;
+  return { ...rest, amount: Number(r.amount), xp: Number(r.xp), balance: Number(r.balance), replayed: r.replayed === true };
+}
+
+/** Claims today's streak reward (game.claim_streak). */
+export async function claimStreak(sql: Sql, p: Player): Promise<Row> {
+  await ensureSocialPlayer(sql, p);
+  return claimResult(unwrap(await fn(sql, (tx) => tx`select game.claim_streak(${p.userId}) as r`)));
+}
+
+/** Claims one of today's tasks (game.claim_task). */
+export async function claimTask(sql: Sql, p: Player, slot: number): Promise<Row> {
+  await ensureSocialPlayer(sql, p);
+  return claimResult(unwrap(await fn(sql, (tx) => tx`select game.claim_task(${p.userId}, ${slot}) as r`)));
+}
+
+/** Claims today's bonus after every task (game.claim_bonus). */
+export async function claimBonus(sql: Sql, p: Player): Promise<Row> {
+  await ensureSocialPlayer(sql, p);
+  return claimResult(unwrap(await fn(sql, (tx) => tx`select game.claim_bonus(${p.userId}) as r`)));
+}

@@ -493,6 +493,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 7.2 Streak and daily tasks
 - Migration `phase7_engagement` part 1: `streaks`, `streak_claims`, `daily_tasks`, `daily_bonus`, `system:rewards`, claim functions; `GET /v1/me/daily`, the three claim routes. **Tests (PostGIS):** streak across Istanbul midnight and gaps, task progress only from today, claims once, bonus after three, ledger zero-sum.
+- **As built:** migration `20261216120000_phase7_daily.sql` (tables `streaks`, `streak_claims`, `daily_tasks`, `daily_bonus`; ledger kinds `streak_reward`, `task_reward`, `achievement_reward`; account `system:rewards`; functions `task_facts`, `task_progress`, `ensure_daily_tasks`, `daily_state`, `claim_streak`, `claim_task`, `claim_bonus`), `src/db/engagement.ts`, routes `GET /v1/me/daily`, `POST /v1/me/daily/streak`, `/tasks/{slot}/claim`, `/bonus`. The API picks the day's tasks with `pickTasks` on the first read. Claims are keyed by the Istanbul day on the server, so they need no client key. Without economy v4 imported the routes answer 503 `economy_unavailable`. 6 PostGIS tests (`test/db/engagement.test.ts`).
 
 ### 7.3 Achievements
 - `achievement_claims`, progress view, claim function, `GET /v1/me/achievements`, claim route, badges on `GET /v1/players/{id}`. **Tests:** each tier once and in order, progress per kind.
