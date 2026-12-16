@@ -409,6 +409,15 @@ static func drop_skeleton(list: Container) -> void:
 		sk.queue_free()
 
 
+## One skeleton text line for a single value still loading: a grey rounded bar
+## [param ratio] of the available width and [param height] px tall.
+## The bar keeps its height (centred) when the row is made taller.
+static func bone_line(ratio: float, height: int) -> HBoxContainer:
+	var row := _bone_ratio(ratio, height)
+	(row.get_child(0) as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return row
+
+
 static func _bone(size: Vector2, radius: int) -> Panel:
 	var b := Panel.new()
 	b.custom_minimum_size = size

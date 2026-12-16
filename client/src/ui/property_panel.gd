@@ -86,6 +86,11 @@ var _buy: Button
 var _focus: Button
 var _close: Button
 var _cards: HBoxContainer
+## Skeleton bars shown in place of the server values (price, income, sale line)
+## while the server answer is on its way.
+var _price_bone: Control
+var _income_bone: Control
+var _sale_bone: Control
 var _offer_box: HBoxContainer
 var _offer_edit: LineEdit
 var _offer_send: Button
@@ -152,10 +157,11 @@ func show_info(p: PropertyInfo) -> void:
 	info = p
 	_title.text = p.title()
 	_subtitle.text = p.meta_line()
-	# Waiting for the server: no "Yükleniyor…" chip, the value cards pulse instead.
+	# Waiting for the server: no loading text anywhere; the server values (price,
+	# income, sale line) are pulsing skeleton bars until the answer arrives.
 	var loading: bool = p.server_state == "loading"
-	_set_chip("" if loading else p.status_chip())
-	UiFx.pulse(_cards, loading)
+	_set_chip(p.status_chip())
+	_set_loading(loading)
 	_price.text = p.price_value()
 	_income.text = p.income_value()
 	_tourist.text = p.tourist_value()
@@ -163,7 +169,7 @@ func show_info(p: PropertyInfo) -> void:
 	_cards.visible = p.server_state == "ok" or loading or p.landmark_dist_m >= 0.0
 	# Without a server answer say why nothing can be bought; never invent ownership.
 	var lines: PackedStringArray = []
-	if p.server_state != "ok":
+	if p.server_state != "ok" and not loading:
 		lines.append(p.sale_line())
 		if p.server_state == "none" and not p.ownership_available and not p.landmark:
 			lines.append(OWNERSHIP_TEXT)
@@ -191,6 +197,15 @@ func show_info(p: PropertyInfo) -> void:
 	_place_attribution.call_deferred()
 	if others_building(p) and public_card.is_empty() and social != null:
 		_load_public(p)
+
+
+## Swaps the server values for skeleton bars while [param on] (no "Yükleniyor…").
+func _set_loading(on: bool) -> void:
+	_price.visible = not on
+	_income.visible = not on
+	for bone: Control in [_price_bone, _income_bone, _sale_bone]:
+		bone.visible = on
+		UiFx.pulse(bone, on)
 
 
 ## True when [param p] belongs to another player (Phase 6 actions apply).
@@ -744,14 +759,20 @@ func _build() -> void:
 	col.add_child(_cards)
 	_price = _stat(_cards, "Fiyat")
 	_price.name = "Price"
+	_price_bone = _value_bone(_price, 0.8)
 	_income = _stat(_cards, "Tahmini gelir")
 	_income.name = "Income"
+	_income_bone = _value_bone(_income, 0.65)
 	_tourist = _stat(_cards, "Turistik bölge")
 	_tourist.name = "Tourist"
 
 	_ownership = _label(UiTheme.FONT_CAPTION + 2, GREY)
 	_ownership.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_ownership)
+	_sale_bone = UiKit.bone_line(0.6, 14)
+	_sale_bone.name = "SaleSkeleton"
+	_sale_bone.visible = false
+	col.add_child(_sale_bone)
 	_message = _label(UiTheme.FONT_BODY, UiTheme.WARNING)
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -843,6 +864,17 @@ func _stat(parent: Container, caption: String) -> Label:
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(value)
 	return value
+
+
+## Skeleton bar next to a card's [param value] label, as tall as its text line.
+func _value_bone(value: Label, ratio: float) -> HBoxContainer:
+	var bone: HBoxContainer = UiKit.bone_line(ratio, UiTheme.FONT_CALLOUT - 6)
+	bone.name = value.name + "Skeleton"
+	bone.custom_minimum_size.y = maxf(value.get_combined_minimum_size().y, UiTheme.FONT_CALLOUT)
+	bone.alignment = BoxContainer.ALIGNMENT_CENTER
+	bone.visible = false
+	value.get_parent().add_child(bone)
+	return bone
 
 
 func _label(px: int, color: Color, bold: bool = false) -> Label:
