@@ -1188,12 +1188,13 @@ numbers can be tuned before players arrive. XP from rewards is added in the clai
 - Other players see a badge count and the three best badges on the player card (§18.9).
 
 ### 20.5 Notifications
-**In-game inbox ("Bildirimler").** `game.notifications` rows are written inside the functions that
-already make the event, in the same transaction:
+**In-game inbox ("Bildirimler").** `game.notifications` rows are written by triggers on the tables
+the Phase 6 functions change (`offers`, `listings`, `likes`), in the same transaction, so no money
+function changed (step 7.4):
 
 | Kind | Written by | Opens |
 |---|---|---|
-| `offer_received` | make offer | Teklifler |
+| `offer_received` | make offer (to the seller) | Teklifler |
 | `offer_accepted` / `offer_rejected` / `offer_expired` / `offer_superseded` | accept / reject / expiry / another sale | Teklifler or the building |
 | `listing_sold` | market buy | the building |
 | `likes` | like (one row per building per day, count updated) | the building |
@@ -1250,7 +1251,7 @@ POST /v1/me/daily/tasks/{slot}/claim
 POST /v1/me/daily/bonus
 GET  /v1/me/achievements                       → [{id, tier_claimed, progress, next_target, claimable}]
 POST /v1/me/achievements/{id}/{tier}/claim     (tier 1 = bronze; keyed ach:<id>:<tier> on the server)
-GET  /v1/me/notifications                      ?before
+GET  /v1/me/notifications                      ?before=<id>  → 30 newest {id, kind, property_id, amount, count, from, from_name, created_at, read}, unread
 POST /v1/me/notifications/read                 {up_to}
 GET  /v1/me                                    + unread, claimable
 GET  /v1/players/{user_id}                     + badges{count, top[3]}

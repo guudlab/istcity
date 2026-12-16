@@ -160,6 +160,35 @@ test("achievements: progress, tiers once and in order, badges (§20.4)", { skip 
   assert.deepEqual([after.claimed, after.next_target, after.claimable], [1, 5, false]);
 });
 
+test("notifications: likes per building and day, offers, read marks, trimming, dots (§20.5)", { skip }, async () => {
+  await calm();
+  const likes = await sql`select kind, payload from game.notifications where user_id = ${U2} and kind = 'likes' order by id`;
+  assert.equal(likes.length, 3, "one row per liked building");
+  await sql`update game.players set linked = true where user_id in (${U1}, ${U2})`;
+  await call("set_profile", U2, "Ayşe");
+  const o = await call("make_offer", U1, P(3), 20_000, key());
+  assert.equal(o.ok, true, JSON.stringify(o));
+  const [rec] = await sql`select payload from game.notifications where user_id = ${U2} and kind = 'offer_received'`;
+  assert.deepEqual([rec.payload.amount, rec.payload.from], [20_000, U1]);
+  assert.equal((await call("close_offer_by", U2, o.offer_id, "reject")).ok, true);
+  const [rej] = await sql`select payload from game.notifications where user_id = ${U1} and kind = 'offer_rejected'`;
+  assert.equal(rej.payload.offer_id, o.offer_id);
+  const o2 = await call("make_offer", U1, P(3), 20_000, key());
+  assert.equal((await call("close_offer_by", U1, o2.offer_id, "withdraw")).ok, true);
+  assert.equal((await sql`select count(*)::int as n from game.notifications where user_id = ${U1} and kind like 'offer_%'`)[0].n, 1, "own withdrawal makes no row");
+
+  const dots = await call("me_counts", U2);
+  assert.equal(dots.unread, 5, "3 likes rows + 2 offers received");
+  const top = Number((await sql`select max(id) as m from game.notifications where user_id = ${U2}`)[0].m);
+  assert.equal(await call("mark_notifications_read", U2, top) as unknown, 5);
+  assert.equal((await call("me_counts", U2)).unread, 0);
+
+  for (let i = 0; i < 105; i++) await sql`select game.notify(${U3}, 'offer_received', '{}'::jsonb)`;
+  assert.equal((await sql`select count(*)::int as n from game.notifications where user_id = ${U3}`)[0].n, eng.notifications.keep);
+  const d3 = await call("me_counts", U3);
+  assert.equal(d3.claimable, 1, "streak claimed today, no tasks; the loyal bronze (longest 9) waits");
+});
+
 test("rewards are booked against system:rewards; XP added; ledger healthy", { skip }, async () => {
   const r = await ledgerCheck(sql, 20);
   assert.ok(healthy(r), JSON.stringify(r));
@@ -197,4 +226,16 @@ test("API: GET /v1/me/daily picks tasks once; claim routes", { skip }, async () 
   assert.equal((await post("/v1/me/achievements/owner/9/claim")).status, 404);
   const card = await (await get(`/v1/players/${U2}`)).json() as R;
   assert.equal(card.badges.count, 2);
+  const me = await (await get("/v1/me")).json() as R;
+  assert.equal(typeof me.unread, "number");
+  assert.equal(typeof me.claimable, "number");
+  const inbox = await (await get("/v1/me/notifications")).json() as R;
+  assert.ok(inbox.notifications.length >= 4);
+  const offer = inbox.notifications.find((n: R) => n.kind === "offer_received");
+  assert.deepEqual([offer.from, offer.from_name, offer.amount], [U1, "Kaan", 20_000]);
+  assert.equal((await get("/v1/me/notifications?before=x")).status, 400);
+  const older = await (await get(`/v1/me/notifications?before=${inbox.notifications[0].id}`)).json() as R;
+  assert.equal(older.notifications.length, inbox.notifications.length - 1);
+  const m = await app(new Request("http://x/api/v1/me/notifications/read", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ up_to: inbox.notifications[0].id }) }));
+  assert.equal(((await m.json()) as R).unread, 0);
 });

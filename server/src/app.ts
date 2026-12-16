@@ -125,8 +125,13 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const p = await requirePlayer(req, deps);
       // Also the client's heartbeat (once a minute): answers with how many players were seen recently,
       // and makes sure the player has a wallet with the starting grant (Phase 4).
-      const [me, online] = await withDb(deps, async (db) => [await eco.ensurePlayer(db, p.userId), await q.onlineCount(db, ONLINE_WINDOW_S)] as const);
-      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S, wallet: { balance: me.balance } });
+      // Phase 7 (§20.5): also the dots for the bell (unread) and the daily icon (claimable).
+      const [me, online, dots] = await withDb(deps, async (db) => {
+        const m = await eco.ensurePlayer(db, p.userId);
+        return [m, await q.onlineCount(db, ONLINE_WINDOW_S), await eng.counts(db, p.userId)] as const;
+      });
+      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S,
+        wallet: { balance: me.balance }, unread: dots.unread, claimable: dots.claimable });
     })
     .on("GET", "/v1/me/wallet", async (req) => {
       const p = await requirePlayer(req, deps);
@@ -347,6 +352,19 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       if (!/^[a-z][a-z_]{1,23}$/.test(params.id) || !/^[1-5]$/.test(params.tier)) throw new HttpError("not_found", "no such achievement");
       const r = await withDb(deps, (db) => eng.claimAchievement(db, p, params.id, Number(params.tier)));
       return json({ ...r, wallet: { balance: r.balance } });
+    })
+    // Phase 7 (§20.5): the in-game inbox.
+    .on("GET", "/v1/me/notifications", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const b = new URL(req.url).searchParams.get("before");
+      const before = b === null ? null : Number.parseInt(b, 10);
+      if (before !== null && (!Number.isSafeInteger(before) || before <= 0)) throw new HttpError("bad_request", "before must be a positive integer");
+      return json(await withDb(deps, (db) => eng.notifications(db, p, before)));
+    })
+    .on("POST", "/v1/me/notifications/read", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const body = await readBody(req);
+      return json(await withDb(deps, (db) => eng.markRead(db, p, positiveInt(body, "up_to"))));
     });
   return (req: Request) => router.handle(req);
 }

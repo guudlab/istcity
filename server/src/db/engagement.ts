@@ -8,7 +8,7 @@ import { asApi, type Sql, type Tx } from "./client.ts";
 import { HttpError } from "../http/responses.ts";
 import { istanbulDay, pickTasks, validateEngagement, type EngagementConfig, type TaskFacts } from "../economy/engagement.ts";
 import { unwrap } from "./economy.ts";
-import { ensureSocialPlayer } from "./social.ts";
+import { ensureSocialPlayer, nameOf } from "./social.ts";
 import type { Player } from "../app.ts";
 
 type Row = Record<string, unknown>;
@@ -94,4 +94,56 @@ export async function claimAchievement(sql: Sql, p: Player, id: string, tier: nu
 export async function badges(sql: Sql, userId: string): Promise<{ count: number; top: { id: string; tier: number }[] }> {
   const r = await fn(sql, (tx) => tx`select game.badges(${userId}) as r`);
   return { count: Number(r.count), top: (r.top as Row[]).map((b) => ({ id: String(b.id), tier: Number(b.tier) })) };
+}
+
+// ---- Notifications (§20.5, step 7.4) ----
+
+/** One inbox row as the client sees it; `from_name` is the other player's public name. */
+export interface Notification {
+  id: number; kind: string; property_id: string | null; amount: number | null; count: number | null;
+  from: string | null; from_name: string | null; created_at: string; read: boolean;
+}
+
+/** The newest 30 notifications, older than `before` when given (GET /v1/me/notifications). */
+export async function notifications(sql: Sql, p: Player, before: number | null): Promise<{ notifications: Notification[]; unread: number }> {
+  await ensureSocialPlayer(sql, p);
+  const rows = await asApi(sql, (tx) => tx`
+    select n.id, n.kind, n.payload, n.created_at, n.read_at, pl.display_name as from_display
+      from game.notifications n
+      left join game.players pl on pl.user_id = (case when n.payload ->> 'from' ~ '^[0-9a-f-]{36}$' then (n.payload ->> 'from')::uuid end)
+     where n.user_id = ${p.userId} and (${before}::bigint is null or n.id < ${before}::bigint)
+     order by n.id desc limit 30`);
+  const [u] = await asApi(sql, (tx) => tx`select count(*)::int as n from game.notifications where user_id = ${p.userId} and read_at is null`);
+  return {
+    unread: Number(u.n),
+    notifications: rows.map((r) => {
+      const pl = r.payload as Row;
+      const from = typeof pl.from === "string" ? pl.from : null;
+      return {
+        id: Number(r.id), kind: String(r.kind), property_id: typeof pl.property_id === "string" ? pl.property_id : null,
+        amount: pl.amount === undefined ? null : Number(pl.amount), count: pl.count === undefined ? null : Number(pl.count),
+        from, from_name: from === null ? null : nameOf(from, (r.from_display as string | null) ?? null),
+        created_at: new Date(r.created_at as string).toISOString(), read: r.read_at !== null,
+      };
+    }),
+  };
+}
+
+/** Marks notifications up to `upTo` read; returns the remaining unread count. */
+export async function markRead(sql: Sql, p: Player, upTo: number): Promise<{ marked: number; unread: number }> {
+  await ensureSocialPlayer(sql, p);
+  const [m] = await asApi(sql, (tx) => tx`select game.mark_notifications_read(${p.userId}, ${upTo}) as n`);
+  const [u] = await asApi(sql, (tx) => tx`select count(*)::int as n from game.notifications where user_id = ${p.userId} and read_at is null`);
+  return { marked: Number(m.n), unread: Number(u.n) };
+}
+
+/** Heartbeat dots: unread notifications and claimable rewards; zeros on a database without Phase 7. */
+export async function counts(sql: Sql, userId: string): Promise<{ unread: number; claimable: number }> {
+  try {
+    const r = await fn(sql, (tx) => tx`select game.me_counts(${userId}) as r`);
+    return { unread: Number(r.unread), claimable: Number(r.claimable) };
+  } catch (e) {
+    console.error("me_counts failed", e);
+    return { unread: 0, claimable: 0 };
+  }
 }

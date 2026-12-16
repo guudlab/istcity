@@ -501,6 +501,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 7.4 In-game notifications
 - `game.notifications` written by offer, market and like functions; trimming; `GET /v1/me/notifications`, read route; `unread` and `claimable` in `GET /v1/me`. **Tests:** rows per action, trimming, counts.
+- **As built:** migration `20261216140000_phase7_notifications.sql`: `game.notifications`, `game.notify` (trims to 100 and 30 days), triggers on `offers` (received to the seller; accepted/rejected/expired/superseded to the buyer; own withdrawals make no row), `listings` (sold, with the buyer) and `likes` (one row per building and day with the count), `mark_notifications_read`, `me_counts`. `GET /v1/me` adds `unread` and `claimable` (streak, finished tasks, bonus, achievement tiers). Server suite 157/157 with PostGIS.
 
 ### 7.5 Client screens
 - `EngagementService`, `EngagementView`; Günlük sheet (daily auto-open, calendar icon with dot), Profil → Başarımlar, Bildirimler page with the bell and unread count. **Tests:** GUT per service and page state. **Checkpoint:** screenshots to Kaan.
