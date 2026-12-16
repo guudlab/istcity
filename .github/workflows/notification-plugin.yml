@@ -1,0 +1,72 @@
+name: Notification plugin (iOS, Godot 4.8)
+
+# Rebuilds the Notification Scheduler plugin (architecture §20.5) from its MIT source against the
+# Godot 4.8 headers. The upstream v6.0 binary was built for Godot 4.7 and crashes at launch on 4.8
+# (ABI mismatch in ClassDB::bind_method). The result is committed to client/ios/plugins on the
+# branch that ran this workflow. Run by hand, or by a push that changes this file.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/notification-plugin.yml"]
+
+permissions:
+  contents: write
+
+env:
+  PLUGIN_REPO: https://github.com/godot-mobile-plugins/godot-notification-scheduler.git
+  PLUGIN_TAG: v6.0
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: stable
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Get the plugin source
+        run: |
+          git clone --depth 1 --branch "$PLUGIN_TAG" "$PLUGIN_REPO" /tmp/plugin
+          cd /tmp/plugin
+          sed -i '' "s/^godotVersion=.*/godotVersion=$GODOT_VERSION/; s/^godotReleaseType=.*/godotReleaseType=$GODOT_RELEASE/" common/config/godot.properties
+          cat common/config/godot.properties | grep -v '^#'
+          # Godot 4.8 renamed the app delegate class (same +addService:).
+          grep -rl GDTApplicationDelegate ios/src | xargs sed -i '' 's/GDTApplicationDelegate/GDTAppDelegate/g'
+          grep -rn "GDTAppDelegate" ios/src
+
+      - name: Build the iOS plugin
+        run: |
+          cd /tmp/plugin
+          ./script/build_ios.sh -G
+          ./script/build_ios.sh -bBR
+          find . -name "*-iOS-v*.zip" -not -path "*/godot/*"
+
+      - name: Commit the 4.8 build
+        run: |
+          zip=$(find /tmp/plugin -name "*-iOS-v*.zip" -not -path "*/godot/*" | head -n1)
+          test -n "$zip"
+          rm -rf /tmp/out && mkdir /tmp/out && unzip -q "$zip" -d /tmp/out
+          ls -R /tmp/out/res/ios | head -n 30
+          rm -rf client/ios/plugins/NotificationSchedulerPlugin.*.xcframework
+          cp -R /tmp/out/res/ios/plugins/NotificationSchedulerPlugin.*.xcframework client/ios/plugins/
+          cp /tmp/out/res/ios/plugins/NotificationSchedulerPlugin.gdip client/ios/plugins/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/ios/plugins
+          git diff --cached --stat
+          git commit -m "Notification plugin rebuilt for Godot $GODOT_VERSION-$GODOT_RELEASE ($PLUGIN_TAG)" || echo "nothing to commit"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
