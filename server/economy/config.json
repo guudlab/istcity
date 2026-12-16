@@ -1,6 +1,6 @@
 {
-  "_comment": "Economy numbers (architecture §15, approved by Kaan 14 Dec 2026, PR 46; version 2 adds the business catalog of economy/businesses.json, same numbers; version 3 adds `social`, §18). Bump economy_version on every change; it is stored on prices and ledger rows. Prices change on the next curation run (Backend import); owned buildings keep price_paid and income_per_hour.",
-  "economy_version": 3,
+  "_comment": "Economy numbers (architecture §15, approved by Kaan 14 Dec 2026, PR 46; version 2 adds the business catalog of economy/businesses.json, same numbers; version 3 adds `social`, §18; version 4 adds economy/engagement.json, §20, same numbers here). Bump economy_version on every change; it is stored on prices and ledger rows. Prices change on the next curation run (Backend import); owned buildings keep price_paid and income_per_hour.",
+  "economy_version": 4,
   "currency": "AKC",
   "starting_grant": 50000,
   "max_properties_per_player": 20,

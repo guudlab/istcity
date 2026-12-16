@@ -5,7 +5,7 @@
  * The `Backend import` workflow (step 3.7) runs this with the SUPABASE_DB_URL secret.
  * After the load, in the same transaction: property identity (§14.5). Then curation
  * (§14.6) from curation/zones.json and curation/overrides.csv, with list prices from
- * economy/config.json + businesses.json (§15.2, §17.1); it re-runs when those files changed even if the snapshot did not.
+ * economy/config.json + businesses.json + engagement.json (§15.2, §17.1, §20); it re-runs when those files changed even if the snapshot did not.
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -37,7 +37,7 @@ try {
   const here = import.meta.dirname;
   const zones = (JSON.parse(readFileSync(`${here}/curation/zones.json`, "utf8")) as { zones: Zone[] }).zones;
   const overrides = parseOverrides(readFileSync(`${here}/curation/overrides.csv`, "utf8"));
-  const economy = mergeEconomy(JSON.parse(readFileSync(`${here}/economy/config.json`, "utf8")), JSON.parse(readFileSync(`${here}/economy/businesses.json`, "utf8")));
+  const economy = mergeEconomy(JSON.parse(readFileSync(`${here}/economy/config.json`, "utf8")), JSON.parse(readFileSync(`${here}/economy/businesses.json`, "utf8")), JSON.parse(readFileSync(`${here}/economy/engagement.json`, "utf8")));
   const c = await curateRegion(sql, parsed.header.region, zones, overrides, economy);
   console.log(`  curation ${c.skipped ? "unchanged" : `run ${c.run_id}`}: ${JSON.stringify(c.listings)}` +
     (c.skipped ? "" : `; ${c.priced} prices (economy v${economy.economy_version})`));

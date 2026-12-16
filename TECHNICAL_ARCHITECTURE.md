@@ -1147,6 +1147,9 @@ numbers can be tuned before players arrive. XP from rewards is added in the clai
   all day. Picking is deterministic from hash(user_id, day) over the kinds the player can do at
   that moment (no business tasks without a business, no social tasks without a name or a linked
   account, no "buy" at 20 buildings), three different kinds.
+  The API picks them (`pickTasks`: kinds ordered by FNV-1a of `user|day|kind`, a pure function
+  in `src/economy/engagement.ts`) and stores them with an insert that keeps the first pick, so two
+  parallel first reads still agree.
 - Progress is **counted on the server** from rows made since the day started; nothing new is
   tracked:
 

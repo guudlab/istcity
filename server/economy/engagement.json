@@ -1,0 +1,53 @@
+{
+  "_comment": "Phase 7 daily engagement (architecture §20, approved by Kaan 16 Dec 2026, PR 69). Same economy_version as config.json and businesses.json. Rewards in hours are hours of the player's own income (Σ ownership.income_per_hour) with a floor.",
+  "economy_version": 4,
+  "streak": {
+    "rewards": [500, 750, 1000, 1500, 2000, 2500, 5000],
+    "xp": 10
+  },
+  "tasks": {
+    "per_day": 3,
+    "reward_hours": 1,
+    "reward_min": 300,
+    "xp": 15,
+    "bonus_hours": 2,
+    "bonus_min": 1000,
+    "bonus_xp": 40,
+    "kinds": [
+      { "id": "collect", "target": 3, "needs": "building" },
+      { "id": "event", "target": 2, "needs": "business" },
+      { "id": "upgrade", "target": 1, "needs": "business" },
+      { "id": "open", "target": 1, "needs": "empty_building" },
+      { "id": "buy", "target": 1, "needs": "room" },
+      { "id": "like", "target": 3, "needs": "name" },
+      { "id": "chat", "target": 1, "needs": "name" },
+      { "id": "offer", "target": 1, "needs": "linked" }
+    ]
+  },
+  "achievements": {
+    "tiers": [
+      { "id": "bronze", "akce": 1000, "xp": 25 },
+      { "id": "silver", "akce": 5000, "xp": 100 },
+      { "id": "gold", "akce": 20000, "xp": 400 }
+    ],
+    "list": [
+      { "id": "owner", "name": "Emlakçı", "targets": [1, 5, 20] },
+      { "id": "merchant", "name": "Esnaf", "targets": [1, 5, 15] },
+      { "id": "master", "name": "Usta", "targets": [3, 4, 5] },
+      { "id": "events", "name": "Etkinlik ustası", "targets": [10, 50, 200] },
+      { "id": "loved", "name": "Sevilen", "targets": [10, 100, 1000] },
+      { "id": "explorer", "name": "Gezgin", "targets": [10, 100, 500] },
+      { "id": "trader", "name": "Tüccar", "targets": [1, 10, 50] },
+      { "id": "loyal", "name": "Sadık", "targets": [7, 30, 100] },
+      { "id": "rich", "name": "Zengin", "targets": [100000, 1000000, 10000000] }
+    ]
+  },
+  "notifications": {
+    "keep": 100,
+    "keep_days": 30,
+    "max_scheduled": 3,
+    "quiet_start_hour": 23,
+    "quiet_end_hour": 9,
+    "streak_reminder_hour": 20
+  }
+}
