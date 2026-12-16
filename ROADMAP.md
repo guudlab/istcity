@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan approved 14 Dec 2026 (PR 56); Phase 7 plan proposed 16 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan approved 14 Dec 2026 (PR 56); Phase 7 plan approved 16 Dec 2026 (PR 69); Phase 8 plan proposed 16 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -13,7 +13,8 @@ Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4
 | 5. Businesses & upgrades | Business types, active income loop, upgrades | Playable core loop end to end |
 | 6. Social multiplayer | Names and levels, visits, chat, offers and market (partnerships → Phase 8) | Two players can visit and trade safely |
 | 7. Daily engagement | Login streak, daily tasks, achievements and badges, in-game inbox, phone reminders (Kaan's choice, 16 Dec 2026) | A daily player has something to claim every day; every reward is server-booked |
-| 8. Production & live ops | Partnerships, analytics, moderation tools, remote push, store builds (Android + iOS), more districts | Store-ready build |
+| 8. Partnerships | Shares of a building (10 × 10 %), manager + up to 4 partners, split passive income, share listings and invitations, buyout (Kaan's choice, 16 Dec 2026) | Two players co-own a building, both get their share of every collect, and every share trade is atomic and audited |
+| 9. Production & live ops | Analytics, moderation tools, remote push, store builds (Android + iOS), more districts | Store-ready build |
 
 ---
 
@@ -529,3 +530,45 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 ### What Kaan needs to provide for Phase 7
 - Approval of this plan, the numbers in architecture §20.1 and the notification plugin (merge = approval), or the changes you want.
 - Screenshot feedback at 7.5 and an iPhone test at 7.6 and 7.7. Nothing paid is needed.
+
+## Phase 8 — Detailed implementation plan (proposed 16 Dec 2026)
+
+**Goal:** players can co-own a building and share its income safely (architecture §21). Kaan chose partnerships on 16 Dec 2026. The old Phase 8 (production and live ops) becomes Phase 9. Merging this plan approves the model and the numbers in §21.1 (10 shares, manager keeps ≥ 5, up to 4 partners, 10 % manager cut, prices 0.5–3× book value, 5 % fee). No new dependency.
+
+### 8.0 Phase 8 plan
+- This section and architecture §21.
+
+### 8.1 Config and pure formulas
+- `partnership` block in `server/economy/config.json` (economy_version 5, other files bumped with no number changes), `src/economy/partnership.ts`: validation, `unitValue`, `splitIncome(earned, partners, cut)`, `unitPriceBounds`, `shareIncomePerHour`, `netWorthShare`. `economy_report.ts` prints share payback vs. owning per business type. **Tests:** split rounding and remainder, zero partners = old payout, bounds. **Checkpoint:** report the payback numbers to Kaan before any SQL.
+
+### 8.2 Shares and the split payout
+- Migration `phase8_partnerships` part 1: `game.shares`, `game.share_events`, the cap-table constraint trigger, ordered multi-wallet locking helper, `game.collect` and the settle path paying the split (§21.4), `game.net_worth` with book value × units, wallet pending/income as the player's share. **Tests (PostGIS):** the existing economy and business DB suites pass unchanged first (zero partners); then split collect by manager and by partner, settle on upgrade, parallel collects without deadlock, ledger zero-sum.
+
+### 8.3 Share listings, invitations and buyout
+- Part 2: `game.share_listings`, `create_share_listing`, `cancel_share_listing`, `decline_share_invite`, `buy_share_listing`, `buyout_partner`, lazy expiry, first partner supersedes whole-building offers and listing, `has_partners` on offers/listing/accept, ledger kinds `share_trade` and `buyout`, retired-property review lists partners. **Tests:** every path and limit of §21.3/§21.5, races (buy vs. buy, buy vs. collect, buyout vs. resale), same key twice.
+
+### 8.4 Inbox, achievement and ledger check
+- Notification triggers (`share_invite`, `share_sold`, `share_bought_back`, `share_invite_declined`), achievement `partner` in `engagement.json`, `ledger_check.ts` partnership checks (§21.7). **Tests:** rows per action, achievement tiers count both sides, ledger check on a seeded partnership.
+
+### 8.5 Partnership API
+- Routes of §21.8, `src/db/partnership.ts`, market `?kind=shares`, partners on `GET /v1/me/properties/{id}` and the public building card, deadlock retry once. **Tests:** API against PostGIS for each route and error.
+
+### 8.6 Client
+- `PartnershipService`, pure `PartnershipView`, `ShareBar`; Ortaklar card on the business screen (manager and partner views), "Hisse sat" and invitation sheets, "Geri al", Ortaklıklarım in Mülklerim, Pazar "Ortaklık" chip, invitation sheet from Bildirimler, partners line on the building sheet, teal outline and own-share bubbles. **Tests:** GUT per service, view and screen state. **Checkpoint:** screenshots to Kaan.
+
+### 8.7 Wrap-up
+- Docs as built, KNOWN_ISSUES Phase 8, Backend import for economy_version 5, live check with two test accounts (sell 2 shares, collect from both sides, buy out), iPhone pass.
+
+### Phase 8 Definition of Done
+| # | Item |
+|---|---|
+| 1 | A manager can sell shares publicly or by invitation; a linked player buys them; limits and price bounds hold |
+| 2 | Every collect of a shared building, by the manager or a partner, pays each holder their split exactly once |
+| 3 | The manager can buy a partner out at book value; a partner can resell their shares |
+| 4 | A building with partners cannot be sold whole; whole-building offers are refunded when the first partner joins |
+| 5 | Invitations, sales and buyouts create inbox rows; the business screen, Mülklerim and Pazar show partnerships |
+| 6 | Ledger zero-sum, wallet = postings, no deadlock in the parallel tests; all tests green in CI |
+
+### What Kaan needs to provide for Phase 8
+- Approval of this plan and the numbers in architecture §21.1 (merge = approval), or the changes you want.
+- Feedback on the payback report at 8.1 and the screenshots at 8.6; an iPhone pass at 8.7. Nothing paid is needed.

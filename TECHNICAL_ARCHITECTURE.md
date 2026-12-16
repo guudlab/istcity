@@ -1,6 +1,6 @@
 # iCityLive — Technical Architecture
 
-Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026; §15 Phase 4 approved 14 Dec 2026 (PR 46)** · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
+Status: **v1.0, approved 14 Dec 2026, updated to as-built at the end of Phase 1; §13 Phase 2 approved 14 Dec 2026; §15 Phase 4 approved 14 Dec 2026 (PR 46)**; §21 Phase 8 proposed 16 Dec 2026 · Scope: Phase 1 proof of concept (PoC), with the long-term shape it must not block.
 
 ---
 
@@ -906,7 +906,7 @@ security-definer functions, idempotency keys, numbers in `server/economy/config.
 **Out of scope for Phase 6:** partnerships (shared ownership of a building; needs a split-income
 model and its own UI, proposed for Phase 8), private messages, push notifications, Supabase
 Realtime (chat polls), real money, dynamic prices beyond player listings, moderation tools for
-staff (Phase 8 live ops; Phase 6 stores reports only).
+staff (Phase 9 live ops; Phase 6 stores reports only).
 
 ### 18.1 Identity: display names and linked accounts
 - `game.players.display_name` becomes the public name: 3–20 characters, letters, digits, space,
@@ -972,7 +972,7 @@ staff (Phase 8 live ops; Phase 6 stores reports only).
   page is open (no Realtime dependency). Last 200 messages kept per channel (older ones deleted by
   the insert function).
 - **Report:** `POST /v1/reports {kind: chat|name|business, target}` stores a report; 3 distinct
-  reporters hide a chat message automatically. Staff review is Phase 8.
+  reporters hide a chat message automatically. Staff review is Phase 9.
 
 ### 18.7 Leaderboard ("Sıralama")
 - `GET /v1/leaderboard?kind=worth|level` → top 50 by net worth or XP, plus the caller's own rank.
@@ -1033,7 +1033,7 @@ New errors: 403 `needs_name`, `needs_link`; 409 `own_building`, `offer_exists`, 
 
 ### 18.12 Risks
 - **Alt-account transfers** (selling a building cheaply to oneself): bounded by the 50 % minimum,
-  the 5 % fee and linked accounts; a real fix needs device/phone checks (Phase 8).
+  the 5 % fee and linked accounts; a real fix needs device/phone checks (Phase 9).
 - **Chat abuse:** word filter + reports + auto-hide only; needs staff tools before a public launch.
 - **Polling cost:** 5 s polls × players online; fine for a test group on the free plan, move to
   Supabase Realtime when the user count grows.
@@ -1115,7 +1115,7 @@ likes, offers). The client only shows progress and asks to claim; it never repor
 
 **Out of scope for Phase 7:** remote push from the server (needs the paid Apple Developer
 Program, an APNs key and signed builds; today's builds are unsigned and sideloaded), partnerships,
-staff moderation tools, store builds and new districts (all Phase 8), premium currency, seasonal
+staff moderation tools, store builds and new districts (partnerships Phase 8, the rest Phase 9; §21), premium currency, seasonal
 events (the task catalog can carry them later), streak protection items.
 
 ### 20.1 Numbers (`server/economy/engagement.json`, economy_version 4, proposal)
@@ -1305,3 +1305,205 @@ repeated claim answers the first result with `replayed: true` (step 7.2).
 - **Plugin risk:** the notification plugin is built for Godot 4.6; 7.6 checks it on 4.8 first and
   falls back to the inbox only.
 - **Notification fatigue:** at most three, quiet hours, a switch per kind, permission asked late.
+
+## 21. Phase 8 architecture: partnerships (proposed 16 Dec 2026, Kaan chose "Ortaklıklar")
+
+Goal (ROADMAP Phase 8): **players can co-own a building and share its income safely.** Deferred
+from Phase 6 (§18) and Phase 7 (§20); Kaan picked it as the next work on 16 Dec 2026. Builds on
+§15, §17 and §18: same ledger, writes only through security-definer functions, idempotency keys,
+numbers in config. Merging the plan approves the model and the numbers in §21.1.
+
+**The model in one paragraph.** Every owned building is split into **10 shares** ("hisse",
+10 % each). The owner is the **manager** ("yönetici ortak"): they keep at least 5 shares and make
+every decision (business, levels, upgrades, events, listing). The manager can sell up to 5 shares
+to at most 4 partners, publicly in Pazar or by inviting a named player. Partners take no decisions
+and do no work; they receive their share of the building's **passive income** every time anyone
+collects it. The manager can buy a partner out at the shares' book value; a partner leaves by
+selling their shares to another player (or to the manager) in Pazar. A building with partners
+cannot be sold as a whole.
+
+Why players want it: the manager raises Akçe without giving up the building (and, for a new
+player, the money for the next purchase); a player at the 20-building limit gets a new thing to
+invest in (the "nothing left to spend on" problem in KNOWN_ISSUES, Phase 5 inflation); and two
+friends get a reason to play together. Every share trade pays the 5 % fee into `system:fees`,
+so partnerships are also a new Akçe sink.
+
+**Out of scope for Phase 8:** voting or shared decisions, partners paying for upgrades, handing
+the manager role to someone else, selling a whole building that has partners, shares of
+buildings without an owner (from the city), partner chat, everything of the old Phase 8
+(analytics, staff moderation, remote push, store builds, new districts), which moves to Phase 9.
+
+### 21.1 Numbers (`server/economy/config.json` → `partnership`, economy_version 5, proposal)
+| Setting | Value | Meaning |
+|---|---|---|
+| `units` | 10 | shares per building (one share = 10 %) |
+| `max_sold_units` | 5 | the manager always keeps at least 5 shares (≥ 50 %) |
+| `max_partners` | 4 | partners per building |
+| `max_partnerships` | 10 | buildings a player can hold shares in (not counted in the 20-building limit) |
+| `manager_cut` | 0.10 | the manager takes 10 % of the income first, for running the business |
+| `min_unit_price` / `max_unit_price` | 0.5 / 3 | bounds of a share's price, × its book value |
+| `trade_fee` | 0.05 | from the seller, to `system:fees` (same as §18.4) |
+| `invite_hours` / `listing_days` | 48 / 7 | an invitation / a public share listing expires |
+
+- **Book value of a building** = `price_paid` + Akçe spent on its business (open, levels,
+  upgrades), the same sum `game.net_worth` already uses (§18.2). **Unit value** = book value / 10,
+  rounded down.
+- **Income split.** For an amount `E` collected from a building:
+  `pool = E − floor(E × manager_cut)`, each partner gets `floor(pool × units / 10)`, the manager
+  gets everything left (their own units, the cut and the rounding remainder). Events (§17.3) are
+  active play by the manager and pay the manager only.
+- **Example** (5.1 numbers): a 20 000 Akçe building with a Kafe (open cost 2 000) earns 130/h;
+  book value 22 000, unit value 2 200. A partner buys 2 units for 4 400; their income is
+  130 × 0.9 × 0.2 = 23.4/h, so the shares pay back in ~188 h of accrual against ~169 h for the
+  manager's own money. Shares pay a little less than owning, because the partner does nothing.
+  The manager gets 4 400 − 220 fee = 4 180 Akçe at once and keeps 82 % of the income.
+- `economy_report.ts` adds a partnership line: payback of a share vs. owning, per business type.
+
+### 21.2 Who can do what
+| Action | Manager | Partner | Anyone else (linked, named) |
+|---|---|---|---|
+| Collect the building (split to everyone) | ✓ | ✓ | |
+| Open business, level, upgrades, events | ✓ | | |
+| Sell shares (public listing or invitation) | own units above 5 | own units | |
+| Buy a share listing / accept an invitation | own listing: no | ✓ (adds units) | ✓ |
+| Buy a partner out at book value | ✓ | | |
+| List the whole building, receive or accept offers | only with no partners | | |
+
+- Only linked accounts with a display name trade shares (§18.1), the same rule as offers.
+- A partner's collect ("Topla" on the building, or the top bar's collect-all, which now includes
+  buildings the player has shares in) collects the **whole building** and pays everyone their
+  part, so no partner depends on the manager opening the game.
+
+### 21.3 Selling shares: listings and invitations
+- One table for both: a **share listing** = `units` at `unit_price` from a `seller` (manager or
+  partner), with an optional `invitee`. With an invitee it is a private invitation (only that
+  player sees and can accept it; inbox row `share_invite`); without one it shows in Pazar under a
+  new **"Ortaklık"** chip. A listing is bought whole (no partial buys).
+- Creating a listing checks: the seller has the units (and the manager keeps ≥ 5 after all their
+  active listings), the price is inside the bounds of §21.1 at that moment, the building would not
+  exceed 4 partners, and at most 3 active share listings per building. Units in an active listing
+  stay with the seller (and keep earning) until it is bought.
+- **Buying** (`game.buy_share_listing`) in one transaction: lock the building's ownership row,
+  then every wallet involved in `user_id` order (§21.6); check the listing is active, not expired,
+  the buyer is not the manager (no buying back your own listing; use buyout), the buyer's
+  `max_partnerships` and the building's `max_partners`; **settle the building first** (pending
+  income paid out with the old split, §21.4), then move the units, pay the seller `price − fee`,
+  the fee to `system:fees`. `expected_price` works as everywhere (`409 price_changed`).
+- When a building gets its first partner, open whole-building offers on it are refunded
+  (`superseded`) and its whole-building listing is cancelled, in the same transaction.
+
+### 21.4 Paying income out (collect and settle)
+- `game.collect` and the settle-on-change of §17.2 keep computing `earned` per building exactly
+  as now; only the payout changes: instead of one `player:<owner> +earned` posting, the
+  transaction has one posting per holder (`player:<manager>`, `player:<partner>`…) from the split
+  of §21.1, all from `system:income`. The ledger transaction's `user_id` stays the caller (so the
+  Phase 7 "collect" task still counts only the player who tapped).
+- Wallet `pending` and `income_per_hour` (§15.6) become **the player's own share**: own buildings
+  at the manager's share, partnered buildings at the partner's share. The top bar's "Topla"
+  collects both kinds.
+- Any change of the cap table (a sale, a buyout) settles the building first, so a store never
+  mixes two splits (same idea as §17.2 for rates).
+
+### 21.5 Leaving: buyout and resale
+- **Buyout ("Hisseyi geri al"):** the manager pays a partner `units × unit value` (book value
+  today, so the partner never gets less than the building is worth on paper) and takes the units
+  back. Settles first; fee 5 % from the partner (the seller), like every share trade. Inbox row
+  `share_bought_back` to the partner. There is no forced buyout by partners (it would make the
+  manager spend money they may not have).
+- **Resale:** a partner lists their units in Pazar or invites a player (§21.3); the manager may
+  buy such a listing like anyone (that is the friendly way back).
+- **Whole-building sale** needs zero partners: making an offer, listing the building and accepting
+  an offer answer `409 has_partners` while partners exist.
+- **Retired property** (§15.4 review list): the review also lists the partners and their units;
+  the manual fix pays everyone book value.
+- **Net worth** (§18.2) becomes: wallet + Σ (book value × own units / 10) over owned and
+  partnered buildings. Leaderboard and the `rich` achievement use it unchanged.
+
+### 21.6 Locking and safety
+- Income now moves into wallets that are not the caller's, so a write that touches a shared
+  building locks **all wallets involved in one statement ordered by `user_id`**
+  (`select … from game.wallets where user_id = any($1) order by user_id for update`) right after
+  locking the building's ownership row(s) in `property_id` order, then checks the idempotency key.
+  Every function that can touch a shared building (collect, settle in open/upgrade, buy share,
+  buyout, cancel) uses this order, so two partners collecting at once cannot deadlock. The API
+  retries once on a Postgres deadlock error as a second net.
+- A deferred constraint trigger checks, per building, that partner units sum to ≤ 5, every
+  partner has 1–5 units, the manager is not also a partner, and there are ≤ 4 partners.
+- The API role still has no write grants; everything goes through the functions.
+
+### 21.7 Data model (migration `phase8_partnerships`)
+| Table / change | Purpose |
+|---|---|
+| `game.shares` | (`property_id`, `user_id`) PK, `units smallint check 1..5`, `paid bigint`, `acquired_at`; manager's units = 10 − Σ partner units (not stored) |
+| `game.share_listings` | `listing_id`, `property_id`, `seller_id`, `units`, `unit_price`, `invitee_id` null, `status` (active/sold/cancelled/expired/declined/superseded), `created_at`, `expires_at`, `buyer_id`, `sold_tx` |
+| `game.share_events` | append-only audit: `property_id`, `user_id`, `event` (`bought`, `sold`, `bought_back`, `settled_retired`), `units`, `tx_id`, `at` |
+| `game.ledger_tx.kind` | adds `share_trade`, `buyout` |
+| `game.notifications.kind` | adds `share_invite`, `share_sold`, `share_bought_back`, `share_invite_declined` (triggers on `share_listings` and `share_events`, like §20.5) |
+| `game.net_worth` | uses book value × units (§21.5) |
+| `engagement.json` | new achievement `partner` "Ortak": 1 / 5 / 15 share trades, either side (economy_version 5) |
+
+`ledger_check.ts` gains: partner units per building within bounds, every partner holds a share of
+an owned building, and the income postings of each collect sum to `earned` with the manager
+getting at least their units' share.
+
+### 21.8 API additions (`/v1`, bearer token)
+```
+GET  /v1/properties/{id}/partners             → {units: 10, unit_value, manager {user_id, name, level, units},
+                                                 partners[{user_id, name, level, units}], listings[] (public + mine)}
+POST /v1/me/properties/{id}/shares            {units, unit_price, invitee_name?}   → listing (manager or partner)
+POST /v1/share-listings/{id}/cancel           (seller)
+POST /v1/share-listings/{id}/decline          (invitee)
+POST /v1/share-listings/{id}/buy              {expected_price, idempotency_key}
+POST /v1/me/properties/{id}/buyout            {partner_id, expected_price, idempotency_key}
+GET  /v1/me/partnerships                      → [{property_id, building, place, manager_name, units, income_per_hour (mine), pending (mine), full_at}]
+                                                 + invitations[]
+POST /v1/me/properties/{id}/collect           also allowed for partners
+GET  /v1/market                               + ?kind=shares → public share listings
+GET  /v1/me/wallet, /v1/me                    pending / income_per_hour are the player's share (§21.4)
+```
+New errors: 409 `has_partners`, `too_many_partners`, `partnership_limit`, `not_enough_units`,
+`manager_must_keep`, `listing_closed`, `own_listing`, `not_invited`; 403 `not_partner`; 422
+`bad_units`, `bad_amount`.
+
+### 21.9 Client
+- **Business screen, manager** (§17.7): a new **"Ortaklar"** card under the store card: a 10-cell
+  share bar (manager navy, each partner a token colour), rows with name, level and "%20", the
+  manager's buttons "Hisse sat" (sheet: units stepper, price per share with the bounds and the
+  book value shown, "Pazara koy" or "Oyuncuya davet et" with a name field) and per partner
+  "Geri al" (two-tap confirm with the amount).
+- **Business screen, partner:** read-only like a visit (§18.3), plus "Payın %20 · +23/sa", the
+  store bar with the partner's own pending amount and "Topla", and "Hisseni sat".
+- **Mülklerim** tab: a second section "Ortaklıklarım" with the same rows and an "Ortak %20" chip.
+- **Pazar:** an "Ortaklık" chip listing share listings (building, business, units, price, income
+  share per hour, payback in days).
+- **Davetler:** invitations show in Bildirimler (`share_invite` opens the invitation sheet:
+  building, manager, units, price, "Kabul et" / "Reddet").
+- **Building sheet** of a building with partners: "Ortaklar: Ali %20, Ayşe %10".
+- **Map:** buildings the player has shares in get a teal outline (green = mine, slate = others',
+  yellow = for sale, §15.7) and income bubbles with the player's own share.
+- New pieces: `PartnershipService` (HTTP, keys per action), pure `PartnershipView` (split maths
+  for display, Turkish copy, bounds), `ShareBar` control. Icons from Hugeicons; no drawn
+  decorative shapes (§16).
+
+### 21.10 Testing
+- **Pure (node:test):** split (rounding, cut, remainder to the manager, zero partners = old
+  behaviour), unit value, price bounds, config validation, net worth with shares, report line.
+- **PostGIS:** list/invite/buy/cancel/decline/expiry; each limit; first partner supersedes
+  whole-building offers; `has_partners` on offer/listing/accept; collect by a partner pays
+  everyone exactly once; settle on upgrade splits with the old cap table; buyout at book value;
+  **two partners collecting at once and a collect racing a share sale** finish without deadlock
+  and pay once; same key twice → one charge; ledger zero-sum and wallet = postings; API role
+  still cannot write tables.
+- **GUT:** service, `PartnershipView`, business screen states (manager / partner / visitor),
+  share bar, Pazar chip.
+
+### 21.11 Risks
+- **Manager stops upgrading** once partners take a share of the gain: the 10 % cut and the higher
+  book value at buyout reward upgrading; if it still happens, a later step can let partners
+  co-pay an upgrade (out of scope now).
+- **Alt-account transfers** through shares: bounded by the 0.5× minimum price, the 5 % fee,
+  linked accounts and the ≥ 50 % rule; same level as §18.12.
+- **Deadlocks** from multi-wallet writes: ordered locking (§21.6), tested with parallel collects.
+- **Migration risk:** `game.collect` and the settle path are rewritten; with zero partners they
+  must pay exactly as before, so the existing economy and business DB tests run unchanged as the
+  regression net before anything new is added.
