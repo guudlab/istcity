@@ -5,6 +5,7 @@ import { validateSocial, type SocialConfig } from "./social.ts";
  * so a typo in a PR fails the tests instead of reaching players.
  */
 import { validateCatalog, type BusinessCatalog } from "./business.ts";
+import { validateEngagement, type EngagementConfig } from "./engagement.ts";
 
 /** Price constants (§15.2). */
 export interface PriceConfig {
@@ -24,6 +25,7 @@ export interface EconomyConfig {
   price: PriceConfig; income: IncomeConfig; rate_limit: { writes_per_minute: number };
   businesses?: BusinessCatalog;
   social?: SocialConfig;
+  engagement?: EngagementConfig;
 }
 
 const posInt = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) > 0;
@@ -58,13 +60,19 @@ export function validateEconomy(raw: unknown): EconomyConfig {
 
 /**
  * The config stored in game.economy_versions: economy/config.json with the business catalog
- * (economy/businesses.json) under `businesses`. Both files must carry the same economy_version.
+ * (economy/businesses.json) under `businesses` and, from economy v4, the engagement rules
+ * (economy/engagement.json, §20) under `engagement`. All files must carry the same economy_version.
  */
-export function mergeEconomy(rawConfig: unknown, rawCatalog: unknown): EconomyConfig {
+export function mergeEconomy(rawConfig: unknown, rawCatalog: unknown, rawEngagement?: unknown): EconomyConfig {
   const cfg = validateEconomy(rawConfig);
   const businesses = validateCatalog(rawCatalog);
   if (businesses.economy_version !== cfg.economy_version) {
     throw new Error(`economy config: businesses.json has economy_version ${businesses.economy_version}, config.json ${cfg.economy_version}`);
   }
-  return { ...cfg, businesses };
+  if (rawEngagement === undefined) return { ...cfg, businesses };
+  const engagement = validateEngagement(rawEngagement);
+  if (engagement.economy_version !== cfg.economy_version) {
+    throw new Error(`economy config: engagement.json has economy_version ${engagement.economy_version}, config.json ${cfg.economy_version}`);
+  }
+  return { ...cfg, businesses, engagement };
 }

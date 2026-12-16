@@ -74,7 +74,7 @@ test("catalog: public, ETag by economy version, no blocked-word list", { skip },
   const r = await get("/v1/catalog/businesses");
   assert.equal(r.status, 200);
   const c = await r.json() as J;
-  assert.equal(c.economy_version, 3);
+  assert.equal(c.economy_version, 4);
   assert.equal(c.types.length, 6);
   assert.deepEqual(c.name, { min: 2, max: 24 });
   const again = await get("/v1/catalog/businesses", "A", { "if-none-match": r.headers.get("etag")! });

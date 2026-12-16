@@ -2,6 +2,8 @@
  * Prints the price/income distribution of the buildings that curation puts on sale
  * (ROADMAP 4.1), straight from a pipeline export, without a database.
  *
+ * Also prints business paybacks, simulated players (ROADMAP 5.1) and the daily engagement rewards (7.1).
+ *
  * Usage: node economy_report.ts ../tools/osm-pipeline/out/historical_peninsula.buildings.ndjson.gz
  * Same curation rules and zones as the import, so the set matches the live for-sale list
  * (except for buildings whose property id differs, which does not change the set).
@@ -45,6 +47,9 @@ for (const [k, s] of Object.entries(r.by_mahalle)) line(k, s);
 import { validateCatalog } from "./src/economy/business.ts";
 import { businessReport, simulatePlayer, type ListedBuilding } from "./src/economy/report.ts";
 import { listPrice, incomePerHour } from "./src/economy/price.ts";
+import { dailyFaucet, validateEngagement } from "./src/economy/engagement.ts";
+
+const eng = validateEngagement(JSON.parse(readFileSync(`${here}/economy/engagement.json`, "utf8")));
 
 const cat = validateCatalog(JSON.parse(readFileSync(`${here}/economy/businesses.json`, "utf8")));
 const listed: ListedBuilding[] = items.map((b) => {
@@ -64,5 +69,12 @@ for (const habits of [
   console.log(`\nsimulated player, ${habits.name}:`);
   for (const d of days.filter((d) => [1, 2, 3, 7, 14, 30, 60].includes(d.day))) {
     console.log(`  day ${String(d.day).padStart(2)}: ${d.buildings} buildings, ${d.businesses} businesses, levels ${d.levels}, upgrades ${d.upgrades}, ${fmt(d.income_per_hour)} Akçe/h, earned ${fmt(d.earned)} (events ${fmt(d.earned_events)}), spent ${fmt(d.spent)}, balance ${fmt(d.balance)}`);
+  }
+  // ---- Phase 7 (ROADMAP 7.1 checkpoint): daily rewards next to what the day earned ----
+  console.log(`  engagement rewards if everything is claimed (economy v${eng.economy_version}; not reinvested by the simulation):`);
+  for (const d of days.filter((d) => [1, 7, 30, 60].includes(d.day))) {
+    const earnedToday = d.earned - (days[d.day - 2]?.earned ?? 0);
+    const f = dailyFaucet(eng, d.income_per_hour);
+    console.log(`    day ${String(d.day).padStart(2)}: streak ~${fmt(f.streak_per_day)} + tasks ${fmt(f.tasks_per_day)} = ${fmt(f.total_per_day)} Akçe/day vs earned that day ${fmt(earnedToday)} (+${Math.round((100 * f.total_per_day) / Math.max(1, earnedToday))} %)`);
   }
 }
