@@ -137,13 +137,28 @@ export async function markRead(sql: Sql, p: Player, upTo: number): Promise<{ mar
   return { marked: Number(m.n), unread: Number(u.n) };
 }
 
+/** Heartbeat extras (§20.5): the dots and the reminder inputs. */
+export interface Counts {
+  unread: number;
+  claimable: number;
+  /** Live login streak and whether today is claimed. */
+  streak: { current: number; claimed_today: boolean };
+  /** ISO UTC time of the player's next business event, null without businesses. */
+  next_event_at: string | null;
+}
+
 /** Heartbeat dots: unread notifications and claimable rewards; zeros on a database without Phase 7. */
-export async function counts(sql: Sql, userId: string): Promise<{ unread: number; claimable: number }> {
+export async function counts(sql: Sql, userId: string): Promise<Counts> {
   try {
     const r = await fn(sql, (tx) => tx`select game.me_counts(${userId}) as r`);
-    return { unread: Number(r.unread), claimable: Number(r.claimable) };
+    const s = (r.streak ?? {}) as { current?: number; claimed_today?: boolean };
+    return {
+      unread: Number(r.unread), claimable: Number(r.claimable),
+      streak: { current: Number(s.current ?? 0), claimed_today: s.claimed_today === true },
+      next_event_at: typeof r.next_event_at === "string" ? r.next_event_at : null,
+    };
   } catch (e) {
     console.error("me_counts failed", e);
-    return { unread: 0, claimable: 0 };
+    return { unread: 0, claimable: 0, streak: { current: 0, claimed_today: false }, next_event_at: null };
   }
 }

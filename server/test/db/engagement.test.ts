@@ -187,6 +187,9 @@ test("notifications: likes per building and day, offers, read marks, trimming, d
   assert.equal((await sql`select count(*)::int as n from game.notifications where user_id = ${U3}`)[0].n, eng.notifications.keep);
   const d3 = await call("me_counts", U3);
   assert.equal(d3.claimable, 1, "streak claimed today, no tasks; the loyal bronze (longest 9) waits");
+  assert.equal(d3.streak.claimed_today, true, "reminder input (7.6)");
+  assert.ok(d3.streak.current >= 1);
+  assert.equal(d3.next_event_at, null, "no businesses, no event reminder");
 });
 
 test("rewards are booked against system:rewards; XP added; ledger healthy", { skip }, async () => {
@@ -229,6 +232,8 @@ test("API: GET /v1/me/daily picks tasks once; claim routes", { skip }, async () 
   const me = await (await get("/v1/me")).json() as R;
   assert.equal(typeof me.unread, "number");
   assert.equal(typeof me.claimable, "number");
+  assert.equal(me.streak.claimed_today, true);
+  assert.ok(me.next_event_at === null || /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(me.next_event_at), me.next_event_at);
   const inbox = await (await get("/v1/me/notifications")).json() as R;
   assert.ok(inbox.notifications.length >= 4);
   const offer = inbox.notifications.find((n: R) => n.kind === "offer_received");

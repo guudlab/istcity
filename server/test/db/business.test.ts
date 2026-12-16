@@ -93,6 +93,9 @@ test("opening a business: charges the cost, settles the old rate, recomputes inc
   const o = await own(2);
   assert.equal(Number(o.income_per_hour), businessIncome(cat, RENT(2), st));
   assert.ok(Date.now() - new Date(o.last_collected_at).getTime() < 60_000, "store reset");
+  const dots = await call("me_counts", U1);
+  assert.match(String(dots.next_event_at), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, "reminder input (§20.5)");
+  assert.ok(Math.abs(new Date(dots.next_event_at).getTime() - Date.now()) < 60_000, "a new business is due at once");
 });
 
 test("open_business refusals", { skip }, async () => {

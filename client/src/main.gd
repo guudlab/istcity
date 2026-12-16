@@ -15,6 +15,8 @@ var _account: AccountSheet
 var _wallet: WalletService
 var _social: SocialService
 var _engagement: EngagementService
+## Local phone reminders (§20.5); a no-op without the iOS plugin.
+var _phone: PhoneNotifications
 var _hud: TopHud
 var _nav: BottomNav
 var _pages: Dictionary = {}  # page id -> UiPage
@@ -91,6 +93,9 @@ func _connect_backend() -> void:
 	_business = BusinessService.new(_api)
 	_social = SocialService.new(_api)
 	_engagement = EngagementService.new(_api)
+	_phone = PhoneNotifications.new()
+	_phone.name = "PhoneNotifications"
+	add_child(_phone)
 	panel.social = _social
 	var bubbles := IncomeBubbles.new()
 	bubbles.name = "IncomeBubbles"
@@ -156,6 +161,7 @@ func _build_bottom_nav() -> void:
 	business.wallet = _wallet
 	business.map_manager = map_manager
 	business.social = _social
+	business.phone = _phone
 	business.focus_requested.connect(func(box: AABB) -> void: EventBus.camera_focus_requested.emit(box))
 	var play := EventPlay.new()
 	play.name = "EventPlay"
@@ -185,6 +191,7 @@ func _build_bottom_nav() -> void:
 	var daily := DailyPage.new()
 	daily.service = _engagement
 	daily.wallet = _wallet
+	daily.phone = _phone
 	var achievements := AchievementsPage.new()
 	achievements.service = _engagement
 	achievements.wallet = _wallet
@@ -197,6 +204,7 @@ func _build_bottom_nav() -> void:
 	settings.quality = $QualityManager as QualityManager
 	settings.map_manager = map_manager
 	settings.audio = _audio
+	settings.phone = _phone
 	settings.account_requested.connect(_open_account)
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
@@ -385,6 +393,28 @@ func _apply_theme() -> void:
 
 ## Opens "Günlük" once a day (Istanbul day) when the heartbeat says a reward is waiting
 ## and the player is on the map: not over the welcome or loading screen, not over a page.
+func _notification(what: int) -> void:
+	if _phone == null:
+		return
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_plan_reminders()
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			_phone.cancel_all()
+
+
+## Schedules the phone reminders from the wallet and the last heartbeat (§20.5).
+func _plan_reminders() -> void:
+	var now: int = int(Time.get_unix_time_from_system())
+	var full_at: int = 0
+	if _wallet != null and _wallet.state != null:
+		now = _wallet.state.server_now(float(_wallet.clock.call()))
+		if _wallet.state.properties > 0:
+			full_at = _wallet.state.full_at
+	var me: Dictionary = _hud.last_me if _hud != null else {}
+	_phone.replan(ReminderPlanner.snapshot(now, full_at, me))
+
+
 func _maybe_open_daily(_unread: int, claimable: int) -> void:
 	if claimable <= 0 or _hud == null or not _hud.is_visible_in_tree() or not _stack.is_empty():
 		return

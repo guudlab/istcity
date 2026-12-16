@@ -59,6 +59,8 @@ var _name_value: String = ""
 var _tick: float = 0.0
 ## Phase 6 (§18.5): "Pazara koy" / "İlanı kaldır"; null offline.
 var social: SocialService
+## Phone reminders (§20.5): the permission prompt follows the first opened business.
+var phone: PhoneNotifications
 ## Active listing of this building ({listing_id, price}) or {}.
 var listing: Dictionary = {}
 var _market_box: VBoxContainer
@@ -610,7 +612,10 @@ func _on_open() -> void:
 	_render()
 	var r: Dictionary = await service.open_business(property_id, _picked_type, name_text, detail.cost_open)
 	busy = false
-	_after_write(r, "İşletme açıldı! İlk etkinlik seni bekliyor.")
+	var ok_text: String = "İşletme açıldı! İlk etkinlik seni bekliyor."
+	if str(r["result"]) == "ok" and phone != null and phone.ask_permission_once():
+		ok_text += " Hatırlatma göndermek için bildirim izni istiyoruz."
+	_after_write(r, ok_text)
 
 
 ## Proposed name for [param type_id]: the server's default with the type swapped in
