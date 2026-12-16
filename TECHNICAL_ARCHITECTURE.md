@@ -1249,7 +1249,7 @@ POST /v1/me/daily/streak
 POST /v1/me/daily/tasks/{slot}/claim
 POST /v1/me/daily/bonus
 GET  /v1/me/achievements                       → [{id, tier_claimed, progress, next_target, claimable}]
-POST /v1/me/achievements/{id}/{tier}/claim     {idempotency_key}
+POST /v1/me/achievements/{id}/{tier}/claim     (tier 1 = bronze; keyed ach:<id>:<tier> on the server)
 GET  /v1/me/notifications                      ?before
 POST /v1/me/notifications/read                 {up_to}
 GET  /v1/me                                    + unread, claimable

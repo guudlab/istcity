@@ -137,11 +137,34 @@ test("task facts: what a player can do", { skip }, async () => {
   assert.deepEqual(pickTasks(eng, U3, await today(), f as never).map((x) => x.id), ["buy"]);
 });
 
+test("achievements: progress, tiers once and in order, badges (§20.4)", { skip }, async () => {
+  await calm();
+  const st = await call("achievements_state", U1);
+  const owner = st.achievements.find((a: R) => a.id === "owner");
+  assert.deepEqual([owner.progress, owner.claimed, owner.next_target, owner.claimable], [2, 0, 1, true]);
+  assert.equal(st.achievements.length, eng.achievements.list.length);
+  assert.equal((await call("claim_achievement", U1, "owner", 2)).error, "not_ready", "silver before bronze");
+  const a = await call("claim_achievement", U1, "owner", 1);
+  assert.deepEqual([a.ok, a.amount, a.xp, a.tier_id], [true, 1000, 25, "bronze"]);
+  assert.equal((await call("claim_achievement", U1, "owner", 1)).replayed, true);
+  const b = await call("claim_achievement", U1, "owner", 2);
+  assert.deepEqual([b.error, b.progress, b.target], ["not_ready", 2, 5]);
+  assert.equal((await call("claim_achievement", U1, "nope", 1)).error, "not_found");
+  assert.equal((await call("claim_achievement", U1, "owner", 4)).error, "not_found");
+  const loved = (await call("achievements_state", U2)).achievements.find((x: R) => x.id === "loved");
+  assert.equal(loved.progress, 3, "likes U1 gave to U2's buildings");
+  assert.equal((await call("claim_achievement", U2, "loyal", 1)).ok, true, "7-day streak from the streak test");
+  assert.deepEqual(await call("badges", U2) as unknown, { count: 1, top: [{ id: "loyal", tier: 1 }] });
+  assert.deepEqual(await call("badges", U3) as unknown, { count: 0, top: [] });
+  const after = (await call("achievements_state", U1)).achievements.find((x: R) => x.id === "owner");
+  assert.deepEqual([after.claimed, after.next_target, after.claimable], [1, 5, false]);
+});
+
 test("rewards are booked against system:rewards; XP added; ledger healthy", { skip }, async () => {
   const r = await ledgerCheck(sql, 20);
   assert.ok(healthy(r), JSON.stringify(r));
   const [{ s }] = await sql`select coalesce(sum(amount), 0)::bigint as s from game.ledger_postings p join game.ledger_tx t using (tx_id)
-    where t.kind in ('streak_reward', 'task_reward') and p.account like 'player:%'`;
+    where t.kind in ('streak_reward', 'task_reward', 'achievement_reward') and p.account like 'player:%'`;
   assert.equal(r.system["system:rewards"], -Number(s));
   const [x] = await sql`select xp from game.players where user_id = ${U3}`;
   assert.equal(Number(x.xp), 10, "streak XP only (no spending)");
@@ -168,4 +191,10 @@ test("API: GET /v1/me/daily picks tasks once; claim routes", { skip }, async () 
   assert.equal(((await t.json()) as R).error.code, "not_ready");
   assert.equal((await post("/v1/me/daily/tasks/x/claim")).status, 404);
   assert.equal((await post("/v1/me/daily/bonus")).status, 409);
+  const ach = await (await get("/v1/me/achievements")).json() as R;
+  assert.equal(ach.achievements.find((a: R) => a.id === "loyal").claimed, 1);
+  assert.equal((await post("/v1/me/achievements/owner/1/claim")).status, 200, "U2 bought 3 buildings");
+  assert.equal((await post("/v1/me/achievements/owner/9/claim")).status, 404);
+  const card = await (await get(`/v1/players/${U2}`)).json() as R;
+  assert.equal(card.badges.count, 2);
 });

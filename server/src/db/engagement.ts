@@ -64,3 +64,34 @@ export async function claimBonus(sql: Sql, p: Player): Promise<Row> {
   await ensureSocialPlayer(sql, p);
   return claimResult(unwrap(await fn(sql, (tx) => tx`select game.claim_bonus(${p.userId}) as r`)));
 }
+
+// ---- Achievements (§20.4, step 7.3) ----
+
+/** One achievement as the client sees it. */
+export interface AchievementState {
+  id: string; name: string; targets: number[]; progress: number; claimed: number; next_target: number | null; claimable: boolean;
+}
+
+/** Every achievement with progress and claimed tiers (GET /v1/me/achievements). */
+export async function achievements(sql: Sql, p: Player): Promise<{ tiers: Row[]; achievements: AchievementState[] }> {
+  await ensureSocialPlayer(sql, p);
+  const r = unwrap(await fn(sql, (tx) => tx`select game.achievements_state(${p.userId}) as r`));
+  const list = (r.achievements as Row[]).map((a) => ({
+    id: String(a.id), name: String(a.name), targets: (a.targets as number[]).map(Number), progress: Number(a.progress),
+    claimed: Number(a.claimed), next_target: a.next_target === null || a.next_target === undefined ? null : Number(a.next_target),
+    claimable: a.claimable === true,
+  }));
+  return { tiers: r.tiers as Row[], achievements: list };
+}
+
+/** Claims tier `tier` (1 = bronze) of an achievement (game.claim_achievement). */
+export async function claimAchievement(sql: Sql, p: Player, id: string, tier: number): Promise<Row> {
+  await ensureSocialPlayer(sql, p);
+  return claimResult(unwrap(await fn(sql, (tx) => tx`select game.claim_achievement(${p.userId}, ${id}, ${tier}) as r`)));
+}
+
+/** Badges shown on another player's card: count and the three best. */
+export async function badges(sql: Sql, userId: string): Promise<{ count: number; top: { id: string; tier: number }[] }> {
+  const r = await fn(sql, (tx) => tx`select game.badges(${userId}) as r`);
+  return { count: Number(r.count), top: (r.top as Row[]).map((b) => ({ id: String(b.id), tier: Number(b.tier) })) };
+}

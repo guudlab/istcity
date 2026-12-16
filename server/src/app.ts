@@ -235,7 +235,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     .on("GET", "/v1/players/:id", async (req, params) => {
       await requirePlayer(req, deps);
       const id = uuidParam(params.id, "player");
-      return json(await withDb(deps, (db) => soc.publicPlayer(db, id)));
+      return json(await withDb(deps, async (db) => ({ ...(await soc.publicPlayer(db, id)), badges: await eng.badges(db, id) })));
     })
     .on("GET", "/v1/properties/:id/public", async (req, params) => {
       const p = await requirePlayer(req, deps);
@@ -335,6 +335,17 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     .on("POST", "/v1/me/daily/bonus", async (req) => {
       const p = await requirePlayer(req, deps);
       const r = await withDb(deps, (db) => eng.claimBonus(db, p));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    // Phase 7 (§20.4): achievements; a tier is claimed once, keyed `ach:<id>:<tier>` on the server.
+    .on("GET", "/v1/me/achievements", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => eng.achievements(db, p)));
+    })
+    .on("POST", "/v1/me/achievements/:id/:tier/claim", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      if (!/^[a-z][a-z_]{1,23}$/.test(params.id) || !/^[1-5]$/.test(params.tier)) throw new HttpError("not_found", "no such achievement");
+      const r = await withDb(deps, (db) => eng.claimAchievement(db, p, params.id, Number(params.tier)));
       return json({ ...r, wallet: { balance: r.balance } });
     });
   return (req: Request) => router.handle(req);

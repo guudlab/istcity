@@ -497,6 +497,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 7.3 Achievements
 - `achievement_claims`, progress view, claim function, `GET /v1/me/achievements`, claim route, badges on `GET /v1/players/{id}`. **Tests:** each tier once and in order, progress per kind.
+- **As built:** migration `20261216130000_phase7_achievements.sql` (`achievement_claims`, `achievement_progress`, `achievements_state`, `claim_achievement` keyed `ach:<id>:<tier>`, `badges`), `GET /v1/me/achievements`, `POST /v1/me/achievements/{id}/{tier}/claim` (tier 1 = bronze), `badges {count, top[3]}` on `GET /v1/players/{id}`. Trades count both sides (seller's accept, buyer's market buy, accepted offers as buyer, sold listings as seller). Tests in `test/db/engagement.test.ts`.
 
 ### 7.4 In-game notifications
 - `game.notifications` written by offer, market and like functions; trimming; `GET /v1/me/notifications`, read route; `unread` and `claimable` in `GET /v1/me`. **Tests:** rows per action, trimming, counts.
