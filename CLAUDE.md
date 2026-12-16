@@ -45,6 +45,7 @@ SUPABASE_URL=https://<ref>.supabase.co node dev.ts   # local API on :8787
 node economy_report.ts ../tools/osm-pipeline/out/historical_peninsula.buildings.ndjson.gz   # price/income distribution (§15)
 DATABASE_URL=postgres://... node ledger_check.ts   # ledger health check (§15.4), exit 1 on a problem
 # DB tests need a PostGIS: docker run -d -e POSTGRES_PASSWORD=pw -p 55432:5432 postgis/postgis:17-3.5
+#   or without Docker (Ubuntu, as CI does): apt-get install postgresql-16 postgresql-16-postgis-3, start it, set a password
 TEST_DATABASE_URL=postgres://postgres:pw@localhost:55432/postgres node --test "test/**/*.test.ts"
 # client tests (headless; config in client/.gutconfig.json)
 GODOT=/path/to/godot scripts/test-client.sh                 # Linux/macOS/CI

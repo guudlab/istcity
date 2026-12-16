@@ -496,7 +496,7 @@ GET /v1/properties/{property_id}                → PropertyInfo
 
 ### 14.9 Testing
 - **Unit (node:test):** router, JWT verify (good/expired/wrong audience/wrong key/unknown kid), identity matching, curation scoring/selection, export format.
-- **Integration (node:test + real PostGIS):** CI job with a `postgis/postgis` service container: apply migrations, import a fixture snapshot, re-import an edited fixture (split/merge/redraw), call every endpoint through the Node entry. Also checks that the `anon` and `authenticated` roles **cannot** select or write any `map`/`game` table (RLS lock-down test).
+- **Integration (node:test + real PostGIS):** CI job with PostgreSQL 16 + PostGIS from the runner's Ubuntu packages (until 16 Dec 2026 a `postgis/postgis` service container; Docker Hub rate-limits anonymous pulls): apply migrations, import a fixture snapshot, re-import an edited fixture (split/merge/redraw), call every endpoint through the Node entry. Also checks that the `anon` and `authenticated` roles **cannot** select or write any `map`/`game` table (RLS lock-down test).
 - **Client (GUT):** `ApiClient` response parsing, `BackendPropertySource` overlay mapping and offline fallback, auth token refresh timing (pure parts); HTTP itself is behind an interface so tests inject canned responses (a `Mock*` named test double, used in tests only).
 - **Edge Function:** a deploy smoke test in the deploy workflow (`GET /v1/health`).
 
