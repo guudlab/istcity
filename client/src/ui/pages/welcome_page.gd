@@ -5,7 +5,7 @@ extends Control
 ## the historic peninsula while soft gradients keep the logo (client/assets/brand/
 ## splash.png, the app icon and wordmark) and the join card readable.
 ## - "Misafir olarak keşfet" enters the game (the game already signed in anonymously).
-## - "E-posta ile devam et" stays here: e-mail → 6-digit code → verified → enter.
+## - "E-posta ile devam et" stays here: e-mail → 8-digit code → verified → enter.
 ##   A new e-mail is linked to the guest account; an e-mail that already has an
 ##   account (another device) signs in to that account instead.
 ## The game is never entered from the e-mail path before the code is verified.
@@ -18,6 +18,13 @@ signal picked(how: String)
 const LOGO := preload("res://assets/brand/splash.png")
 ## Camera drift while the screen is shown, degrees per second.
 const ORBIT_DEG_S: float = 4.0
+## Digits in the e-mail code Supabase sends (Auth → Email → "Email OTP Length", 8).
+## The code is checked as soon as this many digits are typed.
+const CODE_LENGTH: int = 8
+## Shortest and longest code accepted by "Doğrula" (Supabase allows 6–10), so a
+## changed dashboard setting never locks players out.
+const CODE_MIN: int = 6
+const CODE_MAX: int = 10
 
 ## Set by main.gd; null offline (the e-mail path then says so).
 var auth: AuthService
@@ -79,10 +86,23 @@ func show_step(s: String) -> void:
 		UiFx.pop_in(_body)
 
 
-## True when [param code] is a complete 6-digit code (pure, for tests).
+## True when [param code] has exactly [constant CODE_LENGTH] digits: checked at once (pure, for tests).
 static func code_complete(code: String) -> bool:
 	var c := code.strip_edges()
-	return c.length() == 6 and c.is_valid_int()
+	return c.length() == CODE_LENGTH and _digits(c)
+
+
+## True when [param code] is [constant CODE_MIN]–[constant CODE_MAX] digits: worth sending (pure, for tests).
+static func code_valid(code: String) -> bool:
+	var c := code.strip_edges()
+	return c.length() >= CODE_MIN and c.length() <= CODE_MAX and _digits(c)
+
+
+static func _digits(c: String) -> bool:
+	for ch in c:
+		if ch < "0" or ch > "9":
+			return false
+	return true
 
 
 func _build_choose() -> void:
@@ -103,7 +123,7 @@ func _build_choose() -> void:
 
 func _build_email() -> void:
 	_body.add_child(_back_row("E-posta ile devam et", "choose"))
-	var hint := UiTheme.caption_label("E-postana 6 haneli bir kod göndereceğiz.", UiTheme.FONT_BODY)
+	var hint := UiTheme.caption_label("E-postana %d haneli bir kod göndereceğiz." % CODE_LENGTH, UiTheme.FONT_BODY)
 	_body.add_child(hint)
 	_email = _field("ornek@eposta.com", LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS)
 	_email.name = "EmailInput"
@@ -119,11 +139,11 @@ func _build_email() -> void:
 
 func _build_code() -> void:
 	_body.add_child(_back_row("Kodu gir", "email"))
-	var hint := UiTheme.caption_label("%s adresine gelen 6 haneli kodu yaz." % _email_value(), UiTheme.FONT_BODY)
+	var hint := UiTheme.caption_label("%s adresine gelen %d haneli kodu yaz." % [_email_value(), CODE_LENGTH], UiTheme.FONT_BODY)
 	_body.add_child(hint)
-	_code = _field("• • • • • •", LineEdit.KEYBOARD_TYPE_NUMBER)
+	_code = _field("• ".repeat(CODE_LENGTH).strip_edges(), LineEdit.KEYBOARD_TYPE_NUMBER)
 	_code.name = "CodeInput"
-	_code.max_length = 6
+	_code.max_length = CODE_MAX
 	_code.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_code.add_theme_font_size_override("font_size", UiTheme.FONT_TITLE)
 	_code.text_changed.connect(func(tx: String) -> void:
@@ -167,7 +187,7 @@ func _on_send() -> void:
 	if auth == null:
 		_say("Sunucuya bağlı değil. Şimdilik misafir olarak keşfedebilirsin.")
 		return
-	_set_busy(true)
+	_set_busy(true, "Send" if step == "email" else "Resend")
 	var err: String = ""
 	if mode == "login":
 		err = await auth.start_email_login(_email_text)
@@ -190,13 +210,13 @@ func _on_send() -> void:
 func _on_verify() -> void:
 	if _busy or _code == null:
 		return
-	if not code_complete(_code.text):
-		_say("Kod 6 haneli olmalı.")
+	if not code_valid(_code.text):
+		_say("Kod %d haneli olmalı." % CODE_LENGTH)
 		return
 	if auth == null:
 		_say("Sunucuya bağlı değil.")
 		return
-	_set_busy(true)
+	_set_busy(true, "Verify")
 	var err: String = ""
 	if mode == "login":
 		err = await auth.verify_email_login(_email_text, _code.text)
@@ -232,12 +252,20 @@ func _enter(how: String) -> void:
 	tw.tween_callback(queue_free)
 
 
-func _set_busy(on: bool) -> void:
+## Locks the card's buttons while a request runs; the button named [param spin]
+## shows a spinner instead of its label (no "Bekle…" text, Kaan 16 Dec 2026).
+func _set_busy(on: bool, spin: String = "") -> void:
 	_busy = on
-	for b in _body.find_children("*", "Button", true, false):
-		(b as Button).disabled = on
-	if on:
-		_say("Bekle…", true)
+	for n in _body.find_children("*", "Button", true, false):
+		var b := n as Button
+		if on and b.name == spin:
+			ButtonSpinner.start(b)
+		elif ButtonSpinner.is_spinning(b):
+			ButtonSpinner.stop(b)
+		else:
+			b.disabled = on
+	if on and _message != null:
+		_message.visible = false
 
 
 func _say(t: String, good: bool = false) -> void:

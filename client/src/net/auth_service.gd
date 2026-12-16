@@ -2,7 +2,7 @@ class_name AuthService
 extends Node
 ## Player sign-in through the Supabase Auth REST API, no SDK (TECHNICAL_ARCHITECTURE.md §14.8).
 ## First launch: an anonymous account. The session is saved in user:// and refreshed
-## before it expires. "E-posta ile kaydet" links an email (6-digit code) so the
+## before it expires. "E-posta ile kaydet" links an email (8-digit code) so the
 ## account survives a reinstall. Never touches game state: it only proves who the player is.
 
 ## A new or refreshed session is ready.
@@ -59,7 +59,7 @@ func get_session(force_refresh: bool = false) -> AuthSession:
 	return _session
 
 
-## Sends a 6-digit code to [param email] to link it to this account. Returns "" or an error code.
+## Sends an 8-digit code to [param email] to link it to this account. Returns "" or an error code.
 func start_email_link(email: String) -> String:
 	var s: AuthSession = await get_session()
 	if s == null:
