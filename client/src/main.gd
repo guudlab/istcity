@@ -14,12 +14,16 @@ var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
 var _social: SocialService
+var _engagement: EngagementService
 var _hud: TopHud
 var _nav: BottomNav
 var _pages: Dictionary = {}  # page id -> UiPage
 var _business: BusinessService
 var _stack := PageStack.new()
 var _audio: GameAudio
+
+## Remembers the day the daily sheet opened by itself.
+const DAILY_CFG: String = "user://engagement.cfg"
 
 
 func _ready() -> void:
@@ -86,6 +90,7 @@ func _connect_backend() -> void:
 	panel.lookup = lookup
 	_business = BusinessService.new(_api)
 	_social = SocialService.new(_api)
+	_engagement = EngagementService.new(_api)
 	panel.social = _social
 	var bubbles := IncomeBubbles.new()
 	bubbles.name = "IncomeBubbles"
@@ -176,6 +181,15 @@ func _build_bottom_nav() -> void:
 	var offers := OffersPage.new()
 	offers.social = _social
 	offers.wallet = _wallet
+	# Phase 7 (§20.8): Günlük, Başarımlar and Bildirimler.
+	var daily := DailyPage.new()
+	daily.service = _engagement
+	daily.wallet = _wallet
+	var achievements := AchievementsPage.new()
+	achievements.service = _engagement
+	achievements.wallet = _wallet
+	var inbox := NotificationsPage.new()
+	inbox.service = _engagement
 	var districts := DistrictsPage.new()
 	districts.wallet = _wallet
 	var settings := SettingsPage.new()
@@ -187,7 +201,7 @@ func _build_bottom_nav() -> void:
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
 		perf_test.start())
-	for page: UiPage in [props, market, chat, profile, board, offers, districts, settings, business]:
+	for page: UiPage in [props, market, chat, profile, board, offers, daily, achievements, inbox, districts, settings, business]:
 		page.name = page.page_id.capitalize().replace(" ", "") + "Page"
 		$UI.add_child(page)
 		_pages[page.page_id] = page
@@ -207,6 +221,12 @@ func _build_bottom_nav() -> void:
 	nav.tab_selected.connect(_navigate)
 	if _hud != null:
 		_hud.avatar_pressed.connect(func() -> void: _navigate("profile"))
+		_hud.daily_pressed.connect(func() -> void: _navigate("daily"))
+		_hud.inbox_pressed.connect(func() -> void: _navigate("notifications"))
+		_hud.counts_changed.connect(_maybe_open_daily)
+		inbox.read_changed.connect(func(n: int) -> void: _hud.set_counts(n, _hud.claimable))
+		if _engagement != null:
+			_engagement.claimed.connect(_hud.refresh_counts)
 	# Keep the OSM credit, the build/debug lines and the pages clear of the bar.
 	var lift: float = nav.covered_height()
 	($UI/PropertyPanel as PropertyPanel).base_lift = lift
@@ -361,6 +381,24 @@ func _apply_theme() -> void:
 	for c: Node in $UI.get_children():
 		if c is Control and not c is LoadingScreen:
 			(c as Control).theme = theme
+
+
+## Opens "Günlük" once a day (Istanbul day) when the heartbeat says a reward is waiting
+## and the player is on the map: not over the welcome or loading screen, not over a page.
+func _maybe_open_daily(_unread: int, claimable: int) -> void:
+	if claimable <= 0 or _hud == null or not _hud.is_visible_in_tree() or not _stack.is_empty():
+		return
+	for c: Node in $UI.get_children():
+		if c is LoadingScreen or c is WelcomePage:
+			return
+	var today: String = EngagementView.istanbul_day(int(Time.get_unix_time_from_system()))
+	var cfg := ConfigFile.new()
+	cfg.load(DAILY_CFG)
+	if str(cfg.get_value("daily", "opened_day", "")) == today:
+		return
+	cfg.set_value("daily", "opened_day", today)
+	cfg.save(DAILY_CFG)
+	_navigate("daily")
 
 
 ## First-launch "Şehre katıl" screen (once per device).

@@ -3,8 +3,8 @@ extends UiPage
 ## "Profil" (all-screens mockup): avatar with initials, name and place, stat tiles
 ## from the server wallet (Mülk, Saatlik gelir, Bakiye) and links to Sıralama,
 ## İlçeler, Hesap and Ayarlar. Phase 6 (§18.10): the server's player name and level with
-## an XP bar, a name editor and the "Teklifler" link. Badges and daily tasks are not in the
-## game, so they are not shown rather than faked.
+## an XP bar, a name editor and the "Teklifler" link. Phase 7 (§20.8): links to "Günlük"
+## (streak and daily tasks) and "Başarımlar" (badges).
 
 ## Emitted when the player wants the account (e-mail) card.
 signal account_requested
@@ -97,7 +97,14 @@ func build() -> void:
 	var offers := UiKit.row("Teklifler", "Binalarına gelen ve senin verdiğin teklifler", "", "money_safe")
 	offers.name = "OffersRow"
 	offers.pressed.connect(func() -> void: navigate.emit("offers"))
-	body.add_child(UiKit.fill_group(UiKit.group_card(), [_name_row, offers]))
+	# Phase 7 (§20.8): daily rewards and badges.
+	var daily := UiKit.row("Günlük", "Giriş serisi ve bugünün görevleri", "", "calendar_03")
+	daily.name = "DailyRow"
+	daily.pressed.connect(func() -> void: navigate.emit("daily"))
+	var achievements := UiKit.row("Başarımlar", "Rozetler: bronz, gümüş, altın", "", "medal_01")
+	achievements.name = "AchievementsRow"
+	achievements.pressed.connect(func() -> void: navigate.emit("achievements"))
+	body.add_child(UiKit.fill_group(UiKit.group_card(), [_name_row, offers, daily, achievements]))
 	_name_box = VBoxContainer.new()
 	_name_box.name = "NameBox"
 	_name_box.visible = false

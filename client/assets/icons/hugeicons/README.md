@@ -33,3 +33,8 @@ bottom tab bar; chosen by Kaan on 14 Dec 2026. Not a code dependency: only these
 | clock_01.svg | Clock01Icon |
 | sparkles.svg | SparklesIcon |
 | arrow_up_01.svg | ArrowUp01Icon |
+| notification_01.svg | Notification01Icon |
+| calendar_03.svg | Calendar03Icon |
+| medal_01.svg | Medal01Icon |
+| fire.svg | FireIcon |
+| checkmark_circle_02.svg | CheckmarkCircle02Icon |

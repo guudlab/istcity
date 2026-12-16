@@ -6,6 +6,8 @@ extends Control
 ## (server wallet, §15.7) and shows "—" offline; Lale stays "—" (no premium currency
 ## yet); the online count comes from the server's /v1/me heartbeat, "—" offline.
 ## A "Topla" button collects offline income when the player owns buildings.
+## Phase 7 (§20.8): a calendar button opens "Günlük" and a bell opens "Bildirimler"; their
+## coral dots come from the heartbeat's `claimable` and `unread` counts.
 ## Joins [MapInputBlockers] so taps on it never select a building.
 ##
 ## Responsive (UI/UX pass): the rows sit inside the safe area and are re-laid out when
@@ -17,6 +19,13 @@ extends Control
 signal avatar_pressed
 ## Emitted when one of the settings entries is picked: "graphics", "account" or "perf".
 signal settings_picked(entry: String)
+## Emitted when the calendar button is tapped (opens "Günlük", Phase 7).
+signal daily_pressed
+## Emitted when the bell is tapped (opens "Bildirimler", Phase 7).
+signal inbox_pressed
+## Emitted after each heartbeat with the server's dots (§20.5): unread notifications and
+## rewards waiting to be claimed; -1 when unknown (offline).
+signal counts_changed(unread: int, claimable: int)
 
 const NAVY := UiTheme.NAVY
 const TEXT := UiTheme.TEXT
@@ -50,6 +59,11 @@ var _row2: HBoxContainer
 var _loc_timer: float = 0.0
 var _beat_timer: float = 0.0
 var _online_count: int = -1
+var _daily_dot: Control
+var _inbox_dot: Control
+## Last heartbeat dots: unread notifications and claimable rewards (-1 = unknown).
+var unread: int = -1
+var claimable: int = -1
 
 
 func _ready() -> void:
@@ -164,9 +178,24 @@ func _heartbeat() -> void:
 	var d: Variant = res.json()
 	if res.ok() and d is Dictionary and (d as Dictionary).has("online"):
 		_online_count = int((d as Dictionary)["online"])
+		set_counts(int((d as Dictionary).get("unread", 0)), int((d as Dictionary).get("claimable", 0)))
 	elif res.status == 0:
 		_online_count = -1
 	_refresh_online()
+
+
+## Shows the dots on the calendar and the bell (also used by tests).
+func set_counts(p_unread: int, p_claimable: int) -> void:
+	unread = p_unread
+	claimable = p_claimable
+	_inbox_dot.visible = unread > 0
+	_daily_dot.visible = claimable > 0
+	counts_changed.emit(unread, claimable)
+
+
+## Asks the server for fresh dots soon (after a claim or reading the inbox).
+func refresh_counts() -> void:
+	_beat_timer = minf(_beat_timer, 0.3)
 
 
 func _refresh_online() -> void:
@@ -264,6 +293,14 @@ func _build() -> void:
 	_lale = _pill(row1, HudIcon.Kind.TULIP, NO_VALUE).get_meta("label")
 	_lale.name = "Lale"
 	row1.add_child(_spacer())
+	var daily := _round_button("Daily", "calendar_03", "Günlük")
+	daily.pressed.connect(func() -> void: daily_pressed.emit())
+	_daily_dot = daily.get_meta("dot")
+	row1.add_child(daily)
+	var inbox := _round_button("Inbox", "notification_01", "Bildirimler")
+	inbox.pressed.connect(func() -> void: inbox_pressed.emit())
+	_inbox_dot = inbox.get_meta("dot")
+	row1.add_child(inbox)
 	var gear := Button.new()
 	gear.name = "Settings"
 	gear.custom_minimum_size = Vector2(ROUND_BUTTON, ROUND_BUTTON)
@@ -352,6 +389,51 @@ func _build() -> void:
 			_menu.visible = false
 			settings_picked.emit(id))
 		list.add_child(b)
+
+
+## A round white button with a Hugeicons icon and a coral dot (meta "dot", hidden).
+func _round_button(node_name: String, icon_name: String, tip: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.tooltip_text = tip
+	b.custom_minimum_size = Vector2(ROUND_BUTTON, ROUND_BUTTON)
+	b.focus_mode = Control.FOCUS_NONE
+	var st := UiTheme.with_shadow(UiTheme.box(UiTheme.SURFACE, ROUND_BUTTON / 2), 8, 0.14)
+	var sp := st.duplicate() as StyleBoxFlat
+	sp.bg_color = UiTheme.FILL_PRESSED
+	for k in ["normal", "hover", "focus"]:
+		b.add_theme_stylebox_override(k, st)
+	b.add_theme_stylebox_override("pressed", sp)
+	var ic := TextureRect.new()
+	ic.texture = UiKit.icon(icon_name)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.modulate = NAVY
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	ic.offset_left = -22
+	ic.offset_top = -22
+	ic.offset_right = 22
+	ic.offset_bottom = 22
+	b.add_child(ic)
+	var dot := Panel.new()
+	dot.name = "Dot"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ds := UiTheme.box(UiTheme.CORAL, 11)
+	ds.border_color = Color.WHITE
+	ds.set_border_width_all(3)
+	dot.add_theme_stylebox_override("panel", ds)
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.offset_left = -26
+	dot.offset_top = 4
+	dot.offset_right = -4
+	dot.offset_bottom = 26
+	dot.visible = false
+	b.add_child(dot)
+	b.set_meta("dot", dot)
+	b.add_to_group(MapInputBlockers.GROUP)
+	UiFx.attach_press(b)
+	return b
 
 
 func _spacer() -> Control:
