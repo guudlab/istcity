@@ -1271,6 +1271,12 @@ repeated claim answers the first result with `replayed: true` (step 7.2).
 - **Ayarlar → Bildirimler:** one switch per phone notification kind.
 - New pieces: `EngagementService` (HTTP, keys kept per claim), pure `EngagementView`
   (labels, progress text, Turkish copy), `ReminderPlanner` (pure), `PhoneNotifications`.
+- **As built (7.5):** the Günlük screen is a page (`DailyPage`) rather than a sheet, opened from the
+  calendar button or by itself once per Istanbul day (stored in `user://engagement.cfg`) when the
+  heartbeat reports something claimable and no other page or the welcome/loading screen is up.
+  Profil carries Günlük and Başarımlar rows. Notification rows show a short title and a detail
+  line (amount/name and time ago); offer rows open Teklifler. Rewards and progress come only from
+  the server; the client never computes a claim.
 
 ### 20.9 Testing
 - **PostGIS:** streak grows, restarts after a gap and pays the right calendar day across Istanbul
