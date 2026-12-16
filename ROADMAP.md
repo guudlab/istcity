@@ -514,6 +514,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 7.7 Wrap-up
 - Docs as built, KNOWN_ISSUES Phase 7, ledger check includes `system:rewards`, Backend import for economy_version 4, iPhone test.
+- **As built (16 Dec):** docs updated per step; KNOWN_ISSUES Phase 7 rows; `ledger_check.ts` reports every `system:*` account, so `system:rewards` is listed, and the engagement DB test checks it equals the rewards paid. Backend import for economy_version 4 ran after PR 71. DoD: 1–4 and 6 done (server tests, GUT 295/295, CI green); 5 = documented fallback (in-game inbox only) until the plugin is rebuilt for Godot 4.8. Waiting: Kaan's iPhone pass over Günlük, Başarımlar and Bildirimler on `ios-latest`.
 
 ### Phase 7 Definition of Done
 | # | Item |

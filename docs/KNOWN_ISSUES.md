@@ -1,4 +1,4 @@
-# Known issues (end of Phase 1, updated at the end of Phases 2, 3 and 4, 14 Dec 2026)
+# Known issues (end of Phase 1, updated at the end of Phases 2–4 (14 Dec 2026) and Phase 7 (16 Dec 2026))
 
 | Area | Issue | Plan |
 |---|---|---|
@@ -42,6 +42,10 @@
 | Chat moderation (Phase 6) | Word filter, rate limits and 3-report auto-hide only; reports have no staff screen yet. | Staff tools before a public launch (Phase 8). |
 | Chat polling (Phase 6) | Sohbet polls every 5 s while open; fine for a test group on the free plan. | Supabase Realtime when the player count grows. |
 | Map ownership colours (Phase 6) | Other players' buildings keep the slate outline; owner names show only in the building sheet. | Name tags over nearby owned buildings if wanted. |
+| Phone reminders (Phase 7) | The Notification Scheduler plugin v6.0 is built for Godot 4.7 and crashed the app at launch on 4.8 (SIGSEGV in its `_bind_methods`). It is switched off in the iOS preset (`plugins/NotificationSchedulerPlugin=false`); `PhoneNotifications` is a no-op, so there are no "Kasan doldu" / "Etkinlik hazır" / streak reminders, only the in-game inbox. The rebuild workflow (`notification-plugin.yml`, macOS) was cancelled twice before starting. | Re-run `Notification plugin (iOS, Godot 4.8)`, switch the preset on, and test "Bildirim testi" on the iPhone. |
+| Reward pacing (Phase 7) | Daily rewards add ~3 800 Akçe/day for a new player and +21–26 % over income later (`economy_report.ts`); Kaan kept the approved numbers. | Watch the ledger (`system:rewards`) with real players; numbers live in `server/economy/engagement.json`. |
+| Task progress (Phase 7) | Tasks count rows the server already keeps (collects, events, likes, purchases…), so an action made just before midnight Istanbul counts for the old day. | Acceptable; the day boundary is `game.istanbul_today()`. |
+| Inbox delivery (Phase 7) | The inbox is pulled (heartbeat once a minute, page on open); nothing reaches a closed app. | Remote push needs a paid Apple Developer account (Phase 8). |
 | Localisation (UI pass) | All UI strings are Turkish literals, not `tr()` keys. | Move to a translation table before a second language. |
 | Reduce motion (UI pass) | `UiFx.reduce_motion` exists but has no switch in the app, and iOS "Reduce Motion" is not read. | Add to Ayarlar. |
 | Loading time (UI pass) | The loading screen shows real progress, but first-view chunks are still built on the phone (45 ms each on the worker, §13 notes). | Bake building meshes in the pipeline so the first view appears faster. |
