@@ -1188,12 +1188,13 @@ numbers can be tuned before players arrive. XP from rewards is added in the clai
 - Other players see a badge count and the three best badges on the player card (§18.9).
 
 ### 20.5 Notifications
-**In-game inbox ("Bildirimler").** `game.notifications` rows are written inside the functions that
-already make the event, in the same transaction:
+**In-game inbox ("Bildirimler").** `game.notifications` rows are written by triggers on the tables
+the Phase 6 functions change (`offers`, `listings`, `likes`), in the same transaction, so no money
+function changed (step 7.4):
 
 | Kind | Written by | Opens |
 |---|---|---|
-| `offer_received` | make offer | Teklifler |
+| `offer_received` | make offer (to the seller) | Teklifler |
 | `offer_accepted` / `offer_rejected` / `offer_expired` / `offer_superseded` | accept / reject / expiry / another sale | Teklifler or the building |
 | `listing_sold` | market buy | the building |
 | `likes` | like (one row per building per day, count updated) | the building |
@@ -1237,26 +1238,27 @@ and the plan says so. Approving this plan approves this one addon.
 | `game.ledger_tx.kind` | adds `streak_reward`, `task_reward`, `achievement_reward` |
 | accounts | `system:rewards` |
 
-Claims lock the player row (`for update`), check the day and the progress, book one ledger
-transaction and are idempotent by their primary key (a second claim answers `already_claimed`
-with the first result).
+Claims lock the player's wallet (`for update`), check the day and the progress, book one ledger
+transaction and are idempotent by a server-made key (a second claim replays the first result).
 
 ### 20.7 API additions (`/v1`, bearer token)
 ```
 GET  /v1/me/daily                              → {streak{current, longest, calendar_day, claimed_today, rewards[7]},
                                                   tasks[{slot, kind, target, progress, reward, xp, claimed}],
                                                   bonus{ready, claimed, reward}, day_ends_at}
-POST /v1/me/daily/streak                       {idempotency_key}
-POST /v1/me/daily/tasks/{slot}/claim           {idempotency_key}
-POST /v1/me/daily/bonus                        {idempotency_key}
+POST /v1/me/daily/streak
+POST /v1/me/daily/tasks/{slot}/claim
+POST /v1/me/daily/bonus
 GET  /v1/me/achievements                       → [{id, tier_claimed, progress, next_target, claimable}]
-POST /v1/me/achievements/{id}/{tier}/claim     {idempotency_key}
-GET  /v1/me/notifications                      ?before
+POST /v1/me/achievements/{id}/{tier}/claim     (tier 1 = bronze; keyed ach:<id>:<tier> on the server)
+GET  /v1/me/notifications                      ?before=<id>  → 30 newest {id, kind, property_id, amount, count, from, from_name, created_at, read}, unread
 POST /v1/me/notifications/read                 {up_to}
 GET  /v1/me                                    + unread, claimable
 GET  /v1/players/{user_id}                     + badges{count, top[3]}
 ```
-New errors: 409 `already_claimed`, `not_ready`, `day_over`.
+New error: 409 `not_ready` (with `progress` and `target`). Daily claims need no client key: the
+server keys them by the Istanbul day (`streak:<day>`, `task:<day>:<slot>`, `bonus:<day>`), so a
+repeated claim answers the first result with `replayed: true` (step 7.2).
 
 ### 20.8 Client
 - **Günlük sheet** opens once a day after loading (and from a calendar icon in the top bar with a

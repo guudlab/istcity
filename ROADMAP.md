@@ -493,12 +493,15 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 7.2 Streak and daily tasks
 - Migration `phase7_engagement` part 1: `streaks`, `streak_claims`, `daily_tasks`, `daily_bonus`, `system:rewards`, claim functions; `GET /v1/me/daily`, the three claim routes. **Tests (PostGIS):** streak across Istanbul midnight and gaps, task progress only from today, claims once, bonus after three, ledger zero-sum.
+- **As built:** migration `20261216120000_phase7_daily.sql` (tables `streaks`, `streak_claims`, `daily_tasks`, `daily_bonus`; ledger kinds `streak_reward`, `task_reward`, `achievement_reward`; account `system:rewards`; functions `task_facts`, `task_progress`, `ensure_daily_tasks`, `daily_state`, `claim_streak`, `claim_task`, `claim_bonus`), `src/db/engagement.ts`, routes `GET /v1/me/daily`, `POST /v1/me/daily/streak`, `/tasks/{slot}/claim`, `/bonus`. The API picks the day's tasks with `pickTasks` on the first read. Claims are keyed by the Istanbul day on the server, so they need no client key. Without economy v4 imported the routes answer 503 `economy_unavailable`. 6 PostGIS tests (`test/db/engagement.test.ts`).
 
 ### 7.3 Achievements
 - `achievement_claims`, progress view, claim function, `GET /v1/me/achievements`, claim route, badges on `GET /v1/players/{id}`. **Tests:** each tier once and in order, progress per kind.
+- **As built:** migration `20261216130000_phase7_achievements.sql` (`achievement_claims`, `achievement_progress`, `achievements_state`, `claim_achievement` keyed `ach:<id>:<tier>`, `badges`), `GET /v1/me/achievements`, `POST /v1/me/achievements/{id}/{tier}/claim` (tier 1 = bronze), `badges {count, top[3]}` on `GET /v1/players/{id}`. Trades count both sides (seller's accept, buyer's market buy, accepted offers as buyer, sold listings as seller). Tests in `test/db/engagement.test.ts`.
 
 ### 7.4 In-game notifications
 - `game.notifications` written by offer, market and like functions; trimming; `GET /v1/me/notifications`, read route; `unread` and `claimable` in `GET /v1/me`. **Tests:** rows per action, trimming, counts.
+- **As built:** migration `20261216140000_phase7_notifications.sql`: `game.notifications`, `game.notify` (trims to 100 and 30 days), triggers on `offers` (received to the seller; accepted/rejected/expired/superseded to the buyer; own withdrawals make no row), `listings` (sold, with the buyer) and `likes` (one row per building and day with the count), `mark_notifications_read`, `me_counts`. `GET /v1/me` adds `unread` and `claimable` (streak, finished tasks, bonus, achievement tiers). Server suite 157/157 with PostGIS.
 
 ### 7.5 Client screens
 - `EngagementService`, `EngagementView`; Günlük sheet (daily auto-open, calendar icon with dot), Profil → Başarımlar, Bildirimler page with the bell and unread count. **Tests:** GUT per service and page state. **Checkpoint:** screenshots to Kaan.

@@ -12,6 +12,7 @@ import * as q from "./db/queries.ts";
 import * as eco from "./db/economy.ts";
 import * as biz from "./db/business.ts";
 import * as soc from "./db/social.ts";
+import * as eng from "./db/engagement.ts";
 
 /** Dependencies injected into the app (tests pass stubs). */
 export interface AppDeps {
@@ -124,8 +125,13 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const p = await requirePlayer(req, deps);
       // Also the client's heartbeat (once a minute): answers with how many players were seen recently,
       // and makes sure the player has a wallet with the starting grant (Phase 4).
-      const [me, online] = await withDb(deps, async (db) => [await eco.ensurePlayer(db, p.userId), await q.onlineCount(db, ONLINE_WINDOW_S)] as const);
-      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S, wallet: { balance: me.balance } });
+      // Phase 7 (§20.5): also the dots for the bell (unread) and the daily icon (claimable).
+      const [me, online, dots] = await withDb(deps, async (db) => {
+        const m = await eco.ensurePlayer(db, p.userId);
+        return [m, await q.onlineCount(db, ONLINE_WINDOW_S), await eng.counts(db, p.userId)] as const;
+      });
+      return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S,
+        wallet: { balance: me.balance }, unread: dots.unread, claimable: dots.claimable });
     })
     .on("GET", "/v1/me/wallet", async (req) => {
       const p = await requirePlayer(req, deps);
@@ -234,7 +240,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     .on("GET", "/v1/players/:id", async (req, params) => {
       await requirePlayer(req, deps);
       const id = uuidParam(params.id, "player");
-      return json(await withDb(deps, (db) => soc.publicPlayer(db, id)));
+      return json(await withDb(deps, async (db) => ({ ...(await soc.publicPlayer(db, id)), badges: await eng.badges(db, id) })));
     })
     .on("GET", "/v1/properties/:id/public", async (req, params) => {
       const p = await requirePlayer(req, deps);
@@ -312,6 +318,53 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const kind = new URL(req.url).searchParams.get("kind") ?? "worth";
       if (kind !== "worth" && kind !== "level") throw new HttpError("bad_request", "kind must be worth or level");
       return json(await withDb(deps, (db) => soc.leaderboard(db, p, kind)));
+    })
+    // Phase 7 (§20.7): login streak and daily tasks. Claims are keyed by the Istanbul day on the
+    // server, so a repeated claim replays the first answer and needs no client key.
+    .on("GET", "/v1/me/daily", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => eng.daily(db, p)));
+    })
+    .on("POST", "/v1/me/daily/streak", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const r = await withDb(deps, (db) => eng.claimStreak(db, p));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/daily/tasks/:slot/claim", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const slot = Number.parseInt(params.slot, 10);
+      if (!/^[0-9]{1,2}$/.test(params.slot) || slot < 1 || slot > 10) throw new HttpError("not_found", "no such task");
+      const r = await withDb(deps, (db) => eng.claimTask(db, p, slot));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/daily/bonus", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const r = await withDb(deps, (db) => eng.claimBonus(db, p));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    // Phase 7 (§20.4): achievements; a tier is claimed once, keyed `ach:<id>:<tier>` on the server.
+    .on("GET", "/v1/me/achievements", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => eng.achievements(db, p)));
+    })
+    .on("POST", "/v1/me/achievements/:id/:tier/claim", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      if (!/^[a-z][a-z_]{1,23}$/.test(params.id) || !/^[1-5]$/.test(params.tier)) throw new HttpError("not_found", "no such achievement");
+      const r = await withDb(deps, (db) => eng.claimAchievement(db, p, params.id, Number(params.tier)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    // Phase 7 (§20.5): the in-game inbox.
+    .on("GET", "/v1/me/notifications", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const b = new URL(req.url).searchParams.get("before");
+      const before = b === null ? null : Number.parseInt(b, 10);
+      if (before !== null && (!Number.isSafeInteger(before) || before <= 0)) throw new HttpError("bad_request", "before must be a positive integer");
+      return json(await withDb(deps, (db) => eng.notifications(db, p, before)));
+    })
+    .on("POST", "/v1/me/notifications/read", async (req) => {
+      const p = await requirePlayer(req, deps);
+      const body = await readBody(req);
+      return json(await withDb(deps, (db) => eng.markRead(db, p, positiveInt(body, "up_to"))));
     });
   return (req: Request) => router.handle(req);
 }

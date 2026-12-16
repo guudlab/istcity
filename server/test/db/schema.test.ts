@@ -30,10 +30,12 @@ test("migrations apply on a fresh database and are named in order", { skip }, as
   for (const f of files) assert.match(f, /^\d{14}_[a-z0-9_]+\.sql$/);
   const tables = await sql`select schemaname || '.' || tablename as t from pg_tables where schemaname in ('map','game') order by 1`;
   assert.deepEqual(tables.map((r) => r.t), [
-    "game.business_events", "game.business_upgrades", "game.businesses", "game.chat_messages", "game.curation_overrides", "game.curation_runs",
-    "game.economy_versions", "game.ledger_postings", "game.ledger_tx", "game.likes", "game.listings", "game.offers",
+    "game.achievement_claims", "game.business_events", "game.business_upgrades", "game.businesses", "game.chat_messages", "game.curation_overrides", "game.curation_runs",
+    "game.daily_bonus", "game.daily_tasks",
+    "game.economy_versions", "game.ledger_postings", "game.ledger_tx", "game.likes", "game.listings", "game.notifications", "game.offers",
     "game.ownership", "game.ownership_events", "game.players", "game.properties", "game.property_buildings",
-    "game.property_curation", "game.property_prices", "game.rate_counters", "game.reports", "game.wallets", "game.zones",
+    "game.property_curation", "game.property_prices", "game.rate_counters", "game.reports", "game.streak_claims", "game.streaks",
+    "game.wallets", "game.zones",
     "map.buildings", "map.mahalleler", "map.snapshots",
   ]);
   const rls = await sql`select count(*)::int as n from pg_tables where schemaname in ('map','game') and not rowsecurity`;
