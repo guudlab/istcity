@@ -904,9 +904,9 @@ in the final report so Kaan can change it. Builds on §15 and §17: same ledger,
 security-definer functions, idempotency keys, numbers in `server/economy/config.json`.
 
 **Out of scope for Phase 6:** partnerships (shared ownership of a building; needs a split-income
-model and its own UI, proposed for Phase 7), private messages, push notifications, Supabase
+model and its own UI, proposed for Phase 8), private messages, push notifications, Supabase
 Realtime (chat polls), real money, dynamic prices beyond player listings, moderation tools for
-staff (Phase 7 live ops; Phase 6 stores reports only).
+staff (Phase 8 live ops; Phase 6 stores reports only).
 
 ### 18.1 Identity: display names and linked accounts
 - `game.players.display_name` becomes the public name: 3–20 characters, letters, digits, space,
@@ -972,7 +972,7 @@ staff (Phase 7 live ops; Phase 6 stores reports only).
   page is open (no Realtime dependency). Last 200 messages kept per channel (older ones deleted by
   the insert function).
 - **Report:** `POST /v1/reports {kind: chat|name|business, target}` stores a report; 3 distinct
-  reporters hide a chat message automatically. Staff review is Phase 7.
+  reporters hide a chat message automatically. Staff review is Phase 8.
 
 ### 18.7 Leaderboard ("Sıralama")
 - `GET /v1/leaderboard?kind=worth|level` → top 50 by net worth or XP, plus the caller's own rank.
@@ -1033,7 +1033,7 @@ New errors: 403 `needs_name`, `needs_link`; 409 `own_building`, `offer_exists`, 
 
 ### 18.12 Risks
 - **Alt-account transfers** (selling a building cheaply to oneself): bounded by the 50 % minimum,
-  the 5 % fee and linked accounts; a real fix needs device/phone checks (Phase 7).
+  the 5 % fee and linked accounts; a real fix needs device/phone checks (Phase 8).
 - **Chat abuse:** word filter + reports + auto-hide only; needs staff tools before a public launch.
 - **Polling cost:** 5 s polls × players online; fine for a test group on the free plan, move to
   Supabase Realtime when the user count grows.
@@ -1101,3 +1101,186 @@ Ogg Vorbis, loudness-normalised (music -20 LUFS, effects -16 LUFS, shore -24 LUF
 ambience stream is well inside the §11 CPU budget; check on the iPhone Perf testi.
 Future: no notifications system exists yet, so `notify` only marks the player's own
 actions; push or in-game alerts reuse it when they arrive.
+
+## 20. Phase 7 architecture: daily engagement (proposed 16 Dec 2026, Kaan chose "Bağlılık paketi")
+
+Goal (ROADMAP Phase 7): **give players a reason to open the game every day.** Kaan picked this
+package on 16 Dec 2026 out of four options (engagement, a livelier city, a new district, launch
+preparation). Four pieces: a daily login streak, three daily tasks, achievements with badges, and
+notifications (an in-game inbox plus scheduled phone notifications). Builds on §15, §17 and §18:
+same ledger, writes only through security-definer functions, idempotency keys, numbers in config.
+
+Every reward is decided and booked by the server from facts it already stores (ledger, events,
+likes, offers). The client only shows progress and asks to claim; it never reports "I did a task".
+
+**Out of scope for Phase 7:** remote push from the server (needs the paid Apple Developer
+Program, an APNs key and signed builds; today's builds are unsigned and sideloaded), partnerships,
+staff moderation tools, store builds and new districts (all Phase 8), premium currency, seasonal
+events (the task catalog can carry them later), streak protection items.
+
+### 20.1 Numbers (`server/economy/engagement.json`, economy_version 4, proposal)
+Rewards that must stay useful later in the game are counted in **hours of the player's own
+income** (Σ `ownership.income_per_hour`, the rate the top bar shows), with a floor for new
+players, the same idea as event rewards (§17.3). Fixed amounts are used where the number is
+part of the fun (the streak calendar).
+
+| Reward | Amount | XP |
+|---|---|---|
+| Streak day 1–7 (then repeats) | 500 / 750 / 1 000 / 1 500 / 2 000 / 2 500 / **5 000** Akçe | 10 |
+| One daily task | max(300, 1 h of income) | 15 |
+| All three tasks ("Günün sandığı") | max(1 000, 2 h of income) | 40 |
+| Achievement tier bronze / silver / gold | 1 000 / 5 000 / 20 000 Akçe | 25 / 100 / 400 |
+
+A daily player who claims everything gets about 13 250 Akçe a week from the streak plus
+4–5 h of income a day from tasks. `economy_report.ts` prints this faucet next to income so the
+numbers can be tuned before players arrive. XP from rewards is added in the claim functions
+(the §18.2 ledger trigger keeps counting spending only).
+
+### 20.2 Login streak ("Giriş serisi")
+- One claim per **Istanbul calendar day** (`game.istanbul_day_start()`, §17.3). If the last
+  claim was yesterday the streak grows by one, otherwise it restarts at 1. `longest` is kept.
+- The reward is the calendar day `((current − 1) mod 7) + 1` from §20.1, so day 7, 14, 21… pay
+  the big one. Missing a day only restarts the calendar; nothing is taken away.
+
+### 20.3 Daily tasks ("Günlük görevler")
+- Three tasks a day per player, picked on the day's first read and stored, so they stay the same
+  all day. Picking is deterministic from hash(user_id, day) over the kinds the player can do at
+  that moment (no business tasks without a business, no social tasks without a name or a linked
+  account, no "buy" at 20 buildings), three different kinds.
+- Progress is **counted on the server** from rows made since the day started; nothing new is
+  tracked:
+
+| Kind | Target | Counted from | Needs |
+|---|---|---|---|
+| `collect` | 3 | `collect` ledger transactions | a building |
+| `event` | 2 | `business_events` done | a business |
+| `upgrade` | 1 | level-up or upgrade ledger transactions | a business |
+| `open` | 1 | business opened | an empty owned building |
+| `buy` | 1 | purchase or trade as buyer | < 20 buildings |
+| `like` | 3 | `likes` given | a display name |
+| `chat` | 1 | `chat_messages` sent, not hidden | a display name |
+| `offer` | 1 | offers made | linked account |
+
+- Each task is claimed by itself ("Al"); when all three are claimed the day's bonus opens.
+  Unclaimed rewards are lost at midnight (Istanbul).
+
+### 20.4 Achievements and badges ("Başarımlar")
+- Catalog in `engagement.json`; each achievement has three tiers. Progress is computed on read from
+  existing data; each tier is claimed once (`achievement_claims` primary key).
+
+| Id | Name | Bronze / Silver / Gold | Counted from |
+|---|---|---|---|
+| `owner` | Emlakçı | 1 / 5 / 20 buildings bought | purchases + trades as buyer |
+| `merchant` | Esnaf | 1 / 5 / 15 businesses opened | business opens |
+| `master` | Usta | a business at level 3 / 4 / 5 | business levels |
+| `events` | Etkinlik ustası | 10 / 50 / 200 events | `business_events` done |
+| `loved` | Sevilen | 10 / 100 / 1 000 likes received | `likes` on owned buildings |
+| `explorer` | Gezgin | 10 / 100 / 500 likes given | `likes` |
+| `trader` | Tüccar | 1 / 10 / 50 trades | accepted offers + market buys, either side |
+| `loyal` | Sadık | 7 / 30 / 100 day streak | `streaks.longest` |
+| `rich` | Zengin | 100 000 / 1 000 000 / 10 000 000 Akçe net worth | `game.net_worth` |
+
+- Badges are **Hugeicons icons in the tier colour** (bronze, silver, gold) inside the existing card
+  style; no drawn decorative shapes (Kaan's UI rule, §16).
+- Other players see a badge count and the three best badges on the player card (§18.9).
+
+### 20.5 Notifications
+**In-game inbox ("Bildirimler").** `game.notifications` rows are written inside the functions that
+already make the event, in the same transaction:
+
+| Kind | Written by | Opens |
+|---|---|---|
+| `offer_received` | make offer | Teklifler |
+| `offer_accepted` / `offer_rejected` / `offer_expired` / `offer_superseded` | accept / reject / expiry / another sale | Teklifler or the building |
+| `listing_sold` | market buy | the building |
+| `likes` | like (one row per building per day, count updated) | the building |
+
+Kept 30 days, at most 100 per player (older ones deleted on insert). The heartbeat `GET /v1/me`
+(once a minute) returns `unread` and `claimable` (streak, tasks, bonus, achievement tiers) so the
+top bar can show dots without another call.
+
+**Phone notifications (local, scheduled on the device).** No server involved, so no APNs and no
+paid Apple account. Whenever the app goes to the background (and after a collect, an event or a
+claim) the client cancels its notifications and schedules at most three:
+
+| Notification | When |
+|---|---|
+| "Kasan doldu" | when the total pending income reaches its cap (from the wallet answer) |
+| "Etkinlik hazır" | the earliest `next_event_at` of the player's businesses |
+| "Serini kaybetme" | 20:00 Istanbul time if today's streak is not claimed and the streak is ≥ 2 |
+
+Times inside 23:00–09:00 (Istanbul) move to 09:00. A pure `ReminderPlanner` computes the list
+from a snapshot (unit-tested); `PhoneNotifications` hands it to the plugin and does nothing where
+the plugin is missing (editor, CI, desktop). The permission prompt is not shown at first launch:
+it comes after the first streak claim or the first opened business, with one line saying why.
+Ayarlar → **Bildirimler** has a switch per kind.
+
+**Dependency (needs Kaan's approval).** Godot has no local-notification API, so this needs the
+**iOS Notification Scheduler plugin** (`godot-sdk-integrations`, MIT, Godot Asset Library 3186;
+latest release targets Godot 4.6, there is a matching Android plugin for later). It is a native
+addon copied into `client/addons/` and enabled in the iOS export preset. Step 7.6 starts with a
+spike on an iPhone build for Godot 4.8; if it does not work, the fallback is the in-game inbox only
+and the plan says so. Approving this plan approves this one addon.
+
+### 20.6 Data model (migration `phase7_engagement`)
+| Table / change | Purpose |
+|---|---|
+| `game.streaks` | `user_id` PK, `current`, `longest`, `last_day date` |
+| `game.daily_tasks` | (`user_id`, `day`, `slot` 1–3) PK, `kind`, `target`, `claim_tx` |
+| `game.daily_bonus` | (`user_id`, `day`) PK, `claim_tx` |
+| `game.streak_claims` | (`user_id`, `day`) PK, `streak_day`, `amount`, `claim_tx` |
+| `game.achievement_claims` | (`user_id`, `achievement`, `tier`) PK, `claim_tx`, `claimed_at` |
+| `game.notifications` | `id bigserial`, `user_id`, `kind`, `payload jsonb`, `created_at`, `read_at`; index (`user_id`, `id desc`) |
+| `game.ledger_tx.kind` | adds `streak_reward`, `task_reward`, `achievement_reward` |
+| accounts | `system:rewards` |
+
+Claims lock the player row (`for update`), check the day and the progress, book one ledger
+transaction and are idempotent by their primary key (a second claim answers `already_claimed`
+with the first result).
+
+### 20.7 API additions (`/v1`, bearer token)
+```
+GET  /v1/me/daily                              → {streak{current, longest, calendar_day, claimed_today, rewards[7]},
+                                                  tasks[{slot, kind, target, progress, reward, xp, claimed}],
+                                                  bonus{ready, claimed, reward}, day_ends_at}
+POST /v1/me/daily/streak                       {idempotency_key}
+POST /v1/me/daily/tasks/{slot}/claim           {idempotency_key}
+POST /v1/me/daily/bonus                        {idempotency_key}
+GET  /v1/me/achievements                       → [{id, tier_claimed, progress, next_target, claimable}]
+POST /v1/me/achievements/{id}/{tier}/claim     {idempotency_key}
+GET  /v1/me/notifications                      ?before
+POST /v1/me/notifications/read                 {up_to}
+GET  /v1/me                                    + unread, claimable
+GET  /v1/players/{user_id}                     + badges{count, top[3]}
+```
+New errors: 409 `already_claimed`, `not_ready`, `day_over`.
+
+### 20.8 Client
+- **Günlük sheet** opens once a day after loading (and from a calendar icon in the top bar with a
+  dot when something is claimable): the 7-day row with today highlighted and "Al", then the three
+  tasks with progress bars and "Al", then the day's bonus. Claims play `coin` (§19) and show the
+  amount with the existing fade-in message.
+- **Profil → Başarımlar:** grid of the nine achievements with tier, progress and "Ödülü al".
+- **Bildirimler page** from a bell in the top bar with an unread count; tapping a row opens its
+  target; opening the page marks rows read.
+- **Ayarlar → Bildirimler:** one switch per phone notification kind.
+- New pieces: `EngagementService` (HTTP, keys kept per claim), pure `EngagementView`
+  (labels, progress text, Turkish copy), `ReminderPlanner` (pure), `PhoneNotifications`.
+
+### 20.9 Testing
+- **PostGIS:** streak grows, restarts after a gap and pays the right calendar day across Istanbul
+  midnight (time travel); tasks are stable during a day and only eligible kinds are picked;
+  progress counts only today's rows; each claim once, bonus only after three; achievement tiers
+  once each and in order; notifications written by offer/market/like and trimmed at 100; ledger
+  zero-sum including `system:rewards`.
+- **Pure:** reward amounts, calendar day, task picking, `ReminderPlanner` (quiet hours, at most
+  three, nothing when switched off). **GUT:** services and page states.
+
+### 20.10 Risks
+- **Faucet and inflation:** rewards add Akçe on top of income; amounts are in config and the
+  economy report shows the share. Sinks stay as in §17.
+- **Alt accounts:** a new account gets streak and task rewards like anyone, but Akçe can only move
+  to another player through trading, which needs a linked account (§18.1).
+- **Plugin risk:** the notification plugin is built for Godot 4.6; 7.6 checks it on 4.8 first and
+  falls back to the inbox only.
+- **Notification fatigue:** at most three, quiet hours, a switch per kind, permission asked late.

@@ -1,6 +1,6 @@
 # iCityLive — Roadmap
 
-Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan approved 14 Dec 2026 (PR 56).** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
+Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4 plan approved 14 Dec 2026 (PR 46); Phase 5 plan approved 14 Dec 2026 (PR 56); Phase 7 plan proposed 16 Dec 2026.** Phase 1 steps 1.0–1.7 and 1.9 done; 1.8 waits for on-device numbers. Each phase ends with a demo and a go/no-go review. No phase starts its major features before their architecture section is written.
 
 ## Phase overview
 | Phase | Goal | Exit criteria (summary) |
@@ -11,8 +11,9 @@ Status: **v1.0, approved 14 Dec 2026; Phase 2 plan approved 14 Dec 2026; Phase 4
 | 3. Backend foundation | TS API, PostGIS import, Supabase Auth, read-only property API, `property_id` mapping | Client shows real server data for properties; auth flow works; no client writes |
 | 4. Ownership & economy core | Server-authoritative purchase, wallet + double-entry ledger, offline income | Purchases are atomic, idempotent and audited; tests for race conditions |
 | 5. Businesses & upgrades | Business types, active income loop, upgrades | Playable core loop end to end |
-| 6. Social multiplayer | Names and levels, visits, chat, offers and market (partnerships → Phase 7) | Two players can visit and trade safely |
-| 7. Production & live ops | Analytics, moderation, store builds (Android + iOS), more districts | Store-ready build |
+| 6. Social multiplayer | Names and levels, visits, chat, offers and market (partnerships → Phase 8) | Two players can visit and trade safely |
+| 7. Daily engagement | Login streak, daily tasks, achievements and badges, in-game inbox, phone reminders (Kaan's choice, 16 Dec 2026) | A daily player has something to claim every day; every reward is server-booked |
+| 8. Production & live ops | Partnerships, analytics, moderation tools, remote push, store builds (Android + iOS), more districts | Store-ready build |
 
 ---
 
@@ -479,3 +480,44 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 | 6 | Leaderboard shows top 50 and the own rank |
 | 7 | Ledger zero-sum, escrow = open offers; all tests green in CI |
 
+## Phase 7 — Detailed implementation plan (proposed 16 Dec 2026)
+
+**Goal:** give players a reason to open the game every day (architecture §20). Kaan chose the engagement package on 16 Dec 2026. Partnerships, remote push and the production work move to Phase 8. Merging this plan approves the numbers in §20.1 and the one new addon in §20.5.
+
+### 7.0 Phase 7 plan
+- This section and architecture §20.
+
+### 7.1 Config and pure formulas
+- `server/economy/engagement.json` (economy_version 4): streak rewards, task kinds and targets, reward hours and floors, achievement tiers. `src/economy/engagement.ts`: validation, `streakCalendarDay`, `taskReward`, `pickTasks(user, day, eligible)`, `achievementTier`. `economy_report.ts` prints the daily reward faucet. **Tests:** formulas, picking is stable and only eligible. **Checkpoint:** report the faucet next to income for a day-1, day-7 and day-30 player.
+
+### 7.2 Streak and daily tasks
+- Migration `phase7_engagement` part 1: `streaks`, `streak_claims`, `daily_tasks`, `daily_bonus`, `system:rewards`, claim functions; `GET /v1/me/daily`, the three claim routes. **Tests (PostGIS):** streak across Istanbul midnight and gaps, task progress only from today, claims once, bonus after three, ledger zero-sum.
+
+### 7.3 Achievements
+- `achievement_claims`, progress view, claim function, `GET /v1/me/achievements`, claim route, badges on `GET /v1/players/{id}`. **Tests:** each tier once and in order, progress per kind.
+
+### 7.4 In-game notifications
+- `game.notifications` written by offer, market and like functions; trimming; `GET /v1/me/notifications`, read route; `unread` and `claimable` in `GET /v1/me`. **Tests:** rows per action, trimming, counts.
+
+### 7.5 Client screens
+- `EngagementService`, `EngagementView`; Günlük sheet (daily auto-open, calendar icon with dot), Profil → Başarımlar, Bildirimler page with the bell and unread count. **Tests:** GUT per service and page state. **Checkpoint:** screenshots to Kaan.
+
+### 7.6 Phone notifications
+- Spike first: the iOS Notification Scheduler plugin in an iPhone build on Godot 4.8 (CI .ipa). Then `ReminderPlanner` (pure), `PhoneNotifications`, permission after the first streak claim or business, Ayarlar → Bildirimler switches. If the spike fails: inbox only, documented. **Tests:** planner (quiet hours, max three, switches). **Checkpoint:** Kaan's iPhone receives "Kasan doldu" and "Etkinlik hazır".
+
+### 7.7 Wrap-up
+- Docs as built, KNOWN_ISSUES Phase 7, ledger check includes `system:rewards`, Backend import for economy_version 4, iPhone test.
+
+### Phase 7 Definition of Done
+| # | Item |
+|---|---|
+| 1 | The streak can be claimed once a day, grows, restarts after a missed day and pays day 7's big reward |
+| 2 | Three daily tasks appear, count real actions and pay once each; the bonus pays after all three |
+| 3 | Nine achievements show progress; each tier pays once; badges show on the player card |
+| 4 | Offers, sales and likes create inbox rows; the bell shows the unread count |
+| 5 | The iPhone shows "Kasan doldu" and "Etkinlik hazır" notifications (or the documented fallback) |
+| 6 | Every reward is a server ledger transaction; ledger zero-sum; all tests green in CI |
+
+### What Kaan needs to provide for Phase 7
+- Approval of this plan, the numbers in architecture §20.1 and the notification plugin (merge = approval), or the changes you want.
+- Screenshot feedback at 7.5 and an iPhone test at 7.6 and 7.7. Nothing paid is needed.
