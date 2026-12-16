@@ -67,6 +67,18 @@ jobs:
           $GODOT --headless --path client --export-release "iOS" ../build/ios/icitylive.ipa
           test -d build/ios/icitylive.xcodeproj
 
+      - name: Link the notification plugin against Godot 4.8
+        # The Notification Scheduler plugin (architecture §20.5) was built against Godot 4.7, whose
+        # app delegate class was GDTApplicationDelegate; 4.8 renamed it GDTAppDelegate (same
+        # +addService:). Alias the old class symbol to the new one at link time.
+        run: |
+          printf '%s\n' '_OBJC_CLASS_$_GDTAppDelegate _OBJC_CLASS_$_GDTApplicationDelegate' > build/ios/gdt_alias.txt
+          pbx=build/ios/icitylive.xcodeproj/project.pbxproj
+          grep -n "OTHER_LDFLAGS" "$pbx" | head -n 8
+          perl -0pi -e 's/OTHER_LDFLAGS = "/OTHER_LDFLAGS = "-Wl,-alias_list,\$(PROJECT_DIR)\/gdt_alias.txt /g' "$pbx"
+          grep -n "OTHER_LDFLAGS" "$pbx" | head -n 8
+          grep -q "alias_list" "$pbx"
+
       - name: Select Xcode 26
         run: |
           x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n1)
