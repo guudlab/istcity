@@ -1,7 +1,7 @@
 class_name AccountSheet
 extends Control
 ## "Hesap" button under "Grafik" (TECHNICAL_ARCHITECTURE.md §14.7). Every player
-## starts as an anonymous guest; this card links an email with a 6-digit code so
+## starts as an anonymous guest; this card links an email with an 8-digit code so
 ## the account survives a reinstall. Created by main.gd only when a backend is
 ## configured. Joins [MapInputBlockers] so taps on it never select a building.
 
@@ -70,11 +70,11 @@ func _on_send() -> void:
 	if not looks_like_email(email):
 		UiFx.show_text(_message, error_text("email_address_invalid"))
 		return
-	_set_busy(true)
+	_set_busy(true, _send)
 	var err: String = await auth.start_email_link(email)
 	_set_busy(false)
 	if err.is_empty():
-		UiFx.show_text(_message, "Kod gönderildi. E-postandaki 6 haneli kodu yaz.")
+		UiFx.show_text(_message, "Kod gönderildi. E-postandaki %d haneli kodu yaz." % WelcomePage.CODE_LENGTH)
 		_code.visible = true
 		_verify.visible = true
 	else:
@@ -82,7 +82,7 @@ func _on_send() -> void:
 
 
 func _on_verify() -> void:
-	_set_busy(true)
+	_set_busy(true, _verify)
 	var err: String = await auth.verify_email_code(_email.text, _code.text)
 	_set_busy(false)
 	if err.is_empty():
@@ -95,11 +95,18 @@ func _on_verify() -> void:
 	_refresh()
 
 
-func _set_busy(busy: bool) -> void:
-	_send.disabled = busy
-	_verify.disabled = busy
+## Locks both buttons while a request runs; [param spin] shows a spinner instead of
+## its label (no "Bekle…" text, Kaan 16 Dec 2026).
+func _set_busy(busy: bool, spin: Button = null) -> void:
+	for b: Button in [_send, _verify]:
+		if busy and b == spin:
+			ButtonSpinner.start(b)
+		elif ButtonSpinner.is_spinning(b):
+			ButtonSpinner.stop(b)
+		else:
+			b.disabled = busy
 	if busy:
-		UiFx.show_text(_message, "Bekle…")
+		UiFx.show_text(_message, "")
 
 
 func _refresh() -> void:
@@ -152,8 +159,8 @@ func _build() -> void:
 	col.add_child(_email)
 	_send = _action("Kod gönder", _on_send, "primary")
 	col.add_child(_send)
-	_code = _make_input("6 haneli kod", LineEdit.KEYBOARD_TYPE_NUMBER)
-	_code.max_length = 10
+	_code = _make_input("%d haneli kod" % WelcomePage.CODE_LENGTH, LineEdit.KEYBOARD_TYPE_NUMBER)
+	_code.max_length = WelcomePage.CODE_MAX
 	_code.visible = false
 	col.add_child(_code)
 	_verify = _action("Doğrula", _on_verify, "primary")

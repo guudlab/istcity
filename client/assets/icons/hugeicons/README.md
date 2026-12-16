@@ -38,3 +38,4 @@ bottom tab bar; chosen by Kaan on 14 Dec 2026. Not a code dependency: only these
 | medal_01.svg | Medal01Icon |
 | fire.svg | FireIcon |
 | checkmark_circle_02.svg | CheckmarkCircle02Icon |
+| loading_03.svg | Loading03Icon |

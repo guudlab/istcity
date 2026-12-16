@@ -74,6 +74,48 @@ func test_welcome_animates_in() -> void:
 	await wait_seconds(1.2)
 	assert_almost_eq(card.modulate.a, 1.0, 0.01)
 	assert_almost_eq(logo.scale.x, 1.0, 0.01)
-	assert_true(WelcomePage.code_complete("123456"))
-	assert_false(WelcomePage.code_complete("12345"))
-	assert_false(WelcomePage.code_complete("12a456"))
+
+
+func test_email_code_lengths() -> void:
+	assert_eq(WelcomePage.CODE_LENGTH, 8, "Supabase sends 8-digit codes")
+	assert_true(WelcomePage.code_complete("12345678"), "8 digits: checked at once")
+	assert_false(WelcomePage.code_complete("123456"), "6 digits do not auto-submit")
+	assert_false(WelcomePage.code_complete("1234a678"))
+	assert_true(WelcomePage.code_valid("123456"), "Doğrula still accepts 6")
+	assert_true(WelcomePage.code_valid(" 12345678 "))
+	assert_true(WelcomePage.code_valid("1234567890"))
+	assert_false(WelcomePage.code_valid("12345"))
+	assert_false(WelcomePage.code_valid("12345678901"))
+	assert_false(WelcomePage.code_valid("12a45678"))
+
+
+func test_code_input_takes_eight_digits() -> void:
+	var w := WelcomePage.new()
+	add_child_autofree(w)
+	w.show_step("code")
+	var input: LineEdit = w.find_child("CodeInput", true, false)
+	assert_gte(input.max_length, 8)
+	input.text = "12345678"
+	assert_eq(input.text, "12345678", "all 8 digits stay in the field")
+
+
+func test_busy_button_spins_instead_of_wait_text() -> void:
+	var w := WelcomePage.new()
+	add_child_autofree(w)
+	w.show_step("email")
+	var send: Button = w.find_child("Send", true, false)
+	w._set_busy(true, "Send")
+	assert_true(ButtonSpinner.is_spinning(send))
+	assert_eq(send.text, "", "label hidden behind the spinner")
+	assert_true(send.disabled)
+	assert_not_null(send.get_node_or_null(ButtonSpinner.NODE_NAME))
+	var msg: Label = w.find_child("Message", true, false)
+	assert_false(msg.visible, "no \"Bekle…\" text")
+	var back: Button = w.find_child("Back", true, false)
+	assert_true(back.disabled, "other buttons locked, no spinner")
+	assert_false(ButtonSpinner.is_spinning(back))
+	w._set_busy(false)
+	assert_false(ButtonSpinner.is_spinning(send))
+	assert_eq(send.text, "Kod gönder")
+	assert_false(send.disabled)
+	assert_false(back.disabled)
