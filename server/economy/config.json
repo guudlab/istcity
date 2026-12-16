@@ -1,6 +1,6 @@
 {
-  "_comment": "Economy numbers (architecture §15, approved by Kaan 14 Dec 2026, PR 46; version 2 adds the business catalog of economy/businesses.json, same numbers; version 3 adds `social`, §18; version 4 adds economy/engagement.json, §20, same numbers here). Bump economy_version on every change; it is stored on prices and ledger rows. Prices change on the next curation run (Backend import); owned buildings keep price_paid and income_per_hour.",
-  "economy_version": 4,
+  "_comment": "Economy numbers (architecture §15, approved by Kaan 14 Dec 2026, PR 46; version 2 adds the business catalog of economy/businesses.json, same numbers; version 3 adds `social`, §18; version 4 adds economy/engagement.json, §20, same numbers here; version 5 adds `partnership`, §21, approved by Kaan 16 Dec 2026, PR 78). Bump economy_version on every change; it is stored on prices and ledger rows. Prices change on the next curation run (Backend import); owned buildings keep price_paid and income_per_hour.",
+  "economy_version": 5,
   "currency": "AKC",
   "starting_grant": 50000,
   "max_properties_per_player": 20,
@@ -37,5 +37,19 @@
     "chat_keep": 200,
     "reports_to_hide": 3,
     "chat_channels": ["genel", "sultanahmet"]
+  },
+  "partnership": {
+    "_comment": "Phase 8 (architecture §21.1, approved by Kaan 16 Dec 2026, PR 78; economy_version 5). Fractions have at most two decimals (SQL uses hundredths).",
+    "units": 10,
+    "max_sold_units": 5,
+    "max_partners": 4,
+    "max_partnerships": 10,
+    "manager_cut": 0.10,
+    "min_unit_price": 0.5,
+    "max_unit_price": 3,
+    "trade_fee": 0.05,
+    "invite_hours": 48,
+    "listing_days": 7,
+    "max_listings_per_building": 3
   }
 }

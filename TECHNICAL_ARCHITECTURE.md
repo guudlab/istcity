@@ -1358,6 +1358,9 @@ buildings without an owner (from the city), partner chat, everything of the old 
   manager's own money. Shares pay a little less than owning, because the partner does nothing.
   The manager gets 4 400 − 220 fee = 4 180 Akçe at once and keeps 82 % of the income.
 - `economy_report.ts` adds a partnership line: payback of a share vs. owning, per business type.
+- **As built (8.1):** `src/economy/partnership.ts`; config also has `max_listings_per_building: 3`
+  (§21.3). Measured: share payback ≈ 1.11 × the owner's (median kafe 234 h vs 211 h opened),
+  selling 5 shares at unit value raises 48 % of the book value (ROADMAP 8.1).
 
 ### 21.2 Who can do what
 | Action | Manager | Partner | Anyone else (linked, named) |

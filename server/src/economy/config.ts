@@ -1,4 +1,5 @@
 import { validateSocial, type SocialConfig } from "./social.ts";
+import { validatePartnership, type PartnershipConfig } from "./partnership.ts";
 /**
  * Economy configuration (architecture §15): the numbers behind prices, income and limits.
  * The committed file is `server/economy/config.json`; `validateEconomy` refuses bad values
@@ -25,6 +26,7 @@ export interface EconomyConfig {
   price: PriceConfig; income: IncomeConfig; rate_limit: { writes_per_minute: number };
   businesses?: BusinessCatalog;
   social?: SocialConfig;
+  partnership?: PartnershipConfig;
   engagement?: EngagementConfig;
 }
 
@@ -55,6 +57,7 @@ export function validateEconomy(raw: unknown): EconomyConfig {
   if (!posNum(i.default_category_factor) || i.default_category_factor > 5) fail("income.default_category_factor");
   if (!posInt(c.rate_limit?.writes_per_minute)) fail("rate_limit.writes_per_minute");
   if (c.social !== undefined) validateSocial(c.social);
+  if (c.partnership !== undefined) validatePartnership(c.partnership);
   return c;
 }
 
