@@ -14,6 +14,8 @@ var quality: QualityManager
 var map_manager: MapManager
 ## Sound (§19); the "Ses" section is hidden without it.
 var audio: GameAudio
+## Phone reminders (§20.5); the "Bildirimler" section shows only where the plugin exists.
+var phone: PhoneNotifications
 
 var _account: Button
 var _quality_seg: PanelContainer
@@ -69,6 +71,8 @@ func build() -> void:
 
 	if audio != null:
 		_build_sound()
+	if phone != null and phone.available():
+		_build_notifications()
 
 	body.add_child(UiKit.section("Hakkında"))
 	var credit: String = AttributionLabel.text_for(map_manager.manifest) if map_manager != null else AppConfig.OSM_ATTRIBUTION
@@ -116,6 +120,35 @@ func _build_sound() -> void:
 	for spec: Array in [["Müzik", "music", "Music"], ["Efektler", "sfx", "Effects"], ["Şehir ve deniz", "ambience", "Ambience"]]:
 		rows.append(_volume_row(spec[0], spec[1], spec[2]))
 	body.add_child(UiKit.fill_group(UiKit.group_card(), rows))
+
+
+## "Bildirimler": a switch per reminder kind and a test notification.
+func _build_notifications() -> void:
+	body.add_child(UiKit.section("Bildirimler"))
+	var rows: Array = []
+	for kind: String in ReminderPlanner.KINDS:
+		var label: Array = ReminderPlanner.LABELS[kind]
+		var row := UiKit.toggle_row(label[0], label[1], phone.settings.is_on(kind), func(on: bool) -> void:
+			phone.settings.enabled[kind] = on
+			phone.settings.save(phone.settings_path))
+		row.name = "Notify_" + kind
+		rows.append(row)
+	var test := UiKit.row("Bildirim testi", "10 sn sonra bir bildirim gönderir", "", "notification_01", false)
+	test.name = "NotifyTest"
+	test.pressed.connect(func() -> void: _on_notify_test(test))
+	rows.append(test)
+	body.add_child(UiKit.fill_group(UiKit.group_card(), rows))
+
+
+func _on_notify_test(row: Button) -> void:
+	var t := row.find_child("Title", true, false) as Label
+	if phone.send_test():
+		t.text = "Bildirim testi: 10 sn içinde gelecek"
+		return
+	if phone.ask_permission_once():
+		t.text = "Bildirim testi: önce izin ver"
+	else:
+		t.text = "Bildirim testi: izin kapalı (iPhone Ayarlar → iCityLive)"
 
 
 ## A labelled volume slider bound to [param key] of the audio settings.

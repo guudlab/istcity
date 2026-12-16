@@ -125,13 +125,15 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const p = await requirePlayer(req, deps);
       // Also the client's heartbeat (once a minute): answers with how many players were seen recently,
       // and makes sure the player has a wallet with the starting grant (Phase 4).
-      // Phase 7 (§20.5): also the dots for the bell (unread) and the daily icon (claimable).
+      // Phase 7 (§20.5): also the dots for the bell (unread) and the daily icon (claimable),
+      // and the inputs of the phone reminders (streak, next_event_at).
       const [me, online, dots] = await withDb(deps, async (db) => {
         const m = await eco.ensurePlayer(db, p.userId);
         return [m, await q.onlineCount(db, ONLINE_WINDOW_S), await eng.counts(db, p.userId)] as const;
       });
       return json({ user_id: p.userId, is_anonymous: p.isAnonymous, created_at: me.created_at, online, online_window_s: ONLINE_WINDOW_S,
-        wallet: { balance: me.balance }, unread: dots.unread, claimable: dots.claimable });
+        wallet: { balance: me.balance }, unread: dots.unread, claimable: dots.claimable,
+        streak: dots.streak, next_event_at: dots.next_event_at });
     })
     .on("GET", "/v1/me/wallet", async (req) => {
       const p = await requirePlayer(req, deps);

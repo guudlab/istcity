@@ -7,6 +7,8 @@ extends UiPage
 
 var service: EngagementService
 var wallet: WalletService
+## Phone reminders (§20.5): the permission prompt follows the first streak claim.
+var phone: PhoneNotifications
 
 var _note: Label
 var _streak_title: Label
@@ -220,7 +222,7 @@ func _claim_row(icon_name: String, title_text: String, line: String, reward: int
 
 
 func _on_streak() -> void:
-	await _claim(func() -> Dictionary: return await service.claim_streak())
+	await _claim(func() -> Dictionary: return await service.claim_streak(), true)
 
 
 func _on_task(slot: int) -> void:
@@ -231,7 +233,7 @@ func _on_bonus() -> void:
 	await _claim(func() -> Dictionary: return await service.claim_bonus())
 
 
-func _claim(call: Callable) -> void:
+func _claim(call: Callable, streak: bool = false) -> void:
 	if service == null or _busy:
 		return
 	_busy = true
@@ -243,4 +245,7 @@ func _claim(call: Callable) -> void:
 	if wallet != null and r.has("balance"):
 		wallet.apply_balance(int(r["balance"]))
 	show_daily(await service.daily())
-	UiFx.show_text(_note, "%s ve %d XP kazandın." % [EngagementView.reward_text(int(r.get("amount", 0))), int(r.get("xp", 0))])
+	var text: String = "%s ve %d XP kazandın." % [EngagementView.reward_text(int(r.get("amount", 0))), int(r.get("xp", 0))]
+	if streak and phone != null and phone.ask_permission_once():
+		text += " Hatırlatma göndermek için bildirim izni istiyoruz."
+	UiFx.show_text(_note, text)

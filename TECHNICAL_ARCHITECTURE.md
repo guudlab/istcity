@@ -1226,6 +1226,16 @@ addon copied into `client/addons/` and enabled in the iOS export preset. Step 7.
 spike on an iPhone build for Godot 4.8; if it does not work, the fallback is the in-game inbox only
 and the plan says so. Approving this plan approves this one addon.
 
+**As built (7.6).** The plugin now lives at `godot-mobile-plugins/godot-notification-scheduler`
+(same author and licence); v6.0 is vendored unmodified (see
+`client/addons/NotificationSchedulerPlugin/README_ICITYLIVE.md`). `PhoneNotifications` calls the
+`NotificationSchedulerPlugin` singleton directly (`initialize`, `schedule` with `delay` seconds,
+`cancel`, permission calls); the addon's GDScript wrapper is not exported. Plans are made when
+the app is paused or loses focus and cancelled when it comes back, so nothing fires while the
+player is in the game. Inputs: the wallet's `full_at` and the heartbeat's `streak` and
+`next_event_at` (added to `GET /v1/me` by `game.me_counts`). "Kasan doldu" uses the wallet's
+`full_at`, i.e. when every store is full.
+
 ### 20.6 Data model (migration `phase7_engagement`)
 | Table / change | Purpose |
 |---|---|

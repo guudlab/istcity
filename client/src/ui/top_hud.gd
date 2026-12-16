@@ -64,6 +64,8 @@ var _inbox_dot: Control
 ## Last heartbeat dots: unread notifications and claimable rewards (-1 = unknown).
 var unread: int = -1
 var claimable: int = -1
+## The last heartbeat answer (GET /v1/me); phone reminders read streak and next_event_at.
+var last_me: Dictionary = {}
 
 
 func _ready() -> void:
@@ -178,6 +180,7 @@ func _heartbeat() -> void:
 	var d: Variant = res.json()
 	if res.ok() and d is Dictionary and (d as Dictionary).has("online"):
 		_online_count = int((d as Dictionary)["online"])
+		last_me = d
 		set_counts(int((d as Dictionary).get("unread", 0)), int((d as Dictionary).get("claimable", 0)))
 	elif res.status == 0:
 		_online_count = -1
