@@ -47,7 +47,7 @@ Derived from OSM tags by the data pipeline, used for visuals now and gameplay la
 Purchasable types and landmark handling are decided (§3, 14 Dec 2026): residential, retail and office buildings can be bought; religious, historic and public buildings are landmarks that boost their surroundings. The PoC only displays the category.
 
 ## 5. Core loop (target, post-PoC)
-Explore → select a building → see its info → buy (server-validated) → open or assign a business → collect active income (tasks/customers) and offline income → upgrade → expand to more properties → visit, trade and partner with others. Phases 4–5 cover everything up to "expand" (architecture §15, §17); visiting, offers, a player market, chat and a leaderboard are Phase 6 (§18); a daily login streak, daily tasks, achievements and notifications are Phase 7 (§20, Kaan's choice 16 Dec 2026); partnerships moved to Phase 8.
+Explore → select a building → see its info → buy (server-validated) → open or assign a business → collect active income (tasks/customers) and offline income → upgrade → expand to more properties → visit, trade and partner with others. Phases 4–5 cover everything up to "expand" (architecture §15, §17); visiting, offers, a player market, chat and a leaderboard are Phase 6 (§18); a daily login streak, daily tasks, achievements and notifications are Phase 7 (§20, Kaan's choice 16 Dec 2026); partnerships are Phase 8 (§21, Kaan's choice 16 Dec 2026): a building is split into 10 shares, the owner manages it and keeps at least half, partners buy shares and get their part of the passive income.
 
 ## 6. Phase 1 player experience (proof of concept)
 - Launch straight into a ~1.5 km² slice of the Historical Peninsula around Sultanahmet.
