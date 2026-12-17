@@ -51,7 +51,6 @@ var _event_text: Label
 var _event_button: Button
 var _section: Label
 var _rows: VBoxContainer
-var _message: Label
 var _name_edit: LineEdit
 var _picked_type: String = ""
 ## Name typed (or proposed) in the open flow.
@@ -164,11 +163,6 @@ func build() -> void:
 	_sheet.add_child(_build_store())
 	_event_card = _build_event_card()
 	_sheet.add_child(_event_card)
-	_message = UiKit.text("", UiTheme.FONT_BODY, UiTheme.CORAL, true)
-	_message.name = "Message"
-	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message.visible = false
-	_sheet.add_child(_message)
 	_section = UiKit.text("Geliştirmeler", UiTheme.FONT_CALLOUT, UiTheme.NAVY, true)
 	_section.name = "Section"
 	_sheet.add_child(_section)
@@ -240,10 +234,12 @@ func reload() -> void:
 func _show_error(t: String) -> void:
 	_name.text = "İşletme"
 	_sub.text = ""
-	_set_message(t)
 	_event_card.visible = false
 	_section.visible = false
 	UiPage.clear(_rows)
+	var empty := UiKit.empty_state("wifi_01", "Bağlantı yok", t)
+	empty.name = "Error"
+	_rows.add_child(empty)
 
 
 func _render() -> void:
@@ -294,10 +290,10 @@ func _balance_value() -> int:
 	return wallet.state.balance if wallet != null and wallet.state != null else -1
 
 
-func _set_message(t: String, good: bool = false) -> void:
-	UiFx.show_text(_message, t)
-	_message.visible = not t.is_empty()
-	_message.add_theme_color_override("font_color", UiTheme.SUCCESS if good else UiTheme.CORAL)
+## Result and error lines float in a [UiToast] above the screen, so the sheet keeps
+## its height (Kaan, 17 Dec 2026). [param kind]: "good", "bad" or "info".
+func _set_message(t: String, kind: String = "bad") -> void:
+	UiToast.of(self).say(t, kind)
 
 
 # ---------------------------------------------------------------- store card
@@ -358,7 +354,7 @@ func _on_collect() -> void:
 	busy = false
 	if str(r["result"]) == "ok":
 		var amount: int = int(r.get("collected", 0))
-		_set_message("+%s Akçe toplandı" % PropertyInfo.group_thousands(amount) if amount > 0 else "", true)
+		_set_message("+%s Akçe toplandı" % PropertyInfo.group_thousands(amount) if amount > 0 else "", "good")
 		if wallet != null:
 			wallet.apply_balance(int(r.get("balance", 0)))
 	else:
@@ -425,7 +421,7 @@ func _on_event() -> void:
 		str(ev.get("title", "Etkinlik")), str(ev.get("task", "sipariş")), BusinessView.event_reward(detail, cat) if cat != null else 0)
 	var res: Dictionary = await event_play.finished
 	if str(res.get("result", "")) == "ok":
-		_set_message("Etkinlik tamam! +%s Akçe" % PropertyInfo.group_thousands(int(res.get("reward", 0))), true)
+		_set_message("Etkinlik tamam! +%s Akçe" % PropertyInfo.group_thousands(int(res.get("reward", 0))), "good")
 		if wallet != null:
 			wallet.apply_balance(int(res.get("balance", 0)))
 	elif str(res.get("result", "")) != "cancelled":
@@ -484,7 +480,7 @@ func _on_buy(id: String, cost: int) -> void:
 		return
 	if confirming != id:
 		confirming = id
-		_set_message("%s Akçe harcansın mı? Onaylamak için tekrar dokun." % PropertyInfo.group_thousands(cost))
+		_set_message("%s Akçe harcansın mı? Onaylamak için tekrar dokun." % PropertyInfo.group_thousands(cost), "info")
 		_render()
 		return
 	confirming = ""
@@ -499,7 +495,7 @@ func _on_buy(id: String, cost: int) -> void:
 func _after_write(r: Dictionary, ok_text: String) -> void:
 	if str(r["result"]) == "ok":
 		var settled: int = int(r.get("settled", 0))
-		_set_message(ok_text + (" Kasadaki %s Akçe cüzdanına geçti." % PropertyInfo.group_thousands(settled) if settled > 0 else ""), true)
+		_set_message(ok_text + (" Kasadaki %s Akçe cüzdanına geçti." % PropertyInfo.group_thousands(settled) if settled > 0 else ""), "good")
 		if wallet != null:
 			wallet.apply_balance(int(r.get("balance", 0)))
 		if detail != null:
@@ -693,4 +689,4 @@ func _on_list() -> void:
 	if str(r["result"]) == "ok":
 		show_listing(r.get("listing") if r.get("listing") is Dictionary else {})
 	else:
-		UiFx.show_text(_market_note, SocialService.message_for(r))
+		_set_message(SocialService.message_for(r))

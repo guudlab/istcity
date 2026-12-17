@@ -17,7 +17,13 @@ var audio: GameAudio
 ## Phone reminders (§20.5); the "Bildirimler" section shows only where the plugin exists.
 var phone: PhoneNotifications
 
+## "Oyuncu adı" card shared with Profil (set by main.gd); the row is hidden without it.
+var name_sheet: NameSheet
+## Phase 6 social service for the current name; null offline.
+var social: SocialService
+
 var _account: Button
+var _name_row: Button
 var _quality_seg: PanelContainer
 var _quality_note: Label
 
@@ -32,7 +38,14 @@ func build() -> void:
 	body.add_child(UiKit.section("Hesap"))
 	_account = UiKit.row("Hesap", "", "", "mail_01")
 	_account.pressed.connect(func() -> void: account_requested.emit())
-	body.add_child(UiKit.fill_group(UiKit.group_card(), [_account]))
+	var account_rows: Array = [_account]
+	if name_sheet != null:
+		_name_row = UiKit.row("Oyuncu adı", "Sohbette ve sıralamada görünür", "", "user")
+		_name_row.name = "NameRow"
+		_name_row.pressed.connect(func() -> void: name_sheet.open(name_sheet.current))
+		name_sheet.saved.connect(func(r: Dictionary) -> void: _show_name(r.get("display_name")))
+		account_rows.append(_name_row)
+	body.add_child(UiKit.fill_group(UiKit.group_card(), account_rows))
 
 	body.add_child(UiKit.section("Dil"))
 	body.add_child(UiKit.fill_group(UiKit.group_card(), [UiKit.row("Oyun dili", "İngilizce sonra eklenecek", "Türkçe", "", false)]))
@@ -95,6 +108,23 @@ func refresh() -> void:
 		t.get_parent().add_child(sub)
 	sub.text = "Sunucu bağlı değil" if auth == null else ("E-posta ile bağlı" if s != null and not s.is_anonymous else "Misafir · e-posta bağla")
 	_refresh_quality()
+	if _name_row != null and social != null:
+		_load_name()
+
+
+func _load_name() -> void:
+	var r: Dictionary = await social.profile()
+	if str(r.get("result", "")) == "ok":
+		_show_name(r.get("display_name"))
+
+
+## Shows the server's display name on the "Oyuncu adı" row (null = none chosen yet).
+func _show_name(n: Variant) -> void:
+	var name_now: String = str(n) if n != null else ""
+	name_sheet.current = name_now
+	var sub := _name_row.find_child("Subtitle", true, false) as Label
+	if sub != null:
+		sub.text = name_now if not name_now.is_empty() else "Seç: sohbet ve ticaret için gerekli"
 
 
 func _refresh_quality() -> void:
