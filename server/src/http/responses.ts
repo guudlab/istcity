@@ -11,7 +11,10 @@ export type ErrorCode = "bad_request" | "unauthenticated" | "insufficient_funds"
   | "needs_name" | "needs_link" | "own_building" | "offer_exists" | "offer_closed" | "listing_closed" | "name_taken"
   | "name_cooldown" | "bad_amount" | "chat_slow" | "too_many_offers" | "buyer_limit"
   // Phase 7 (§20.7)
-  | "not_ready";
+  | "not_ready"
+  // Phase 8 (§21.8)
+  | "has_partners" | "too_many_partners" | "partnership_limit" | "not_enough_units" | "manager_must_keep" | "own_listing"
+  | "not_invited" | "not_partner" | "bad_units" | "too_many_listings";
 
 const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
@@ -54,6 +57,16 @@ const STATUS: Record<ErrorCode, number> = {
   chat_slow: 429,
   too_many_offers: 429,
   not_ready: 409,
+  has_partners: 409,
+  too_many_partners: 409,
+  partnership_limit: 409,
+  not_enough_units: 409,
+  manager_must_keep: 409,
+  own_listing: 409,
+  not_invited: 403,
+  not_partner: 403,
+  bad_units: 422,
+  too_many_listings: 409,
 };
 
 /** True when `code` is one of the API's error codes. */

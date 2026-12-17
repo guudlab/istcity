@@ -134,8 +134,9 @@ export async function purchase(sql: Sql, userId: string, propertyId: string, exp
 }
 
 /** Collects all income, or one property's (game.collect). */
-export async function collect(sql: Sql, userId: string, key: string, propertyId: string | null = null): Promise<{ collected: number; properties: number; balance: number; replayed: boolean }> {
+export async function collect(sql: Sql, userId: string, key: string, propertyId: string | null = null): Promise<{ collected: number; paid_out: number; properties: number; balance: number; replayed: boolean }> {
   await ensurePlayer(sql, userId);
   const r = unwrap(await asApi(sql, async (tx) => (await tx`select game.collect(${userId}, ${key}, ${propertyId}::uuid) as r`)[0].r as Record<string, unknown>));
-  return { collected: Number(r.collected), properties: Number(r.properties), balance: Number(r.balance), replayed: r.replayed === true };
+  // paid_out: the whole amount paid to every holder (§21.4); older answers (before 8.2) have none.
+  return { collected: Number(r.collected), paid_out: Number(r.paid_out ?? r.collected), properties: Number(r.properties), balance: Number(r.balance), replayed: r.replayed === true };
 }
