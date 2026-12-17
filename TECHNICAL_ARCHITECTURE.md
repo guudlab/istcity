@@ -1423,6 +1423,9 @@ buildings without an owner (from the city), partner chat, everything of the old 
   an offer answer `409 has_partners` while partners exist.
 - **Retired property** (§15.4 review list): the review also lists the partners and their units;
   the manual fix pays everyone book value.
+- **As built (8.3):** whole-building functions are wrapped (`make_offer` → `make_offer_whole` etc.)
+  so the `has_partners` check locks the ownership row first; at most 3 active share listings per
+  building (`max_listings_per_building`, error `too_many_listings`).
 - **Net worth** (§18.2) becomes: wallet + Σ (book value × own units / 10) over owned and
   partnered buildings. Leaderboard and the `rich` achievement use it unchanged.
 

@@ -212,7 +212,7 @@ test("API: GET /v1/me/daily picks tasks once; claim routes", { skip }, async () 
   await calm();
   const d = await (await get("/v1/me/daily")).json() as R;
   assert.equal(d.streak.claimed_today, true, "U2 claimed in the streak test");
-  const want = pickTasks(eng, U2, d.day, { buildings: 3, businesses: 0, empty_buildings: 3, max_properties: 20, has_name: false, linked: false }).map((x) => x.id);
+  const want = pickTasks(eng, U2, d.day, { buildings: 3, businesses: 0, empty_buildings: 3, max_properties: 20, has_name: true, linked: false }).map((x) => x.id);
   assert.deepEqual(d.tasks.map((t: R) => t.kind), want);
   assert.deepEqual((await (await get("/v1/me/daily")).json() as R).tasks.map((t: R) => t.kind), want, "stable");
   const s = await post("/v1/me/daily/streak");
