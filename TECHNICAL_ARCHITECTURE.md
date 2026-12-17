@@ -1561,7 +1561,7 @@ with a business it reports the business name (`business`), otherwise the buildin
 "I own this building in real life" or anything else). Nothing is automatic. Staff handling until
 the Phase 9 staff tools: an unowned building goes to `server/curation/overrides.csv` as
 `not_for_sale` and curation re-runs; an owned one needs a refund to its owner (not built yet, see
-KNOWN_ISSUES). Players' and owners' names never appear in reports shown to anyone.
+KNOWN_ISSUES).
 
 ### 22.4 Virtual-ownership notice
 `AppConfig.VIRTUAL_NOTICE_SHORT` ("Sanal mülk: gerçek sahibi ya da işletmesiyle ilgisi yoktur.")
