@@ -37,7 +37,7 @@ jobs:
     name: Server tests (node:test + PostGIS + Deno check)
     # Pinned: the PostgreSQL 16 + PostGIS packages below are Ubuntu 24.04's (ubuntu-latest is 26.04 now).
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
     steps:
@@ -60,7 +60,9 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Unit and integration tests (Node, real PostGIS)
         working-directory: server
-        run: node --test "test/**/*.test.ts"
+        # One file at a time: files running in parallel against one PostgreSQL hang (seen since the
+        # switch to the runner's PostgreSQL, 16 Dec 2026); serial takes about 3 minutes.
+        run: node --test --test-concurrency=1 --test-timeout=120000 "test/**/*.test.ts"
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

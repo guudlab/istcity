@@ -13,6 +13,7 @@ import * as eco from "./db/economy.ts";
 import * as biz from "./db/business.ts";
 import * as soc from "./db/social.ts";
 import * as eng from "./db/engagement.ts";
+import * as part from "./db/partnership.ts";
 
 /** Dependencies injected into the app (tests pass stubs). */
 export interface AppDeps {
@@ -147,7 +148,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const p = await requirePlayer(req, deps);
       const body = await readBody(req);
       const r = await withDb(deps, (db) => eco.collect(db, p.userId, idempotencyKey(body)));
-      return json({ collected: r.collected, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
+      return json({ collected: r.collected, paid_out: r.paid_out, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
     })
     // ---- Phase 5: businesses (§17.6) ----
     .on("GET", "/v1/catalog/businesses", async (req) => {
@@ -183,7 +184,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const id = uuidParam(params.id, "property");
       const body = await readBody(req);
       const r = await withDb(deps, (db) => eco.collect(db, p.userId, idempotencyKey(body), id));
-      return json({ collected: r.collected, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
+      return json({ collected: r.collected, paid_out: r.paid_out, properties: r.properties, replayed: r.replayed, wallet: { balance: r.balance } });
     })
     .on("POST", "/v1/me/events/:id/start", async (req, params) => {
       const p = await requirePlayer(req, deps);
@@ -284,6 +285,10 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     .on("GET", "/v1/market", async (req) => {
       const p = await requirePlayer(req, deps);
       const u = new URL(req.url);
+      if (u.searchParams.get("kind") === "shares") {
+        const pg = Math.min(Math.max(Number.parseInt(u.searchParams.get("page") ?? "0", 10) || 0, 0), 100);
+        return json(await withDb(deps, (db) => part.shareMarket(db, p, pg)));
+      }
       const sort = (u.searchParams.get("sort") ?? "new") as soc.MarketSort;
       if (!["new", "price", "income"].includes(sort)) throw new HttpError("bad_request", "sort must be new, price or income");
       const page = Math.min(Math.max(Number.parseInt(u.searchParams.get("page") ?? "0", 10) || 0, 0), 100);
@@ -295,6 +300,46 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       const body = await readBody(req);
       const r = await withDb(deps, (db) => soc.buyListing(db, p, id, positiveInt(body, "expected_price"), idempotencyKey(body)));
       return json({ ...r, wallet: { balance: r.balance } });
+    })
+    // ---- Phase 8: partnerships (§21.8) ----
+    .on("GET", "/v1/properties/:id/partners", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      return json(await withDb(deps, (db) => part.partners(db, p, id)));
+    })
+    .on("POST", "/v1/me/properties/:id/shares", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      const invitee = body.invitee_name === undefined || body.invitee_name === null ? null : body.invitee_name;
+      if (invitee !== null && (typeof invitee !== "string" || invitee.trim().length < 3 || invitee.length > 20)) {
+        throw new HttpError("bad_request", "invitee_name must be a display name");
+      }
+      return json(await withDb(deps, (db) => part.createListing(db, p, id, positiveInt(body, "units"), positiveInt(body, "unit_price"), invitee as string | null)));
+    })
+    .on("POST", "/v1/share-listings/:id/:action", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "listing");
+      if (params.action === "cancel" || params.action === "decline") {
+        return json(await withDb(deps, (db) => part.closeListing(db, p, id, params.action as "cancel" | "decline")));
+      }
+      if (params.action !== "buy") throw new HttpError("not_found", "no such action");
+      const body = await readBody(req);
+      const r = await withDb(deps, (db) => part.buyListing(db, p, id, positiveInt(body, "expected_price"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("POST", "/v1/me/properties/:id/buyout", async (req, params) => {
+      const p = await requirePlayer(req, deps);
+      const id = uuidParam(params.id, "property");
+      const body = await readBody(req);
+      if (typeof body.partner_id !== "string") throw new HttpError("bad_request", "partner_id must be a player id");
+      const partner = uuidParam(body.partner_id, "partner");
+      const r = await withDb(deps, (db) => part.buyout(db, p, id, partner, positiveInt(body, "expected_price"), idempotencyKey(body)));
+      return json({ ...r, wallet: { balance: r.balance } });
+    })
+    .on("GET", "/v1/me/partnerships", async (req) => {
+      const p = await requirePlayer(req, deps);
+      return json(await withDb(deps, (db) => part.myPartnerships(db, p)));
     })
     .on("GET", "/v1/chat/:channel", async (req, params) => {
       const p = await requirePlayer(req, deps);

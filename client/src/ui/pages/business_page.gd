@@ -66,6 +66,9 @@ var _market_box: VBoxContainer
 var _market_edit: LineEdit
 var _market_button: Button
 var _market_note: Label
+## Phase 8 (§21.9): the "Ortaklar" card; null service offline.
+var partnership: PartnershipService
+var _partners: PartnersCard
 
 
 func _init() -> void:
@@ -84,6 +87,8 @@ func show_property(pid: String, p_owned_count: int = 0) -> void:
 		detail = null
 		_picked_type = ""
 		_name_value = ""
+		if _partners != null:
+			_partners.reset()
 	property_id = pid
 	owned_count = p_owned_count
 	confirming = ""
@@ -163,6 +168,14 @@ func build() -> void:
 	_sheet.add_child(_build_store())
 	_event_card = _build_event_card()
 	_sheet.add_child(_event_card)
+	_partners = PartnersCard.new()
+	_partners.service = partnership
+	_partners.wallet = wallet
+	_partners.visible = false
+	_partners.written.connect(func(_r: Dictionary) -> void:
+		_sync_market()
+		reload())
+	_sheet.add_child(_partners)
 	_section = UiKit.text("Geliştirmeler", UiTheme.FONT_CALLOUT, UiTheme.NAVY, true)
 	_section.name = "Section"
 	_sheet.add_child(_section)
@@ -221,6 +234,7 @@ func refresh() -> void:
 	_render()
 	_focus_building()
 	_load_listing()
+	_load_partners()
 
 
 ## Re-reads the detail after a write (keeps the current one on failure).
@@ -664,7 +678,7 @@ func _load_listing() -> void:
 ## Shows the market row for [param l] (the active listing or {}); also used by tests.
 func show_listing(l: Dictionary) -> void:
 	listing = l
-	_market_box.visible = social != null and detail != null
+	_sync_market()
 	if listing.is_empty():
 		var suggest: int = int(round(float(detail.price_paid if detail != null else 0) * 1.2))
 		if _market_edit.text.is_empty() or not _market_edit.editable:
@@ -677,6 +691,25 @@ func show_listing(l: Dictionary) -> void:
 		_market_edit.editable = false
 		_market_button.text = "İlanı kaldır"
 		UiFx.show_text(_market_note, "Pazarda: %s Akçe. Teklifler Profil → Teklifler'de." % PropertyInfo.group_thousands(int(listing.get("price", 0))))
+
+
+## Loads the cap table into the "Ortaklar" card (§21.9).
+func _load_partners() -> void:
+	if partnership == null or property_id.is_empty():
+		_partners.visible = false
+		return
+	await _partners.load_property(property_id)
+	_sync_market()
+
+
+## A building with partners cannot be sold whole (§21.5): the Pazar box hides.
+func _sync_market() -> void:
+	_market_box.visible = social != null and detail != null and not PartnershipView.has_partners(_partners.data)
+
+
+## The "Ortaklar" card (for tests and main.gd).
+func partners_card() -> PartnersCard:
+	return _partners
 
 
 func _on_list() -> void:

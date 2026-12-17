@@ -26,6 +26,7 @@ const ACHIEVEMENTS: Dictionary = {
 	"trader": ["ticaret", "arrow_data_transfer_horizontal"],
 	"loyal": ["gün seri", "fire"],
 	"rich": ["Akçe", "money_safe"],
+	"partner": ["ortaklık", "user_group"],
 }
 
 ## Tier names and colours (1 = bronze).
@@ -38,6 +39,7 @@ const NO_TIER := Color("c9d0db")
 const NOTE_ICONS: Dictionary = {
 	"offer_received": "money_safe", "offer_accepted": "checkmark_circle_02", "offer_rejected": "money_safe",
 	"offer_expired": "clock_01", "offer_superseded": "building_03", "listing_sold": "store_01", "likes": "user_group",
+	"share_invite": "mail_01", "share_sold": "user_group", "share_invite_declined": "user_group", "share_bought_back": "money_safe",
 }
 
 
@@ -152,6 +154,14 @@ static func notification_title(n: Dictionary) -> String:
 			return "%s binanı satın aldı" % who
 		"likes":
 			return "Binan bugün %d beğeni aldı" % int(n.get("count", 1))
+		"share_invite":
+			return "%s seni ortaklığa davet etti" % who
+		"share_sold":
+			return "%s hisseni satın aldı" % who
+		"share_invite_declined":
+			return "%s ortaklık davetini reddetti" % who
+		"share_bought_back":
+			return "%s hisseni geri aldı" % who
 	return "Yeni bildirim"
 
 
@@ -169,6 +179,12 @@ static func notification_detail(n: Dictionary) -> String:
 			return "%s Akçe cüzdanında" % amount
 		"likes":
 			return "Son beğenen %s" % (str(n.get("from_name")) if n.get("from_name") != null else "bir oyuncu")
+		"share_invite":
+			return "%s Akçe · Mülklerim'de kabul et ya da reddet" % amount
+		"share_sold", "share_bought_back":
+			return "%s Akçe'lik satış, %%5 kesinti sonrası cüzdanında" % amount
+		"share_invite_declined":
+			return "Hisselerin sende kaldı"
 	return ""
 
 
@@ -179,7 +195,9 @@ static func notification_icon(kind: String) -> String:
 
 ## Where tapping a notification goes: "offers" for offers, "" otherwise.
 static func notification_target(kind: String) -> String:
-	return "offers" if kind.begins_with("offer_") else ""
+	if kind.begins_with("offer_"):
+		return "offers"
+	return "properties" if kind == "share_invite" else ""
 
 
 ## "şimdi" / "12 dk" / "3 sa" / "2 gün" since [param iso].

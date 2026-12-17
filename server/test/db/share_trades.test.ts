@@ -192,11 +192,27 @@ test("expired listings close; too many listings refused", { skip }, async () => 
   assert.equal((await list(U1, 2, 1, UNIT(2))).error, "too_many_listings");
 });
 
+test("inbox rows for invitations, sales, declines and buyouts; Ortak achievement", { skip }, async () => {
+  const kinds = async (u: string) => (await sql`select kind from game.notifications where user_id = ${u} and kind like 'share_%' order by id`).map((r) => r.kind as string);
+  assert.deepEqual(await kinds(U3), ["share_invite", "share_invite", "share_sold"]);
+  const u1 = await kinds(U1);
+  assert.ok(u1.includes("share_invite_declined") && u1.filter((x) => x === "share_sold").length >= 3, JSON.stringify(u1));
+  const [bb] = await sql`select payload from game.notifications where user_id = ${U4} and kind = 'share_bought_back'`;
+  assert.equal(Number(bb.payload.amount), UNIT(1));
+  assert.equal(bb.payload.from, U1);
+  const [inv] = await sql`select payload from game.notifications where user_id = ${U3} and kind = 'share_invite' order by id limit 1`;
+  assert.deepEqual([inv.payload.units, Number(inv.payload.amount), inv.payload.from], [1, UNIT(1), U1]);
+  const prog = await call("achievement_progress", U2) as unknown as Record<string, number>;
+  assert.equal(Number(prog.partner), 2, "bought 2 units, later sold 1");
+  assert.ok(Number((await call("achievement_progress", U1) as unknown as Record<string, number>).partner) >= 5, "every listing U1 sold or bought");
+});
+
 test("cap table holds and the ledger stays healthy", { skip }, async () => {
   const [s] = await sql`select coalesce(sum(units), 0)::int as sold, count(*)::int as n from game.shares where property_id = ${P(1)}`;
   assert.ok(s.sold <= pc.max_sold_units && s.n <= pc.max_partners);
   await assert.rejects(asApi(sql, (tx) => tx`select game.make_offer_whole(${U3}, ${P(3)}, 1000, 'x')`), /permission denied/);
   const r = await ledgerCheck(sql, 20);
   assert.ok(healthy(r), JSON.stringify(r));
+  assert.equal(r.cap_table, 0);
   assert.ok((r.system["system:fees"] ?? 0) > 0);
 });
