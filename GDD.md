@@ -52,7 +52,7 @@ Explore → select a building → see its info → buy (server-validated) → op
 ## 6. Phase 1 player experience (proof of concept)
 - Launch straight into a ~1.5 km² slice of the Historical Peninsula around Sultanahmet.
 - Pan, zoom, rotate and tilt with touch or mouse/keyboard; default isometric view.
-- Tap or click any building: it highlights and a panel shows what we actually know about it: category, OSM name/address if tagged, footprint area, height/levels, OSM id, and a "Focus" button.
+- Tap or click any building: it highlights and a panel shows what we actually know about it: category, OSM address if tagged (names only on landmarks and other unsellable buildings, architecture §22), footprint area, height/levels, OSM id, and a "Focus" button.
 - Ownership, price and business fields show **"Not available yet — no server connected"**. No fake owners or prices.
 - "© OpenStreetMap contributors" attribution is always visible.
 

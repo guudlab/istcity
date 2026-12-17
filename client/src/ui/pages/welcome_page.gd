@@ -366,7 +366,7 @@ func _build() -> void:
 	_logo.custom_minimum_size = Vector2(0, 300)
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_logo)
-	_tag = UiKit.text("Gerçek İstanbul sokaklarında mülk al, işletmeni büyüt.", UiTheme.FONT_CALLOUT, UiTheme.NAVY, true)
+	_tag = UiKit.text("İstanbul sokaklarında sanal mülk al, işletmeni büyüt.", UiTheme.FONT_CALLOUT, UiTheme.NAVY, true)
 	_tag.name = "Tagline"
 	_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -382,6 +382,13 @@ func _build() -> void:
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", UiTheme.SPACE_M)
 	_card.add_child(_body)
+	# §22.4: the virtual-ownership notice, under the card on the first screen.
+	var notice := UiKit.text(AppConfig.VIRTUAL_NOTICE_SHORT, UiTheme.FONT_CAPTION, UiTheme.NAVY)
+	notice.name = "VirtualNotice"
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(notice)
 	_apply_margins(0.0)
 
 

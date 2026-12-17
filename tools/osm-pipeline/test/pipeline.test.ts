@@ -51,10 +51,17 @@ test("descriptive fields: category, height, name, address", () => {
   assert.equal(b.get("r301")!.h, 25);
   assert.equal(b.get("w101")!.cat, "residential");
   assert.equal(b.get("w101")!.lv, 3);
-  assert.equal(b.get("w101")!.name, "Test Apt");
+  assert.equal(b.get("w101")!.name, undefined, "sellable building: real OSM name dropped (§22.1)");
+  assert.equal(b.get("r301")!.name, "Test Camii", "landmark keeps its name");
   assert.equal(b.get("w101")!.addr, "Divanyolu Cd. No:12");
   assert.equal(b.get("w102")!.cat, "commercial");
   for (const x of b.values()) assert.ok(CATEGORIES.includes(x.cat));
+});
+
+test("names: only buildings that can never be sold keep them (§22.1)", () => {
+  const r = run();
+  for (const x of all(r.chunks)) if (x.el) assert.equal(x.name, undefined, x.id);
+  assert.equal(r.manifest.stats.names_dropped, 1);
 });
 
 test("no game state leaks into chunk data", () => {

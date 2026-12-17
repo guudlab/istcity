@@ -18,6 +18,12 @@ const PHYSICS_LAYER_MAP_BUILDINGS: int = 1 << 1
 ## Required data attribution, shown in every build.
 const OSM_ATTRIBUTION: String = "© OpenStreetMap contributors"
 
+## Virtual-ownership notice (architecture §22.4): in-game ownership, prices and businesses are
+## not linked to the real buildings' owners, tenants or businesses. Short form for the
+## building panel and the welcome screen, long form for Ayarlar → Hakkında.
+const VIRTUAL_NOTICE_SHORT: String = "Sanal mülk: gerçek sahibi ya da işletmesiyle ilgisi yoktur."
+const VIRTUAL_NOTICE: String = "iCityLive bir oyundur. Oyundaki mülkler, fiyatlar ve işletmeler sanaldır; gerçek binaların sahipleri, kiracıları ve işletmeleriyle bir bağlantısı yoktur. Binalar yalnızca harita olarak gösterilir."
+
 ## Default isometric view (TECHNICAL_ARCHITECTURE.md §6.5), portrait phone: orthographic camera,
 ## rotated 45° so streets run diagonally, tilted 30° below the horizon
 ## (a "2D isometric map" look, between 2:1 dimetric 26.6° and true isometric 35.3°).

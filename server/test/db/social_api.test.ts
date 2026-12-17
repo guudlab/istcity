@@ -69,6 +69,7 @@ test("profile: guest name first, then a chosen name; bad and taken names", { ski
   assert.equal(p0.buildings, 1);
   assert.equal(p0.level, 1 + Math.floor(Math.sqrt(price / 100 / 50)));
   assert.equal(await code(await post("/v1/me/profile", { display_name: "x" })), "bad_name");
+  assert.equal(await code(await post("/v1/me/profile", { display_name: "Burger King" })), "brand_name");
   const p1 = await (await post("/v1/me/profile", { display_name: "  Kaan  " })).json() as J;
   assert.equal(p1.name, "Kaan");
   assert.equal(await code(await post("/v1/me/profile", { display_name: "KAAN" }, "B")), "name_taken");
@@ -135,6 +136,9 @@ test("chat and reports; unknown channel 404", { skip }, async () => {
   assert.equal((await post("/v1/reports", { kind: "chat", target: String(c.messages[0].id), reason: "küfür" }, "B")).status, 200);
   const after = await (await get(`/v1/chat/genel?after=${c.messages[0].id}`)).json() as J;
   assert.equal(after.messages.length, 0);
+  // §22.3: a building can be reported (real owner asks for removal); unknown kinds are refused.
+  assert.equal((await post("/v1/reports", { kind: "property", target: "00000000-0000-0000-0000-000000000001", reason: "gercek_sahip" }, "B")).status, 200);
+  assert.equal((await post("/v1/reports", { kind: "bina", target: "x" }, "B")).status, 400);
 });
 
 test("leaderboard by worth and level, own rank", { skip }, async () => {

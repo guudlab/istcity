@@ -3,6 +3,7 @@
  * writes go through game.open_business / buy_upgrade / start_event / complete_event, which the API
  * role may only execute. Costs shown to the client come from the same integer maths as the database.
  */
+import { brandIn } from "../economy/brands.ts";
 import { asApi, type Sql, type Tx } from "./client.ts";
 import { HttpError } from "../http/responses.ts";
 import {
@@ -111,6 +112,7 @@ export async function openBusiness(sql: Sql, userId: string, propertyId: string,
     const { catalog: cat } = await catalog(tx);
     const name = cleanBusinessName(cat, rawName);
     if (name === null) throw new HttpError("bad_name", `name must be ${cat.name.min}-${cat.name.max} letters, digits, spaces or ' . - & /, and polite`);
+    if (brandIn(name) !== null) throw new HttpError("brand_name", "real brand names cannot be used (§22.2)");
     return (await tx`select game.open_business(${userId}, ${propertyId}, ${type}, ${name}, ${expectedCost}, ${key}) as r`)[0].r as Record<string, unknown>;
   });
   return writeResult(unwrap(r));

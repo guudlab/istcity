@@ -51,7 +51,8 @@ export async function loadExport(sql: Sql, parsed: ParsedExport, text: string, p
         geojson: JSON.stringify({ type: "MultiPolygon", coordinates: [b.polygon] }),
         lon: b.centroid[0], lat: b.centroid[1], area_m2: b.area_m2, category: b.cat, use: b.use,
         frontage_m: b.fr > 0 ? b.fr : null, landmark_dist_m: b.ld, height_m: b.h, eligible: b.el,
-        mahalle_key: b.mahalle, chunk_i: b.chunk[0], chunk_j: b.chunk[1], name: b.name ?? null, address: b.addr ?? null,
+        mahalle_key: b.mahalle, chunk_i: b.chunk[0], chunk_j: b.chunk[1], // §22.1: sellable buildings never carry a real OSM name (the pipeline drops it too).
+        name: b.el ? null : b.name ?? null, address: b.addr ?? null,
       }));
       await tx`
         insert into map.buildings (snapshot_id, building_id, geom, centroid, area_m2, category, use, frontage_m, landmark_dist_m,

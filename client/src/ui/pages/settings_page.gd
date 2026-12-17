@@ -93,6 +93,11 @@ func build() -> void:
 	data_row.name = "MapData"
 	var version := UiKit.row("Sürüm", "", BuildInfoLabel.format_info(str(ProjectSettings.get_setting("application/config/version", "0.0.0")), BuildInfoLabel.read_commit(BuildInfoLabel.BUILD_INFO_PATH)).trim_prefix("iCityLive "), "", false)
 	body.add_child(UiKit.fill_group(UiKit.group_card(), [data_row, version]))
+	# §22.4: virtual ownership, not linked to real owners, tenants or businesses.
+	var notice := UiKit.text(AppConfig.VIRTUAL_NOTICE, UiTheme.FONT_CAPTION, UiTheme.SUBTLE)
+	notice.name = "VirtualNotice"
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(notice)
 	if quality != null:
 		quality.tier_changed.connect(func(_q: QualitySettings, _a: bool) -> void: _refresh_quality())
 

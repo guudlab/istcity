@@ -101,6 +101,9 @@ test("open business: validation, bad name, price_changed, success, replay", { sk
   const bad = await post(`/v1/me/properties/${pid}/business`, { ...base, name: "amk kafe", idempotency_key: k() });
   assert.equal(bad.status, 422);
   assert.equal((await bad.json() as J).error.code, "bad_name");
+  const brand = await post(`/v1/me/properties/${pid}/business`, { ...base, name: "Starbucks Sirkeci", idempotency_key: k() });
+  assert.equal(brand.status, 422);
+  assert.equal((await brand.json() as J).error.code, "brand_name");
   const changed = await post(`/v1/me/properties/${pid}/business`, { ...base, expected_cost: base.expected_cost + 1, idempotency_key: k() });
   assert.equal(changed.status, 409);
   assert.equal((await changed.json() as J).error.price, base.expected_cost);

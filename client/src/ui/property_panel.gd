@@ -81,6 +81,8 @@ var _offer: Button
 var _ownership: Label
 var _price: Label
 var _source: Label
+var _report: Button
+var _reported_for: PropertyInfo = null
 var _buy: Button
 var _focus: Button
 var _close: Button
@@ -177,7 +179,8 @@ func show_info(p: PropertyInfo) -> void:
 		lines.append(owner_line)
 	_ownership.text = "\n".join(lines)
 	_ownership.visible = not lines.is_empty()
-	_source.text = "Kaynak: %s" % p.source_label
+	_source.text = source_text(p)
+	_refresh_report(p)
 	_refresh_buttons()
 	var was_hidden: bool = not visible or _sheet_tween_hiding()
 	if keep_compact:
@@ -204,6 +207,49 @@ func _set_loading(on: bool) -> void:
 	for bone: Control in [_price_bone, _income_bone, _sale_bone]:
 		bone.visible = on
 		UiFx.pulse(bone, on)
+
+
+## "Kaynak: …" plus the virtual-ownership notice (§22.4) on every building that can be sold.
+static func source_text(p: PropertyInfo) -> String:
+	var t: String = "Kaynak: %s" % p.source_label
+	if not p.landmark:
+		t += "\n" + AppConfig.VIRTUAL_NOTICE_SHORT
+	return t
+
+
+## What "Bildir" files for [param p] (§22.3): another player's business name, or the building
+## itself (a real owner asking for removal). Empty kind when there is nothing to report.
+static func report_target(p: PropertyInfo, card: Dictionary) -> Dictionary:
+	if p == null or p.property_id.is_empty() or p.landmark or p.owned_by_me:
+		return {"kind": ""}
+	if others_building(p) and card.get("business") is Dictionary:
+		return {"kind": "business", "target": p.property_id, "reason": "isletme_adi"}
+	return {"kind": "property", "target": p.property_id, "reason": "gercek_bina"}
+
+
+func _refresh_report(p: PropertyInfo) -> void:
+	if _report == null:
+		return
+	_report.visible = social != null and not str(report_target(p, public_card)["kind"]).is_empty()
+	if p != _reported_for:
+		_report.disabled = false
+		_report.text = "Bildir"
+
+
+func _on_report() -> void:
+	var r: Dictionary = report_target(info, public_card)
+	if social == null or str(r["kind"]).is_empty():
+		return
+	_reported_for = info
+	_report.disabled = true
+	_report.text = "Bildirildi"
+	var res: Dictionary = await social.report(str(r["kind"]), str(r["target"]), str(r["reason"]))
+	if str(res.get("result", "")) == "ok":
+		_set_message("Bildirimin alındı, teşekkürler. İnceleyeceğiz.", "good")
+	else:
+		_report.disabled = false
+		_report.text = "Bildir"
+		_set_message("Bildirim gönderilemedi, biraz sonra tekrar dene.")
 
 
 ## True when [param p] belongs to another player (Phase 6 actions apply).
@@ -829,8 +875,26 @@ func _build() -> void:
 	_offer_send.pressed.connect(_on_send_offer)
 	_offer_box.add_child(_offer_send)
 
+	var foot := HBoxContainer.new()
+	foot.name = "SourceRow"
+	foot.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	col.add_child(foot)
 	_source = _label(18, GREY)
-	col.add_child(_source)
+	_source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_source)
+	# §22.3: report a business name or the building (real owner asks for removal).
+	_report = Button.new()
+	_report.name = "Report"
+	_report.text = "Bildir"
+	_report.flat = true
+	_report.focus_mode = Control.FOCUS_NONE
+	_report.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_report.add_theme_font_size_override("font_size", 18)
+	_report.add_theme_color_override("font_color", GREY)
+	_report.visible = false
+	_report.pressed.connect(_on_report)
+	foot.add_child(_report)
 
 
 func _stat(parent: Container, caption: String) -> Label:

@@ -3,6 +3,7 @@
  * every write goes through a security-definer function of migration `phase6_social`. Names and
  * chat text are cleaned here (blocked words come from the business catalog's list).
  */
+import { brandIn } from "../economy/brands.ts";
 import { asApi, type Sql } from "./client.ts";
 import { HttpError } from "../http/responses.ts";
 import { cleanChat, cleanDisplayName, guestName, levelOf, priceBounds, validateSocial, xpForLevel, type SocialConfig } from "../economy/social.ts";
@@ -66,6 +67,7 @@ export async function setProfile(sql: Sql, p: Player, raw: unknown): Promise<Pro
   const { blocked } = await config(sql);
   const name = cleanDisplayName(String(raw ?? ""), blocked);
   if (name === null) throw new HttpError("bad_name", "name must be 3-20 letters, digits, spaces, _ or ., and polite");
+  if (brandIn(name) !== null) throw new HttpError("brand_name", "real brand names cannot be used (§22.2)");
   unwrap(await asApi(sql, async (tx) => (await tx`select game.set_profile(${p.userId}, ${name}) as r`)[0].r as Record<string, unknown>));
   return await profile(sql, p);
 }

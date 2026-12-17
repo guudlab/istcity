@@ -44,6 +44,17 @@ export function isEligible(use: Use, cat: Category): boolean {
   return use === "other" && cat === "other";
 }
 
+/**
+ * Whether a building's OSM `name` may ship in the chunks and the server import (§22.1).
+ * Names of sellable buildings are real shops, hotels, banks, offices and apartment blocks
+ * ("Akbank", "DoubleTree by Hilton", "Şükür Apt."): showing them on a building players buy
+ * would suggest a link with the real owner or brand, so only landmarks and other buildings
+ * that can never be sold keep their name. Addresses stay (public street data).
+ */
+export function keepsName(eligible: boolean): boolean {
+  return !eligible;
+}
+
 /** A main-road segment with its width (m). */
 export interface RoadSeg { a: Pt; b: Pt; w: number }
 

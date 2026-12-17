@@ -169,3 +169,33 @@ func test_sheet_for_another_players_building() -> void:
 	panel.public_card["listing"] = {"listing_id": LID, "price": 31000}
 	panel.show_info(p)
 	assert_eq(buy.text, "31.000", "a listed building can be bought from the sheet")
+
+
+func test_panel_report_and_virtual_notice() -> void:
+	# §22.3/§22.4: sellable buildings show the virtual-ownership notice and a "Bildir" button.
+	var t := _transport()
+	var s := _social(t)
+	var panel := PropertyPanel.new()
+	panel.social = s
+	add_child_autofree(panel)
+	var lm := PropertyInfo.new()
+	lm.landmark = true
+	lm.source_label = "OSM"
+	assert_eq(PropertyPanel.source_text(lm), "Kaynak: OSM", "landmarks: no notice")
+	assert_eq(str(PropertyPanel.report_target(lm, {})["kind"]), "")
+	var p := PropertyInfo.new()
+	p.building_id = "w1"
+	p.source_label = "OSM"
+	p.apply_server({"property_id": PID, "listing": "for_sale", "price": 1000, "income_per_hour": 5})
+	assert_string_contains(PropertyPanel.source_text(p), AppConfig.VIRTUAL_NOTICE_SHORT)
+	assert_eq(PropertyPanel.report_target(p, {}), {"kind": "property", "target": PID, "reason": "gercek_bina"})
+	var theirs := PropertyInfo.new()
+	theirs.apply_server({"property_id": PID, "listing": "owned", "price": null, "income_per_hour": 300, "owner": {"is_me": false}})
+	assert_eq(str(PropertyPanel.report_target(theirs, {"business": {"name": "Starbucks"}})["kind"]), "business")
+	panel.show_info(p)
+	var rep: Button = panel.find_child("Report", true, false)
+	assert_true(rep.visible)
+	t.answer("/v1/reports", HttpResult.new(200, '{"ok": true}'))
+	await panel._on_report()
+	assert_eq(rep.text, "Bildirildi")
+	assert_true(rep.disabled)
