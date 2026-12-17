@@ -12,6 +12,8 @@ extends UiPage
 signal focus_requested(box: AABB)
 ## Emitted with the property id when the player taps a building: opens its business screen (Phase 5).
 signal business_requested(property_id: String)
+## Emitted with the property id when the player taps a partnership or an invitation (Phase 8).
+signal partnership_requested(property_id: String)
 
 var api: ApiClient
 var wallet: WalletService
@@ -30,6 +32,12 @@ var _collect: Button
 var _chips: HBoxContainer
 var _list: VBoxContainer
 var _status: Label
+## Phase 8 (§21.9): "Ortaklıklarım" (buildings with the player's shares, invitations).
+var partnership: PartnershipService
+## Last GET /v1/me/partnerships answer.
+var partnerships: Dictionary = {}
+var _psection: Label
+var _plist: VBoxContainer
 
 
 ## Smallest height of a property card, in canvas pixels.
@@ -134,6 +142,14 @@ func build() -> void:
 	_list.name = "List"
 	_list.add_theme_constant_override("separation", UiTheme.SPACE_S)
 	body.add_child(_list)
+	_psection = UiKit.section("Ortaklıklarım")
+	_psection.name = "PartnershipsTitle"
+	_psection.visible = false
+	body.add_child(_psection)
+	_plist = VBoxContainer.new()
+	_plist.name = "Partnerships"
+	_plist.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	body.add_child(_plist)
 
 	var find := Button.new()
 	find.name = "FindNew"
@@ -164,6 +180,45 @@ func refresh() -> void:
 		_show((d as Dictionary)["properties"])
 	else:
 		_show(null)
+	if partnership != null:
+		show_partnerships(await partnership.mine())
+
+
+## Renders GET /v1/me/partnerships: invitations first, then the buildings with shares (also used by tests).
+func show_partnerships(r: Dictionary) -> void:
+	partnerships = r if str(r.get("result", "ok")) == "ok" else {}
+	UiPage.clear(_plist)
+	var inv: Array = partnerships.get("invitations", [])
+	var parts: Array = partnerships.get("partnerships", [])
+	_psection.visible = not inv.is_empty() or not parts.is_empty()
+	for i: Variant in inv:
+		var d: Dictionary = i
+		_plist.add_child(_partner_card("Invite_", d, PartnershipView.invitation_line(d), "Davet", Color("fcefd2"), Color("8a5a00"), "mail_01"))
+	for p: Variant in parts:
+		var d: Dictionary = p
+		_plist.add_child(_partner_card("Partner_", d, PartnershipView.partnership_line(d), "Ortak " + PartnershipView.percent(int(d.get("units", 0))),
+			Color("dff5f1"), Color("13806f"), "user_group"))
+
+
+func _partner_card(prefix: String, d: Dictionary, line: String, chip_text: String, bg: Color, fg: Color, icon_name: String) -> Control:
+	var pid: String = str(d.get("property_id", ""))
+	var b := UiKit.row(str(d.get("title", "Bina")), line, "", icon_name, false)
+	b.name = prefix + pid.substr(0, 8)
+	var box := PanelContainer.new()
+	var sb := UiTheme.box(Color.WHITE, UiTheme.RADIUS_M)
+	sb.set_content_margin_all(UiTheme.SPACE_S)
+	box.add_theme_stylebox_override("panel", sb)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", UiTheme.SPACE_S)
+	box.add_child(h)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(b)
+	var chip := UiKit.chip(chip_text, bg, fg, UiTheme.FONT_CAPTION)
+	chip.name = "Status"
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(chip)
+	b.pressed.connect(func() -> void: partnership_requested.emit(pid))
+	return box
 
 
 func _refresh_wallet() -> void:

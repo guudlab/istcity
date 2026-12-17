@@ -14,6 +14,8 @@ var _api: ApiClient
 var _account: AccountSheet
 var _wallet: WalletService
 var _social: SocialService
+## Phase 8 (§21.8): partnership endpoints.
+var _partnership: PartnershipService
 var _engagement: EngagementService
 ## Local phone reminders (§20.5); a no-op without the iOS plugin.
 var _phone: PhoneNotifications
@@ -92,6 +94,7 @@ func _connect_backend() -> void:
 	panel.lookup = lookup
 	_business = BusinessService.new(_api)
 	_social = SocialService.new(_api)
+	_partnership = PartnershipService.new(_api)
 	_engagement = EngagementService.new(_api)
 	_phone = PhoneNotifications.new()
 	_phone.name = "PhoneNotifications"
@@ -161,6 +164,7 @@ func _build_bottom_nav() -> void:
 	business.wallet = _wallet
 	business.map_manager = map_manager
 	business.social = _social
+	business.partnership = _partnership
 	business.phone = _phone
 	business.focus_requested.connect(func(box: AABB) -> void: EventBus.camera_focus_requested.emit(box))
 	var play := EventPlay.new()
@@ -168,6 +172,17 @@ func _build_bottom_nav() -> void:
 	play.service = _business
 	business.event_play = play
 	props.business_requested.connect(func(pid: String) -> void: _open_business(pid, props.items.size()))
+	props.partnership = _partnership
+	# Phase 8 (§21.9): a building the player has shares in or is invited to.
+	var partner := PartnershipPage.new()
+	partner.service = _partnership
+	partner.wallet = _wallet
+	partner.show_on_map.connect(_show_building)
+	props.partnership_requested.connect(func(pid: String) -> void:
+		partner.show_property(pid)
+		if partner.visible:
+			partner.refresh()
+		_navigate("partnership"))
 	var profile := ProfilePage.new()
 	profile.auth = _auth
 	profile.wallet = _wallet
@@ -178,6 +193,7 @@ func _build_bottom_nav() -> void:
 	# Phase 6 (§18.10): Pazar, Sohbet, Sıralama and Teklifler talk to the social endpoints.
 	var market := MarketPage.new()
 	market.social = _social
+	market.partnership = _partnership
 	market.wallet = _wallet
 	market.show_on_map.connect(_show_building)
 	var chat := ChatPage.new()
@@ -209,7 +225,7 @@ func _build_bottom_nav() -> void:
 	settings.perf_requested.connect(func() -> void:
 		_show_map()
 		perf_test.start())
-	for page: UiPage in [props, market, chat, profile, board, offers, daily, achievements, inbox, districts, settings, business]:
+	for page: UiPage in [props, market, chat, profile, board, offers, daily, achievements, inbox, districts, settings, business, partner]:
 		page.name = page.page_id.capitalize().replace(" ", "") + "Page"
 		$UI.add_child(page)
 		_pages[page.page_id] = page
