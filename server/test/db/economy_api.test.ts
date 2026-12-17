@@ -55,7 +55,7 @@ test("/v1/me opens a wallet with the starting grant, once", { skip }, async () =
   const again = await (await get("/v1/me")).json() as { wallet: { balance: number } };
   assert.equal(again.wallet.balance, 50_000);
   const w = await (await get("/v1/me/wallet", "B")).json() as Record<string, unknown>;
-  assert.deepEqual({ ...w, server_time: "x" }, { balance: 50_000, pending: 0, income_per_hour: 0, cap_hours: 8, properties: 0, full_at: null, server_time: "x" });
+  assert.deepEqual({ ...w, server_time: "x" }, { balance: 50_000, pending: 0, income_per_hour: 0, cap_hours: 8, properties: 0, partnerships: 0, full_at: null, server_time: "x" });
 });
 
 test("property info shows the list price and hourly income of a for-sale building", { skip }, async () => {

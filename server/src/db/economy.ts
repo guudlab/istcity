@@ -9,7 +9,7 @@ import { HttpError, isErrorCode } from "../http/responses.ts";
 /** Wallet summary for the HUD. Times are ISO strings from the database clock. */
 export interface Wallet {
   balance: number; pending: number; income_per_hour: number; cap_hours: number;
-  properties: number; full_at: string | null; server_time: string;
+  properties: number; partnerships: number; full_at: string | null; server_time: string;
 }
 
 /** A business as the API shows it (§17.6). */
@@ -77,21 +77,25 @@ async function capSeconds(tx: Tx): Promise<{ cap_s: number; cap_hours: number }>
   return { cap_s: Math.round(cap_hours * 3600), cap_hours };
 }
 
-/** Balance, pending income over all properties, and when every store is full. */
+/**
+ * Balance, the player's own part of the pending income and hourly rate over every building they
+ * manage or have shares in (§21.4), and when every store is full.
+ */
 export async function wallet(sql: Sql, userId: string): Promise<Wallet> {
   return await asApi(sql, async (tx) => {
     const { cap_hours } = await capSeconds(tx);
     const [w] = await tx.unsafe(`
       select w.balance, now() as server_time,
-             coalesce((select sum(${PENDING}) from game.ownership o where o.owner_id = $1), 0) as pending,
-             coalesce((select sum(o.income_per_hour) from game.ownership o where o.owner_id = $1), 0) as iph,
+             coalesce((select sum(m.pending) from game.my_income($1) m), 0) as pending,
+             coalesce((select sum(m.income_per_hour) from game.my_income($1) m), 0) as iph,
              (select count(*) from game.ownership o where o.owner_id = $1) as n,
-             (select max(o.last_collected_at + make_interval(hours => o.cap_hours)) from game.ownership o where o.owner_id = $1) as full_at
+             (select count(*) from game.shares s where s.user_id = $1) as partnerships,
+             (select max(m.full_at) from game.my_income($1) m) as full_at
       from game.wallets w where w.user_id = $1`, [userId]);
     if (w === undefined) throw new HttpError("bad_request", "call /v1/me first");
     return {
       balance: Number(w.balance), pending: Number(w.pending), income_per_hour: Number(w.iph), cap_hours,
-      properties: Number(w.n), full_at: w.full_at === null ? null : iso(w.full_at), server_time: iso(w.server_time),
+      properties: Number(w.n), partnerships: Number(w.partnerships), full_at: w.full_at === null ? null : iso(w.full_at), server_time: iso(w.server_time),
     };
   });
 }
