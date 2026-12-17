@@ -34,7 +34,7 @@ test("migrations apply on a fresh database and are named in order", { skip }, as
     "game.daily_bonus", "game.daily_tasks",
     "game.economy_versions", "game.ledger_postings", "game.ledger_tx", "game.likes", "game.listings", "game.notifications", "game.offers",
     "game.ownership", "game.ownership_events", "game.players", "game.properties", "game.property_buildings",
-    "game.property_curation", "game.property_prices", "game.rate_counters", "game.reports", "game.share_events", "game.shares", "game.streak_claims", "game.streaks",
+    "game.property_curation", "game.property_prices", "game.rate_counters", "game.reports", "game.share_events", "game.share_listings", "game.shares", "game.streak_claims", "game.streaks",
     "game.wallets", "game.zones",
     "map.buildings", "map.mahalleler", "map.snapshots",
   ]);
