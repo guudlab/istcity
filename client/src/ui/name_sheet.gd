@@ -4,7 +4,7 @@ extends Control
 ## that drops open under the Profil list). Tapping the "Oyuncu adı" row opens this
 ## modal card: a live avatar preview with the name's initials, one large field with a
 ## character counter, a hint line that checks the name as it is typed (the server's
-## rules from §18.2: 3–20 characters, letters, digits, space, _ and .), and "Vazgeç" /
+## rules from §18.1: 3–20 characters, letters, digits, space, _ and .), and "Vazgeç" /
 ## "Kaydet". The hint line keeps a fixed height, so the card never jumps while typing.
 ## Saving goes to the server ([SocialService.set_name]); the server decides.
 
