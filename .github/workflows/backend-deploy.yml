@@ -39,7 +39,7 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::missing secrets/variables:$missing (TECHNICAL_ARCHITECTURE.md §14.10)"; exit 1; fi
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0  # pinned: "latest" asks the GitHub API and failed on its rate limit (17 Dec)
       - name: Apply migrations
         working-directory: server
         # Session pooler URL: IPv4, works from GitHub runners.
