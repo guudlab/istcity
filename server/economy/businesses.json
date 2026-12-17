@@ -1,6 +1,6 @@
 {
   "_comment": "Business catalog (architecture §17.1, approved by Kaan 14 Dec 2026, PR 56; level costs and event reward tuned at the 5.1 checkpoint so a new player does not max a building on day one). Costs are shares of the property's price_paid; effects are fractions. Changes apply to a property on its next rate change, never retroactively. Icon ids are Hugeicons free-set names in snake_case.",
-  "economy_version": 4,
+  "economy_version": 5,
   "open_cost": 0.10,
   "base_cap_hours": 8,
   "levels": {

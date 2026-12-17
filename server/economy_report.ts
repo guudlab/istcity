@@ -78,3 +78,14 @@ for (const habits of [
     console.log(`    day ${String(d.day).padStart(2)}: streak ~${fmt(f.streak_per_day)} + tasks ${fmt(f.tasks_per_day)} = ${fmt(f.total_per_day)} Akçe/day vs earned that day ${fmt(earnedToday)} (+${Math.round((100 * f.total_per_day) / Math.max(1, earnedToday))} %)`);
   }
 }
+
+// ---- Phase 8 (ROADMAP 8.1 checkpoint): share payback vs. owning ----
+import { partnershipReport } from "./src/economy/report.ts";
+if (cfg.partnership) {
+  const pr = partnershipReport(listed, cat, cfg.partnership);
+  const pc = cfg.partnership;
+  console.log(`\npartnerships (economy v${cfg.economy_version}): ${pc.units} shares, manager cut ${Math.round(pc.manager_cut * 100)} %, fee ${Math.round(pc.trade_fee * 100)} %`);
+  console.log(`selling ${pc.max_sold_units} shares at unit value raises ${Math.round(pr[0]?.raise_share * 100)} % of the book value at once`);
+  console.log("payback in hours of accrual, owner (book value) vs one share at unit value (median, p25–p75):");
+  for (const r of pr) console.log(`  ${r.type.padEnd(11)} ${r.state.padEnd(8)} owner ${String(r.owner_payback_h.median).padStart(4)} h (${r.owner_payback_h.p25}–${r.owner_payback_h.p75})  share ${String(r.share_payback_h.median).padStart(4)} h (${r.share_payback_h.p25}–${r.share_payback_h.p75})`);
+}

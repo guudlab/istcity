@@ -4,6 +4,7 @@
  */
 import type { EconomyConfig } from "./config.ts";
 import { incomePerHour, listPrice, type PriceInput } from "./price.ts";
+import { bookValue, unitValue, type PartnershipConfig } from "./partnership.ts";
 
 /** One for-sale building with what the price needs. */
 export interface PricedInput extends PriceInput { building_id: string; category: string; mahalle_key: string; zone_factor: number }
@@ -40,7 +41,7 @@ export function economyReport(items: readonly PricedInput[], cfg: EconomyConfig)
 // ---- Phase 5 (ROADMAP 5.1 checkpoint): business paybacks and a simulated player ----
 
 import {
-  allowedTypes, businessIncome, capHours, eventReward, levelCost, openCost, upgradeCost,
+  allowedTypes, businessIncome, capHours, eventReward, hundredths, levelCost, openCost, upgradeCost,
   type BusinessCatalog, type BusinessState, type BusinessType,
 } from "./business.ts";
 
@@ -159,4 +160,36 @@ export function simulatePlayer(items: readonly ListedBuilding[], cat: BusinessCa
     });
   }
   return out;
+}
+
+/** One line of the 8.1 checkpoint: share payback vs. owning for one business type and state. */
+export interface PartnershipRow { type: string; state: string; owner_payback_h: Spread; share_payback_h: Spread; raise_share: number }
+
+/**
+ * Partnership paybacks (ROADMAP 8.1): for every for-sale building and allowed type, with the
+ * business just opened and at level 3, the hours of accrual for the owner's book value
+ * (book ÷ income) and for one share bought at unit value (unit ÷ partner income per share).
+ * `raise_share` is what selling all `max_sold_units` at unit value brings the manager, after the
+ * fee, as a share of the book value.
+ */
+export function partnershipReport(items: readonly ListedBuilding[], cat: BusinessCatalog, p: PartnershipConfig): PartnershipRow[] {
+  const rows = new Map<string, { type: string; state: string; o: number[]; s: number[] }>();
+  const keepH = 100 - hundredths(p.manager_cut);
+  for (const b of items) {
+    for (const t of allowedTypes(cat, b.category, b.area_m2)) {
+      let spent = openCost(cat, b.price);
+      for (const level of [1, 3]) {
+        if (level === 3) spent += levelCost(cat, b.price, 1)! + levelCost(cat, b.price, 2)!;
+        const income = businessIncome(cat, b.income_per_hour, { type: t.id, level, upgrades: [] });
+        const book = bookValue(b.price, spent);
+        const k = `${t.id}/${level}`;
+        const r = rows.get(k) ?? { type: t.id, state: level === 1 ? "opened" : "level 3", o: [], s: [] };
+        r.o.push(Math.round(book / income));
+        r.s.push(Math.round((unitValue(p, book) * 100 * p.units) / (income * keepH)));
+        rows.set(k, r);
+      }
+    }
+  }
+  const raise = (p.max_sold_units * (p.units * 100 - p.units * hundredths(p.trade_fee))) / (p.units * p.units * 100);
+  return [...rows.values()].map((r) => ({ type: r.type, state: r.state, owner_payback_h: spread(r.o), share_payback_h: spread(r.s), raise_share: raise }));
 }
