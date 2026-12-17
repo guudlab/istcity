@@ -1406,6 +1406,10 @@ buildings without an owner (from the city), partner chat, everything of the old 
   collects both kinds.
 - Any change of the cap table (a sale, a buyout) settles the building first, so a store never
   mixes two splits (same idea as §17.2 for rates).
+- **As built (8.2):** `game.split`, `game.pay_split`, `game.my_income` (migration
+  `20261216200000_phase8_shares.sql`); collect answers `collected` = the caller's part and
+  `paid_out` = the whole amount; the wallet adds `partnerships`. Book value counts the current
+  owner's business spend since they acquired the building.
 
 ### 21.5 Leaving: buyout and resale
 - **Buyout ("Hisseyi geri al"):** the manager pays a partner `units × unit value` (book value
