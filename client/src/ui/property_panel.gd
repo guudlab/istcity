@@ -80,7 +80,6 @@ var _tourist: Label
 var _offer: Button
 var _ownership: Label
 var _price: Label
-var _message: Label
 var _source: Label
 var _buy: Button
 var _focus: Button
@@ -150,7 +149,7 @@ func show_info(p: PropertyInfo) -> void:
 	compact = false
 	if info != p:
 		confirming = false
-		UiFx.show_text(_message, "")
+		_set_message("")
 		public_card = {}
 		if _offer_box != null:
 			_offer_box.visible = false
@@ -179,7 +178,6 @@ func show_info(p: PropertyInfo) -> void:
 	_ownership.text = "\n".join(lines)
 	_ownership.visible = not lines.is_empty()
 	_source.text = "Kaynak: %s" % p.source_label
-	_message.visible = not _message.text.is_empty()
 	_refresh_buttons()
 	var was_hidden: bool = not visible or _sheet_tween_hiding()
 	if keep_compact:
@@ -247,7 +245,7 @@ func hide_panel() -> void:
 	confirming = false
 	if confirm_dialog != null:
 		confirm_dialog.dismiss()
-	UiFx.show_text(_message, "")
+	_set_message("")
 	_dragging = false
 	_press_y = -1.0
 	if visible and not UiFx.reduce_motion and is_inside_tree():
@@ -485,20 +483,20 @@ func _on_offer() -> void:
 	if others_building(info) and social != null and not public_card.is_empty():
 		var mine: Variant = public_card.get("my_offer")
 		if mine is Dictionary:
-			_set_message("Bu binaya %s Akçe teklifin var. Profil → Teklifler'den geri çekebilirsin." % PropertyInfo.group_thousands(int((mine as Dictionary).get("amount", 0))))
+			_set_message("Bu binaya %s Akçe teklifin var. Profil → Teklifler'den geri çekebilirsin." % PropertyInfo.group_thousands(int((mine as Dictionary).get("amount", 0))), "info")
 			return
 		var b: Dictionary = public_card.get("offer_bounds", {})
 		_offer_box.visible = not _offer_box.visible
 		if _offer_box.visible:
 			_offer_edit.text = str(int(b.get("min", 0)))
 			_set_message("Teklif %s – %s Akçe olabilir. Akçe, sahibi karar verene kadar emanette durur (48 saat)." % [
-				PropertyInfo.group_thousands(int(b.get("min", 0))), PropertyInfo.group_thousands(int(b.get("max", 0)))])
+				PropertyInfo.group_thousands(int(b.get("min", 0))), PropertyInfo.group_thousands(int(b.get("max", 0)))], "info")
 		_place_attribution.call_deferred()
 		return
 	if info != null and info.owned and not info.owned_by_me:
 		_set_message("Teklif vermek için sunucuya bağlan.")
 		return
-	_set_message("Teklif, başka oyuncuların binaları için. Bu bina şehirden satılık: \"Satın al\".")
+	_set_message("Teklif, başka oyuncuların binaları için. Bu bina şehirden satılık: \"Satın al\".", "info")
 
 
 func _on_focus() -> void:
@@ -526,7 +524,7 @@ func _on_buy() -> void:
 			var bal: int = wallet.state.balance if wallet != null and wallet.state != null else -1
 			confirm_dialog.ask(info, bal)
 		else:
-			_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price))
+			_set_message("%s Akçe ile satın alınsın mı?" % PropertyInfo.group_thousands(info.price), "info")
 		_refresh_buttons()
 		return
 	confirming = false
@@ -553,7 +551,7 @@ func _on_buy() -> void:
 			p.listing = "owned"
 		"not_for_sale":
 			p.listing = "not_for_sale"
-	_set_message(PurchaseService.message_for(r))
+	_set_message(PurchaseService.message_for(r), "good" if str(r["result"]) == "ok" else "bad")
 	show_info(p)
 
 
@@ -564,7 +562,7 @@ func _on_others_buy() -> void:
 	if l is Dictionary:
 		if not confirming:
 			confirming = true
-			_set_message("%s Akçe ile ilandan satın alınsın mı?" % PropertyInfo.group_thousands(int((l as Dictionary).get("price", 0))))
+			_set_message("%s Akçe ile ilandan satın alınsın mı?" % PropertyInfo.group_thousands(int((l as Dictionary).get("price", 0))), "info")
 			_refresh_buttons()
 			return
 		confirming = false
@@ -582,7 +580,7 @@ func _on_others_buy() -> void:
 				lookup.forget(p)
 			public_card = {}
 			bought.emit(p)
-			_set_message("Satın alındı! Bina ve işletmesi artık senin.")
+			_set_message("Satın alındı! Bina ve işletmesi artık senin.", "good")
 		else:
 			_set_message(SocialService.message_for(r))
 		show_info(p)
@@ -596,7 +594,7 @@ func _on_others_buy() -> void:
 	if str(lr["result"]) == "ok":
 		public_card["liked_today"] = true
 		public_card["likes"] = int(lr.get("likes", int(public_card.get("likes", 0)) + 1))
-		_set_message("Beğendin! Sahibine bahşiş gitti." if int(lr.get("tip", 0)) > 0 else "Beğendin!")
+		_set_message("Beğendin! Sahibine bahşiş gitti." if int(lr.get("tip", 0)) > 0 else "Beğendin!", "good")
 	else:
 		_set_message(SocialService.message_for(lr))
 	show_info(p)
@@ -617,15 +615,16 @@ func _on_send_offer() -> void:
 		if wallet != null and r.has("balance"):
 			wallet.apply_balance(int(r["balance"]))
 		public_card["my_offer"] = {"offer_id": r.get("offer_id"), "amount": amount}
-		_set_message("Teklifin gönderildi: %s Akçe emanette. Sahibi 48 saat içinde karar verir." % PropertyInfo.group_thousands(amount))
+		_set_message("Teklifin gönderildi: %s Akçe emanette. Sahibi 48 saat içinde karar verir." % PropertyInfo.group_thousands(amount), "good")
 	else:
 		_set_message(SocialService.message_for(r))
 	show_info(p)
 
 
-func _set_message(text: String) -> void:
-	UiFx.show_text(_message, text)
-	_message.visible = not text.is_empty()
+## Result, hint and error lines float in a [UiToast] above the map instead of
+## growing the sheet (Kaan, 17 Dec 2026). [param kind]: "good", "bad" or "info".
+func _set_message(text: String, kind: String = "bad") -> void:
+	UiToast.of(self).say(text, kind)
 
 
 func _refresh_buttons() -> void:
@@ -659,7 +658,7 @@ func _refresh_buttons() -> void:
 		_buy.text = "Satın al"
 	_offer.text = "Vazgeç" if confirming and can else "Teklif ver"
 	_center_buy()
-	if not confirming and _message.text.ends_with("satın alınsın mı?"):
+	if not confirming and UiToast.of(self).message().ends_with("satın alınsın mı?"):
 		_set_message("")
 
 
@@ -773,11 +772,6 @@ func _build() -> void:
 	_sale_bone.name = "SaleSkeleton"
 	_sale_bone.visible = false
 	col.add_child(_sale_bone)
-	_message = _label(UiTheme.FONT_BODY, UiTheme.WARNING)
-	_message.name = "Message"
-	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_message.visible = false
-	col.add_child(_message)
 
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", UiTheme.SPACE_S)

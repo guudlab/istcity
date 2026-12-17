@@ -12,6 +12,7 @@ extends Node3D
 var _auth: AuthService
 var _api: ApiClient
 var _account: AccountSheet
+var _names: NameSheet
 var _wallet: WalletService
 var _social: SocialService
 var _engagement: EngagementService
@@ -221,6 +222,13 @@ func _build_bottom_nav() -> void:
 		$UI.move_child(_account, -1)
 	var confirm := PurchaseConfirm.new()
 	$UI.add_child(confirm)
+	var names := NameSheet.new()
+	names.social = _social
+	$UI.add_child(names)
+	profile.name_sheet = names
+	settings.name_sheet = names
+	settings.social = _social
+	_names = names
 	($UI/PropertyPanel as PropertyPanel).confirm_dialog = confirm
 	$UI.add_child(play)
 	($UI/PropertyPanel as PropertyPanel).business_requested.connect(func(pid: String) -> void:
@@ -381,6 +389,8 @@ func _close_cards() -> void:
 		c.visible = false
 	if _account != null:
 		_account.card().visible = false
+	if _names != null:
+		_names.close()
 
 
 ## One design system for every control on the UI layer (UiTheme).
