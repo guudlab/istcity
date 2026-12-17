@@ -39,7 +39,8 @@
       { "id": "explorer", "name": "Gezgin", "targets": [10, 100, 500] },
       { "id": "trader", "name": "Tüccar", "targets": [1, 10, 50] },
       { "id": "loyal", "name": "Sadık", "targets": [7, 30, 100] },
-      { "id": "rich", "name": "Zengin", "targets": [100000, 1000000, 10000000] }
+      { "id": "rich", "name": "Zengin", "targets": [100000, 1000000, 10000000] },
+      { "id": "partner", "name": "Ortak", "targets": [1, 5, 15] }
     ]
   },
   "notifications": {

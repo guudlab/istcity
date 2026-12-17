@@ -14,7 +14,7 @@ import type { Sql } from "../db/client.ts";
 export interface LedgerReport {
   transactions: number; unbalanced: number; wallet_drift: number; orphan_ownership: number;
   over_limit: number; retired_owned: number;
-  rate_drift: number; business_owner: number; event_over_limit: number; event_unbooked: number; escrow_drift: number; total_balance: number; system: Record<string, number>;
+  rate_drift: number; business_owner: number; event_over_limit: number; event_unbooked: number; escrow_drift: number; cap_table: number; total_balance: number; system: Record<string, number>;
 }
 
 /** Runs the checks as the connecting role. */
@@ -57,11 +57,19 @@ export async function ledgerCheck(sql: Sql, maxProperties: number): Promise<Ledg
          where e.status = 'done' and t.tx_id is null)::int as event_unbooked,
       (select abs(coalesce((select sum(amount) from game.ledger_postings where account like 'escrow:%'), 0)
          - coalesce((select sum(amount) from game.offers where status = 'open'), 0)))::bigint as escrow_drift`;
+  // Partnerships (§21.6): buildings whose cap table is out of bounds, or whose manager is also a partner.
+  const [c] = await sql`
+    select count(*)::int as n from (
+      select s.property_id from game.shares s join game.ownership o using (property_id)
+       group by s.property_id, o.owner_id
+      having sum(s.units) > coalesce((select (config #>> '{partnership,max_sold_units}')::int from game.economy_versions order by economy_version desc limit 1), 5)
+          or count(*) > coalesce((select (config #>> '{partnership,max_partners}')::int from game.economy_versions order by economy_version desc limit 1), 4)
+          or bool_or(s.user_id = o.owner_id)) x`;
   const sys = await sql`select account, sum(amount)::bigint as s from game.ledger_postings where account like 'system:%' group by account order by account`;
   return {
     transactions: r.transactions, unbalanced: r.unbalanced, wallet_drift: r.wallet_drift, orphan_ownership: r.orphan_ownership,
     over_limit: r.over_limit, retired_owned: r.retired_owned,
-    rate_drift: b.rate_drift, business_owner: b.business_owner, event_over_limit: b.event_over_limit, event_unbooked: b.event_unbooked, escrow_drift: Number(b.escrow_drift), total_balance: Number(r.total_balance),
+    rate_drift: b.rate_drift, business_owner: b.business_owner, event_over_limit: b.event_over_limit, event_unbooked: b.event_unbooked, escrow_drift: Number(b.escrow_drift), cap_table: Number(c.n), total_balance: Number(r.total_balance),
     system: Object.fromEntries(sys.map((s) => [s.account as string, Number(s.s)])),
   };
 }
@@ -69,5 +77,5 @@ export async function ledgerCheck(sql: Sql, maxProperties: number): Promise<Ledg
 /** True when nothing is wrong (retired owned properties are a review item, not an error). */
 export function healthy(r: LedgerReport): boolean {
   return r.unbalanced === 0 && r.wallet_drift === 0 && r.orphan_ownership === 0 && r.over_limit === 0
-    && (r.rate_drift ?? 0) === 0 && (r.business_owner ?? 0) === 0 && (r.event_over_limit ?? 0) === 0 && (r.event_unbooked ?? 0) === 0 && (r.escrow_drift ?? 0) === 0;
+    && (r.rate_drift ?? 0) === 0 && (r.business_owner ?? 0) === 0 && (r.event_over_limit ?? 0) === 0 && (r.event_unbooked ?? 0) === 0 && (r.escrow_drift ?? 0) === 0 && (r.cap_table ?? 0) === 0;
 }

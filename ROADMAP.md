@@ -552,6 +552,7 @@ One step per PR, each with code + tests + doc update. I stop and report after 5.
 
 ### 8.4 Inbox, achievement and ledger check
 - Notification triggers (`share_invite`, `share_sold`, `share_bought_back`, `share_invite_declined`), achievement `partner` in `engagement.json`, `ledger_check.ts` partnership checks (§21.7). **Tests:** rows per action, achievement tiers count both sides, ledger check on a seeded partnership.
+- **As built:** migration `20261217100000_phase8_share_notify.sql`: notification kinds `share_invite` (to the invitee), `share_sold` and `share_invite_declined` (to the seller), `share_bought_back` (to the partner, with the price), payload `listing_id`, `property_id`, `units`, `amount`, `from`; achievement `partner` "Ortak" (1 / 5 / 15 share trades: distinct ledger transactions in `share_events` of the player) added to `engagement.json` and `achievement_progress`. `ledger_check.ts` reports `cap_table` (buildings over the sold-unit or partner limit, or a manager who is also a partner). Fix of 8.3: `buy_share_listing` marks the listing sold before moving the units, so a partner selling out still gets `share_sold`. Server suite 181/181.
 
 ### 8.5 Partnership API
 - Routes of §21.8, `src/db/partnership.ts`, market `?kind=shares`, partners on `GET /v1/me/properties/{id}` and the public building card, deadlock retry once. **Tests:** API against PostGIS for each route and error.
