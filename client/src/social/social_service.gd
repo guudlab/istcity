@@ -17,6 +17,7 @@ const MESSAGES: Dictionary = {
 	"name_taken": "Bu ad alınmış, başka bir tane dene.",
 	"name_cooldown": "Adını haftada bir değiştirebilirsin.",
 	"bad_name": "Bu ad olmaz: 3–20 harf, rakam, boşluk, _ ya da . kullan.",
+	"brand_name": "Gerçek marka adları kullanılamaz, başka bir ad dene.",
 	"bad_amount": "Tutar %s ile %s Akçe arasında olmalı.",
 	"chat_slow": "Biraz yavaş: birkaç saniye sonra tekrar yaz.",
 	"too_many_offers": "En fazla %s açık teklifin olabilir.",

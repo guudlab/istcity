@@ -16,7 +16,7 @@ import { chunkKey, chunkOf, splitPolylineByChunk } from "./chunking.ts";
 import { landmarkSpec, type LandmarkTable } from "./landmarks.ts";
 import { joinChains, seaRings, type Rect } from "./coast.ts";
 import { normName, floorsFor, districtAt, type District, type FloorCounts } from "./districts.ts";
-import { useOf, isEligible, frontage, nearestDistance, SegmentGrid, MAIN_ROADS, type Use } from "./property.ts";
+import { useOf, isEligible, keepsName, frontage, nearestDistance, SegmentGrid, MAIN_ROADS, type Use } from "./property.ts";
 import { extractSites, siteAt, siteQuery } from "./sites.ts";
 
 /** Chunk + manifest schema. 2 = binary chunks; 3 = + ground areas and point features (src/binary.ts). */
@@ -89,6 +89,8 @@ export interface BuildStats {
   sea: { rings: number; pieces: number };
   /** Buildings per use class and how many GDD §3 lets be sold (§13.8). */
   uses: Record<Use, number>; eligible: number; with_frontage: number;
+  /** OSM names dropped from sellable buildings (§22.1: no real business or owner names on them). */
+  names_dropped: number;
   /** Neighbourhoods whose İBB floor statistics set heights (normalised names, sorted). */
   districts_used: string[];
   /** Buildings whose "other" category came from a shop/office/hotel node inside them (§13.9). */
@@ -154,7 +156,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
     forms: {},
     landmarks: [],
     sea: { rings: 0, pieces: 0 },
-    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0, poi_categorised: 0, in_site: 0,
+    uses: { residential: 0, retail: 0, office: 0, landmark: 0, other: 0 }, eligible: 0, with_frontage: 0, names_dropped: 0, poi_categorised: 0, in_site: 0,
     dropped: { unresolved, outside_bbox: 0, outside_mask: 0, too_small: 0, degenerate: 0, oversize: 0 },
     self_intersecting: 0,
     height_source: { height: 0, levels: 0, default: 0, district: 0 },
@@ -313,6 +315,7 @@ export function buildRegion(raw: OverpassResponse, cfg: RegionConfig, snapshotNa
       b.ld = b.use === "landmark" ? 0 : nearestDistance(centroid(b.outer), marks);
       stats.uses[b.use]++;
       if (b.el) stats.eligible++;
+      if (b.name !== undefined && !keepsName(b.el)) { delete b.name; stats.names_dropped++; }
       if (b.fr > 0) stats.with_frontage++;
     }
   }

@@ -49,15 +49,18 @@ test("imports buildings and mahalleler with real geometry; re-import is a no-op;
   const [count] = await sql`select count(*)::int as n from map.snapshots`;
   assert.equal(count.n, 1);
 
-  // An OSM edit (w102 renamed) is a new snapshot and becomes current.
+  // An OSM edit (the mosque r301 renamed) is a new snapshot and becomes current.
   const edited = fixtureExport((els) => {
-    const w = els.find((e) => e.type === "way" && e.id === 102)!;
-    w.tags = { ...(w.tags as Record<string, string>), name: "Yeni Ad" };
+    const r = els.find((e) => e.type === "relation" && e.id === 301)!;
+    r.tags = { ...(r.tags as Record<string, string>), name: "Yeni Ad" };
   });
   const r3 = await loadExport(sql, parseExport(edited), edited, "test");
   assert.equal(r3.created, true);
   const cur = await sql`select snapshot_id from map.snapshots where region = 'test' and is_current`;
   assert.deepEqual(cur.map((r) => Number(r.snapshot_id)), [r3.snapshotId]);
-  const [nm] = await sql`select name from map.buildings where snapshot_id = ${r3.snapshotId} and building_id = 'w102'`;
+  const [nm] = await sql`select name from map.buildings where snapshot_id = ${r3.snapshotId} and building_id = 'r301'`;
   assert.equal(nm.name, "Yeni Ad");
+  // §22.1: sellable buildings carry no real name, even when the export has one.
+  const named = await sql`select count(*)::int as n from map.buildings where eligible and name is not null`;
+  assert.equal(named[0].n, 0);
 });

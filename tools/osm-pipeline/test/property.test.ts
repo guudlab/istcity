@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  useOf, isEligible, frontage, distToSegment, nearestDistance, SegmentGrid, LANDMARK_DIST_CAP_M, type RoadSeg,
+  useOf, isEligible, keepsName, frontage, distToSegment, nearestDistance, SegmentGrid, LANDMARK_DIST_CAP_M, type RoadSeg,
 } from "../src/property.ts";
 import type { Pt } from "../src/geometry.ts";
 
@@ -21,6 +21,11 @@ test("use classes and GDD §3 eligibility", () => {
   assert.ok(isEligible("other", "other"), "generic building=yes lot");
   assert.ok(!isEligible("other", "industrial"));
   assert.ok(!isEligible("landmark", "religious"));
+});
+
+test("names ship only on buildings that can never be sold (§22.1)", () => {
+  assert.equal(keepsName(true), false);
+  assert.equal(keepsName(false), true);
 });
 
 test("distance to a segment clamps to its ends", () => {

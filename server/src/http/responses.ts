@@ -6,7 +6,7 @@ export type ErrorCode = "bad_request" | "unauthenticated" | "insufficient_funds"
   | "rate_limited" | "db_unavailable" | "economy_unavailable" | "internal"
   // Phase 5 (§17.6)
   | "not_owner" | "business_exists" | "type_not_allowed" | "no_business" | "unknown_upgrade" | "already_bought"
-  | "max_level" | "bad_name" | "event_not_ready" | "event_expired" | "event_done" | "too_fast" | "event_limit"
+  | "max_level" | "bad_name" | "brand_name" | "event_not_ready" | "event_expired" | "event_done" | "too_fast" | "event_limit"
   // Phase 6 (§18.9)
   | "needs_name" | "needs_link" | "own_building" | "offer_exists" | "offer_closed" | "listing_closed" | "name_taken"
   | "name_cooldown" | "bad_amount" | "chat_slow" | "too_many_offers" | "buyer_limit"
@@ -39,6 +39,7 @@ const STATUS: Record<ErrorCode, number> = {
   already_bought: 409,
   max_level: 409,
   bad_name: 422,
+  brand_name: 422,
   event_not_ready: 409,
   event_expired: 409,
   event_done: 409,

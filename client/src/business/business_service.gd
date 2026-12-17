@@ -18,6 +18,7 @@ const MESSAGES: Dictionary = {
 	"already_bought": "Bunu zaten aldın.",
 	"max_level": "İşletme en yüksek seviyede.",
 	"bad_name": "Bu isim olmaz: 2–24 harf, rakam ya da boşluk kullan.",
+	"brand_name": "Gerçek marka adları kullanılamaz, kendi adını bul.",
 	"event_not_ready": "Etkinlik henüz başlamadı.",
 	"event_expired": "Etkinliğin süresi doldu. Bir sonrakini kaçırma!",
 	"event_done": "Bu etkinliğin ödülünü zaten aldın.",

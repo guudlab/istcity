@@ -1528,3 +1528,53 @@ New errors: 409 `has_partners`, `too_many_partners`, `partnership_limit`, `not_e
 - **Migration risk:** `game.collect` and the settle path are rewritten; with zero partners they
   must pay exactly as before, so the existing economy and business DB tests run unchanged as the
   regression net before anything new is added.
+
+## 22. Legal safety for real buildings (Kaan's request, 17 Dec 2026)
+iCityLive sells **virtual** rights to real Istanbul buildings. Selling a game right does not touch
+real ownership, but four details can create claims: real business and brand names, personal data,
+an impression of a link with the real owner, and player content about real businesses. This section
+is engineering, not legal advice: a Turkish IT lawyer should review it before a public launch.
+
+### 22.1 No real names on sellable buildings
+OSM `name` tags on sellable buildings are real shops, hotels, banks, offices and apartment blocks
+(17 Dec snapshot: 316 of the region's sellable buildings had one, e.g. a hotel chain, two banks, a
+law office, "… Apt."). Showing them would let a player "own" a real brand's building and open their
+own business in it under that name. Rule: a building keeps its OSM name only when it can never be
+sold (`keepsName(eligible)` in `tools/osm-pipeline/src/property.ts`; landmarks, mosques, museums,
+schools, hospitals keep theirs). The pipeline drops the rest (`stats.names_dropped`), the server
+import stores `name = null` for eligible buildings, and migration `20261217120000_legal_safety`
+clears names already imported. Addresses stay: they are public street data, not personal data.
+The panel title falls back to the address, then the category.
+
+### 22.2 No real brand names for players
+`server/src/economy/brands.ts` lists well-known chains, hotels, banks, phone and fuel brands
+(`BRAND_NAMES`). `brandIn(name)` matches them as whole words, spaced or run together; business names
+(`openBusiness`) and display names (`setProfile`) using one are refused with 422 `brand_name`.
+Brands that are everyday Turkish words (mavi, şok, file, metro, vatan, divan, getir, garanti) are
+left out or listed with a second word. The list is code, not economy config, so it changes without
+a new `economy_version`. Reports catch the rest.
+
+### 22.3 Reports and removal requests
+`game.reports.kind` gains `property` (target = property_id). The building sheet has a small
+"Bildir" button on every sellable building that is not the player's: on another player's building
+with a business it reports the business name (`business`), otherwise the building (`property`,
+"I own this building in real life" or anything else). Nothing is automatic. Staff handling until
+the Phase 9 staff tools: an unowned building goes to `server/curation/overrides.csv` as
+`not_for_sale` and curation re-runs; an owned one needs a refund to its owner (not built yet, see
+KNOWN_ISSUES).
+
+### 22.4 Virtual-ownership notice
+`AppConfig.VIRTUAL_NOTICE_SHORT` ("Sanal mülk: gerçek sahibi ya da işletmesiyle ilgisi yoktur.")
+shows under the welcome card and in the building sheet's source line on every sellable building;
+the long `VIRTUAL_NOTICE` is in Ayarlar → Hakkında. The welcome tagline says "sanal mülk".
+
+### 22.5 Already in place
+- Map data from OSM with "© OpenStreetMap contributors" always visible (ODbL), İBB Açık Veri credit.
+- No real owner or tenant data anywhere: chunks hold geometry and descriptive tags only (§13.8).
+- No photos or logos of real businesses; buildings are procedural.
+- Chat and names: word filter, rate limits, reports, auto-hide (§18.6).
+
+### 22.6 Still open (before a public launch)
+Privacy notice (KVKK aydınlatma metni) and terms of use, in-app account deletion (App Store rule),
+a contact address for removal requests in the store listing, staff screens for reports, a refund
+tool for removed owned buildings, and the lawyer's review. Listed in `docs/KNOWN_ISSUES.md`.
