@@ -3,7 +3,7 @@ extends UiPage
 ## "Profil" (all-screens mockup): avatar with initials, name and place, stat tiles
 ## from the server wallet (Mülk, Saatlik gelir, Bakiye) and links to Sıralama,
 ## İlçeler, Hesap and Ayarlar. Phase 6 (§18.10): the server's player name and level with
-## an XP bar, a name editor and the "Teklifler" link. Phase 7 (§20.8): links to "Günlük"
+## an XP bar, the "Oyuncu adı" card ([NameSheet]) and the "Teklifler" link. Phase 7 (§20.8): links to "Günlük"
 ## (streak and daily tasks) and "Başarımlar" (badges).
 
 ## Emitted when the player wants the account (e-mail) card.
@@ -26,9 +26,8 @@ var _account_row: Button
 var _level: Label
 var _xp_bar: ProgressBar
 var _name_row: Button
-var _name_box: VBoxContainer
-var _name_edit: LineEdit
-var _name_note: Label
+## "Oyuncu adı" card (set by main.gd; the page makes its own when none is given).
+var name_sheet: NameSheet
 
 
 func _init() -> void:
@@ -91,9 +90,7 @@ func build() -> void:
 
 	_name_row = UiKit.row("Oyuncu adı", "Sohbette ve sıralamada görünür", "", "user")
 	_name_row.name = "NameRow"
-	_name_row.pressed.connect(func() -> void:
-		_name_box.visible = not _name_box.visible
-		_name_edit.text = str(server_profile.get("display_name", "")) if server_profile.get("display_name") != null else "")
+	_name_row.pressed.connect(open_name_sheet)
 	var offers := UiKit.row("Teklifler", "Binalarına gelen ve senin verdiğin teklifler", "", "money_safe")
 	offers.name = "OffersRow"
 	offers.pressed.connect(func() -> void: navigate.emit("offers"))
@@ -105,29 +102,11 @@ func build() -> void:
 	achievements.name = "AchievementsRow"
 	achievements.pressed.connect(func() -> void: navigate.emit("achievements"))
 	body.add_child(UiKit.fill_group(UiKit.group_card(), [_name_row, offers, daily, achievements]))
-	_name_box = VBoxContainer.new()
-	_name_box.name = "NameBox"
-	_name_box.visible = false
-	body.add_child(_name_box)
-	var nh := HBoxContainer.new()
-	nh.add_theme_constant_override("separation", UiTheme.SPACE_S)
-	_name_box.add_child(nh)
-	_name_edit = LineEdit.new()
-	_name_edit.name = "NameEdit"
-	_name_edit.placeholder_text = "3–20 harf"
-	_name_edit.max_length = 20
-	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_edit.custom_minimum_size = Vector2(0, UiTheme.TOUCH_MIN)
-	nh.add_child(_name_edit)
-	var save := Button.new()
-	save.name = "SaveName"
-	save.text = "Kaydet"
-	UiTheme.style_button(save, "primary", UiTheme.FONT_BODY)
-	save.pressed.connect(_on_save_name)
-	nh.add_child(save)
-	_name_note = UiKit.text("İlk ad ücretsiz; sonra haftada bir değiştirilebilir.", UiTheme.FONT_CAPTION + 2, UiTheme.SUBTLE)
-	_name_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_name_box.add_child(_name_note)
+	if name_sheet == null:
+		name_sheet = NameSheet.new()
+		name_sheet.social = social
+		add_child(name_sheet)
+	name_sheet.saved.connect(show_profile)
 
 	var rank := UiKit.row("Sıralama", "Net değer ve seviye sıralaması", "", "ranking")
 	rank.pressed.connect(func() -> void: navigate.emit("leaderboard"))
@@ -202,13 +181,7 @@ func _show_level() -> void:
 	_xp_bar.value = float(p["fill"])
 
 
-func _on_save_name() -> void:
-	if social == null:
-		UiFx.show_text(_name_note, "Sunucuya bağlı değil.")
-		return
-	var r: Dictionary = await social.set_name(_name_edit.text.strip_edges())
-	if str(r["result"]) == "ok":
-		_name_box.visible = false
-		show_profile(r)
-	else:
-		UiFx.show_text(_name_note, SocialService.message_for(r))
+## Opens the "Oyuncu adı" card with the current server name.
+func open_name_sheet() -> void:
+	var now: Variant = server_profile.get("display_name")
+	name_sheet.open(str(now) if now != null else "")

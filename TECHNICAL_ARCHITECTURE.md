@@ -679,6 +679,17 @@ skills and the Claude-Code-Game-Studios UI rules (only the rules; its framework 
   shader background (`src/ui/shaders/welcome_bg.gdshader`: gradient, drifting light, faint iso
   grid), rising Akçe coins at the sides, and a staged entrance (logo bounce + bob, wordmark
   letter by letter, card spring); all motion is skipped with reduce-motion.
+- **Feedback banners, no jumping cards** (Kaan, 17 Dec 2026): a card never grows or shrinks
+  because a feedback line appears. Results, hints and errors of the building sheet and the
+  İşletme screen ("Geliştirme alındı!", "Satın alındı!", server refusals, two-tap prompts) go to
+  `UiToast`: one top-level banner per host (outside every container), below the top bar, card
+  width, green / red / navy with a Hugeicons mark, fading out after 2.4–6 s by text length; taps
+  pass through. A text line that must stay in a card keeps a fixed height (the name card's hint).
+- **Player name** (Kaan, 17 Dec 2026): "Oyuncu adı" in Profil and in Ayarlar → Hesap opens
+  `NameSheet`, a modal `frame_card` instead of a field under the list: live initials avatar, one
+  large field with an n/20 counter, a fixed-height hint that checks the server's rules while
+  typing (§18.1: 3–20 characters, letters, digits, space, `_`, `.`; blocked words stay
+  server-only), Vazgeç / Kaydet (spinner while saving, Enter saves), a banner on success.
 - **Welcome / sign-in** (Kaan, 14 Dec 2026; a drawn mini city was rejected as "AI slop", our own
   logo required): `WelcomePage` lies over the real game map, which drifts slowly
   (`CameraController.rotate_by`, back to home on enter); soft gradients keep the logo
